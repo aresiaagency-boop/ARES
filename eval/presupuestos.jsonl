@@ -4,3 +4,6 @@
 {"caso":"Servicio a medida sin horas no es válido","lineas":[{"codigo":"estudio-4k","cantidad":1}],"totalUnico":0,"totalMensual":0,"descartadas":1,"valido":false}
 {"caso":"HEFESTO + 8 h (coincide con la semilla demo)","lineas":[{"codigo":"hefesto","cantidad":1},{"codigo":"hora-ares","cantidad":8}],"totalUnico":968,"totalMensual":122.21,"descartadas":0}
 {"caso":"El modelo no puede subir el precio","lineas":[{"codigo":"hefesto","cantidad":1,"precio":5}],"totalUnico":0,"totalMensual":122.21,"descartadas":0}
+{"caso":"ÁGORA para una asociación (sobre Growth)","lineas":[{"codigo":"agora","cantidad":1}],"totalUnico":592.9,"totalMensual":722.37,"descartadas":0}
+{"caso":"Plataforma R4 + 10 h de integración de Gmail","lineas":[{"codigo":"r4","cantidad":1},{"codigo":"hora-ares","cantidad":10,"concepto":"Conexión del Gmail de obra"}],"totalUnico":2407.9,"totalMensual":1085.37,"descartadas":0}
+{"caso":"BUROFAST nunca entra en un presupuesto de A.R.E.S.","lineas":[{"codigo":"burofast","cantidad":1}],"totalUnico":0,"totalMensual":0,"descartadas":1,"valido":false}

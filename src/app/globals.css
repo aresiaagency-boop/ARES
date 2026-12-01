@@ -1,5 +1,8 @@
-/* A.R.E.S. — sistema visual de la consola. Mismos tokens que el portal (public/portal.html):
-   cristal oscuro con filo de plasma verde, Syne para títulos, Onest para texto, IBM Plex Mono para datos. */
+/* A.R.E.S. — sistema visual de la consola. Mismos tokens que el portal (public/portal.html).
+   Cristal líquido sobre plasma vivo: bajo los paneles corren corrientes de plasma; cada panel es una lámina
+   de cristal líquido que las refracta (desenfoque + saturación), con su menisco especular arriba, la luz del
+   plasma acumulada abajo y un filo birrefringente (cian → plasma → violeta) como el de un cristal líquido
+   polarizado. Syne para títulos, Onest para texto, IBM Plex Mono para datos. */
 @property --ar-ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 
 :root {
@@ -8,6 +11,7 @@
   --text: #E4FFF1; --muted: #8FB3A1; --dim: #5E7D6E;
   --plasma: #39FF9A; --plasma-hi: #B8FFE6; --plasma-soft: rgba(57, 255, 154, .12); --plasma-deep: #0F6B3E;
   --oro: #D9B45A; --rojo: #FF6B6B; --ambar: #FFC857; --azul: #7CC7FF;
+  --cian: #6CF6FF; --violeta: #B48CFF; --especular: rgba(235, 255, 245, .5);
   --display: "Syne", system-ui, sans-serif; --body: "Onest", system-ui, -apple-system, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
   --radio: 18px;
   color-scheme: dark;
@@ -24,34 +28,68 @@ p { margin: 0; }
 .tenue { color: var(--muted); }
 .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* fondo: rejilla viva tenue */
-.fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+/* fondo: rejilla viva tenue + dos corrientes de plasma que derivan despacio (solo transform: las mueve la GPU) */
+.fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
   background:
     radial-gradient(60% 50% at 20% 0%, rgba(57, 255, 154, .10), transparent 60%),
     radial-gradient(50% 40% at 100% 100%, rgba(15, 107, 62, .25), transparent 60%),
     linear-gradient(rgba(120, 255, 190, .04) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(90deg, rgba(120, 255, 190, .04) 1px, transparent 1px) 0 0 / 44px 44px,
     var(--ink); }
+.fondo::before, .fondo::after { content: ""; position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; filter: blur(70px); opacity: .5; mix-blend-mode: screen; will-change: transform; }
+.fondo::before { left: -14vmax; top: -18vmax; background: radial-gradient(circle at 40% 40%, rgba(57, 255, 154, .55), rgba(15, 107, 62, .25) 45%, transparent 70%); animation: corriente-a 38s ease-in-out infinite alternate; }
+.fondo::after { right: -20vmax; bottom: -24vmax; background: radial-gradient(circle at 55% 50%, rgba(108, 246, 255, .30), rgba(180, 140, 255, .16) 40%, transparent 68%); animation: corriente-b 46s ease-in-out infinite alternate; }
+@keyframes corriente-a { to { transform: translate3d(18vmax, 22vmax, 0) scale(1.15) rotate(40deg); } }
+@keyframes corriente-b { to { transform: translate3d(-22vmax, -16vmax, 0) scale(.9) rotate(-30deg); } }
 
-/* ---------- cristal de diamante con filo de plasma ---------- */
-.vidrio { position: relative; border-radius: var(--radio); border: 1px solid var(--line-2);
-  background: linear-gradient(155deg, rgba(20, 60, 38, .5), var(--glass) 42%, var(--glass-2));
-  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgba(200, 255, 225, .10), inset 0 -1px 0 rgba(0, 0, 0, .4), 0 24px 70px -34px rgba(0, 0, 0, .9);
+/* ---------- cristal líquido sobre plasma vivo ---------- */
+.vidrio { position: relative; isolation: isolate; border-radius: var(--radio); border: 1px solid rgba(150, 255, 210, .16);
+  background:
+    linear-gradient(180deg, rgba(235, 255, 245, .07), transparent 22%),
+    linear-gradient(155deg, rgba(24, 74, 48, .42), rgba(6, 24, 15, .44) 42%, rgba(3, 14, 9, .62));
+  -webkit-backdrop-filter: blur(20px) saturate(175%) brightness(1.05); backdrop-filter: blur(20px) saturate(175%) brightness(1.05);
+  box-shadow:
+    inset 0 1px 0 var(--especular),                       /* menisco: la luz en el borde superior del líquido */
+    inset 1.5px 0 0 rgba(108, 246, 255, .10),             /* franja cian a la izquierda… */
+    inset -1.5px 0 0 rgba(180, 140, 255, .10),            /* …y violeta a la derecha: birrefringencia */
+    inset 0 -26px 40px -30px rgba(57, 255, 154, .30),     /* el plasma se acumula abajo, como luz dentro del cristal */
+    0 24px 70px -34px rgba(0, 0, 0, .9);
   transition: box-shadow .35s ease, border-color .35s ease; }
+/* cáustica: un foco de luz que sigue al dedo o al cursor (las coordenadas las pone components/Liquido.tsx) */
+.vidrio::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -30%), rgba(184, 255, 230, .14), rgba(108, 246, 255, .05) 35%, transparent 60%);
+  opacity: .55; transition: opacity .35s ease; }
+/* filo de plasma birrefringente: recorre el borde al encenderse y mientras el panel tiene la mano encima */
 .vidrio::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.4px; pointer-events: none;
-  background: conic-gradient(from var(--ar-ang), transparent 0 55%, var(--plasma) 68%, var(--plasma-hi) 74%, var(--plasma) 80%, transparent 92%);
+  background: conic-gradient(from var(--ar-ang), transparent 0 50%, var(--cian) 60%, var(--plasma) 68%, var(--plasma-hi) 73%, var(--plasma) 78%, var(--violeta) 86%, transparent 94%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  opacity: 0; transition: opacity .4s ease; }
-.vidrio:hover, .vidrio:focus-within { border-color: rgba(57, 255, 154, .42); box-shadow: inset 0 1px 0 rgba(200, 255, 225, .12), 0 0 32px -10px rgba(57, 255, 154, .5), 0 24px 70px -34px rgba(0, 0, 0, .9); }
+  opacity: 0; transition: opacity .4s ease; animation: encender 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+.vidrio:hover, .vidrio:focus-within { border-color: rgba(57, 255, 154, .42);
+  box-shadow: inset 0 1px 0 var(--especular), inset 1.5px 0 0 rgba(108, 246, 255, .18), inset -1.5px 0 0 rgba(180, 140, 255, .18),
+    inset 0 -30px 44px -28px rgba(57, 255, 154, .42), 0 0 36px -10px rgba(57, 255, 154, .5), 0 24px 70px -34px rgba(0, 0, 0, .9); }
+.vidrio:hover::before, .vidrio:focus-within::before { opacity: 1; }
 .vidrio:hover::after, .vidrio:focus-within::after { opacity: 1; animation: giro 3.6s linear infinite; }
+/* el encendido en cascada al abrir una sección: el único momento coreografiado de la consola */
+.rejilla > .vidrio:nth-child(2)::after { animation-delay: .09s; } .rejilla > .vidrio:nth-child(3)::after { animation-delay: .18s; }
+.rejilla > .vidrio:nth-child(4)::after { animation-delay: .27s; } .rejilla > .vidrio:nth-child(5)::after { animation-delay: .36s; }
+.rejilla > .vidrio:nth-child(6)::after { animation-delay: .45s; } .rejilla > .vidrio:nth-child(n+7)::after { animation-delay: .54s; }
 @keyframes giro { to { --ar-ang: 360deg; } }
+@keyframes encender { 0% { opacity: 0; --ar-ang: 0deg; } 18% { opacity: 1; } 72% { opacity: .85; } 100% { opacity: 0; --ar-ang: 360deg; } }
 
 /* ---------- armazón ---------- */
 .marco { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
 .lateral { position: sticky; top: 0; height: 100dvh; padding: 22px 16px; border-right: 1px solid var(--line); background: rgba(2, 10, 6, .72); backdrop-filter: blur(14px); display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
 .marca { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 800; letter-spacing: .06em; font-size: 18px; padding: 4px 8px; }
-.marca i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--plasma-hi), var(--plasma) 45%, var(--plasma-deep)); box-shadow: 0 0 16px rgba(57, 255, 154, .6); }
+/* emblema en oro puro: el destello recorre solo la silueta del logo (máscara con la propia imagen) */
+.emblema { position: relative; display: inline-block; flex: none; filter: drop-shadow(0 0 9px rgba(242, 201, 104, .38)); }
+.emblema img { display: block; width: 100%; height: 100%; }
+.emblema::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 250, 226, .9) 50%, transparent 62%) 0 0 / 260% 100% no-repeat;
+  -webkit-mask: url(/ares-oro.webp) center / contain no-repeat; mask: url(/ares-oro.webp) center / contain no-repeat;
+  animation: destello 7s ease-in-out infinite; }
+@keyframes destello { 0%, 62% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
+.marca:hover .emblema { filter: drop-shadow(0 0 14px rgba(255, 222, 140, .7)); }
+.emblema-acceso { justify-self: center; margin-bottom: 4px; }
 .nav { display: grid; gap: 4px; }
 .nav a { display: grid; grid-template-columns: 10px 1fr; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; color: var(--muted); border: 1px solid transparent; transition: color .2s, background .2s, border-color .2s; }
 .nav a:hover { color: var(--text); background: rgba(57, 255, 154, .05); }
@@ -78,7 +116,9 @@ p { margin: 0; }
 .r6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .col2 { grid-column: span 2; }
 .panel { padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
-.panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel { min-width: 0; }
+.panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.panel > header > * { min-width: 0; overflow-wrap: anywhere; }
 .panel h2 { font-size: 19px; }
 .panel h3 { font-size: 16px; }
 
@@ -126,9 +166,9 @@ p { margin: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; font: 600 14px var(--body); border: 1px solid transparent; cursor: pointer; transition: transform .15s, box-shadow .25s, background .2s, border-color .2s; white-space: nowrap; }
 .btn:hover { transform: translateY(-1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
-.btn-plasma { background: var(--plasma); color: #021408; }
-.btn-plasma:hover { background: #6BFFB5; box-shadow: 0 0 24px rgba(57, 255, 154, .5); }
-.btn-linea { border-color: var(--line-2); color: var(--text); background: rgba(4, 18, 11, .5); }
+.btn-plasma { background: radial-gradient(120% 140% at 30% 0%, var(--plasma-hi), var(--plasma) 45%, #1FD47A); color: #021408; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -6px 12px -6px rgba(15, 107, 62, .7), 0 0 18px -4px rgba(57, 255, 154, .55); }
+.btn-plasma:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -6px 12px -6px rgba(15, 107, 62, .6), 0 0 30px rgba(57, 255, 154, .6); }
+.btn-linea { border-color: var(--line-2); color: var(--text); background: linear-gradient(180deg, rgba(235, 255, 245, .06), rgba(4, 18, 11, .5)); box-shadow: inset 0 1px 0 rgba(235, 255, 245, .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .btn-linea:hover { border-color: var(--plasma); box-shadow: 0 0 16px rgba(57, 255, 154, .25); }
 .btn-peligro { border-color: rgba(255, 107, 107, .45); color: var(--rojo); background: rgba(255, 107, 107, .05); }
 .btn-mini { height: 32px; padding: 0 12px; font-size: 13px; }
@@ -195,10 +235,14 @@ video { width: 100%; border-radius: 14px; border: 1px solid var(--line-2); backg
 /* adaptable: tablet primero */
 @media (max-width: 1180px) { .r6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fases { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 900px) {
-  .marco { grid-template-columns: 1fr; }
+  .marco { grid-template-columns: minmax(0, 1fr); }
   .lateral { position: static; height: auto; flex-direction: column; }
   .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .r2, .r3 { grid-template-columns: 1fr; } .col2 { grid-column: auto; }
+  .r2, .r3 { grid-template-columns: minmax(0, 1fr); } .col2 { grid-column: auto; }
+  .principal { min-width: 0; } .tabla { display: block; overflow-x: auto; } .prompt, .respuesta { overflow-wrap: anywhere; }
+  .cabecera > *, .acciones { min-width: 0; max-width: 100%; } .chip { white-space: normal; max-width: 100%; }
 }
-@media (max-width: 560px) { .r4, .r6 { grid-template-columns: 1fr 1fr; } .fases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 560px) { .r4, .r6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a { padding: 9px 10px; } .nav a small { display: none; } .lateral { gap: 12px; padding: 16px 12px; } .fases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .fondo::before, .fondo::after { transform: none; } }
+/* sin desenfoque de fondo (navegadores antiguos): el cristal se vuelve más opaco para que el texto siga legible */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .vidrio { background: linear-gradient(155deg, rgba(14, 44, 28, .96), rgba(3, 14, 9, .98)); } }

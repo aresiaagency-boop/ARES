@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { q, q1, num } from '@/lib/db';
-import { euros } from '@/lib/importes';
+import { euros, importeMostrado } from '@/lib/importes';
+import Emblema from '@/components/Emblema';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Factura', robots: { index: false } };
@@ -19,7 +20,8 @@ export default async function FacturaPublica({ params }: { params: Promise<{ tok
       <article className="vidrio documento">
         <header style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <p className="rotulo">{proforma ? 'Factura proforma' : `Factura ${f.codigo}`}</p>
+            <Emblema tam={56} />
+            <p className="rotulo" style={{ marginTop: 10 }}>{proforma ? 'Factura proforma' : `Factura ${f.codigo}`}</p>
             <h1 style={{ fontSize: 28, marginTop: 8 }}>{process.env.ARES_RAZON_SOCIAL ?? 'A.R.E.S. S.L.U.'}</h1>
             <p className="tenue" style={{ fontSize: 13 }}>{process.env.ARES_NIF ? `NIF ${process.env.ARES_NIF} · ` : ''}{process.env.ARES_DOMICILIO ?? 'Palma (Illes Balears)'}</p>
           </div>
@@ -33,7 +35,7 @@ export default async function FacturaPublica({ params }: { params: Promise<{ tok
         {proforma && <p className="aviso">Documento proforma: no es una factura. La factura definitiva se emite con número de serie cuando corresponde.</p>}
         <table className="tabla">
           <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
-          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}</td><td className="num">{num(l.cantidad)}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(num(l.cantidad) * num(l.precio))}</td></tr>)}</tbody>
+          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}</td><td className="num">{num(l.cantidad)}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
         </table>
         <div className="totales">
           <span>Base imponible</span><span>{euros(f.base)}</span>

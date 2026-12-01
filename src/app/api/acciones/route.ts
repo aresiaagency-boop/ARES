@@ -38,9 +38,9 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
     }
     // ---------- HERMES ----------
     case 'correo.aprobar': {
-      const c = await q1<{ estado: string }>('SELECT estado FROM correos WHERE id = $1', [id]);
-      if (c?.estado !== 'borrador_listo') return { ok: false, error: 'Este correo no tiene un borrador pendiente.', status: 409 };
-      await q(`UPDATE correos SET estado = 'aprobado' WHERE id = $1`, [id]);
+      // La transición es la cerradura: dos clics a la vez solo aprueban (y envían) una vez.
+      if (!(await q(`UPDATE correos SET estado = 'aprobado' WHERE id = $1 AND estado = 'borrador_listo' RETURNING id`, [id])).length)
+        return { ok: false, error: 'Este correo no tiene un borrador pendiente.', status: 409 };
       if (!n8nListo()) return { ok: true, aviso: 'Aprobado. HERMES lo enviará en cuanto n8n esté conectado.' };
       const r = await llamarN8n('ares-hermes', { accion: 'enviar', correo_id: id, aprobado_por: actor });
       return r.ok ? { ok: true, aviso: 'Enviado por HERMES.' } : { ok: true, aviso: `Aprobado, pero HERMES no respondió (${r.error}). Queda en cola.` };
@@ -51,7 +51,7 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
       return r.ok ? { ok: true, aviso: 'HERMES está redactando el borrador.' } : { ok: false, error: r.error, status: 502 };
     }
     case 'correo.archivar':
-      return cambio(await q(`UPDATE correos SET estado = 'archivado' WHERE id = $1 RETURNING id`, [id]), 'Correo no encontrado.');
+      return cambio(await q(`UPDATE correos SET estado = 'archivado' WHERE id = $1 AND estado IN ('nuevo','borrador_listo','descartado') RETURNING id`, [id]), 'Solo se archiva un correo sin aprobar ni enviar.');
     // ---------- Presupuestos ----------
     case 'presupuesto.aprobar': {
       const p = await q1<{ estado: string; numero: string | null; token_publico: string | null }>('SELECT estado, numero, token_publico FROM presupuestos WHERE id = $1', [id]);
@@ -59,7 +59,8 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
       const anio = Number(hoyMadrid().slice(0, 4));
       const numero = p.numero ?? codigoPresupuesto(anio, num((await q1<{ n: number }>(`SELECT count(*)::int + 1 AS n FROM presupuestos WHERE numero LIKE $1`, [`P-${anio}-%`]))?.n));
       const tk = p.token_publico ?? token();
-      await q(`UPDATE presupuestos SET estado = 'aprobado', aprobado = now(), numero = $2, token_publico = $3 WHERE id = $1`, [id, numero, tk]);
+      if (!(await q(`UPDATE presupuestos SET estado = 'aprobado', aprobado = now(), numero = $2, token_publico = $3 WHERE id = $1 AND estado = 'pendiente_aprobacion' RETURNING id`, [id, numero, tk])).length)
+        return { ok: false, error: 'Otra acción aprobó este presupuesto a la vez.', status: 409 };
       const url = `${origen()}/p/${tk}`;
       if (!n8nListo()) return { ok: true, aviso: `Aprobado. Sin n8n, compártelo tú: ${url}` };
       const r = await llamarN8n('ares-hermes', { accion: 'enviar_presupuesto', presupuesto_id: id, url });
@@ -94,9 +95,10 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
     // ---------- Estudio Viral ----------
     case 'oportunidad.guion': {
       if (!n8nListo()) return { ok: false, error: 'Escribir el guion necesita n8n (05_ESTUDIO_VIRAL con Opus 5.5).', status: 503 };
+      if (!(await q(`UPDATE oportunidades SET estado = 'producir' WHERE id = $1 AND estado = 'propuesta' RETURNING id`, [id])).length)
+        return { ok: false, error: 'Esta oportunidad ya tiene guion o está descartada.', status: 409 };
       const r = await llamarN8n('ares-estudio-viral', { accion: 'guion', oportunidad_id: id }, 55_000);
-      if (!r.ok) return { ok: false, error: r.error, status: 502 };
-      await q(`UPDATE oportunidades SET estado = 'producir' WHERE id = $1`, [id]);
+      if (!r.ok) { await q(`UPDATE oportunidades SET estado = 'propuesta' WHERE id = $1 AND estado = 'producir'`, [id]); return { ok: false, error: r.error, status: 502 }; }
       return { ok: true, aviso: 'Guion en preparación: aparecerá como pieza pendiente de producción.' };
     }
     case 'oportunidad.descartar':
@@ -107,15 +109,16 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
       const prueba = pruebaPrevia({ ...p, local: ['rest-palma', 'inmo-baleares'].includes(p.segmento_codigo ?? '') });
       if (!prueba.aprobada) return { ok: false, error: `No pasa la prueba previa: ${prueba.criterios.filter((c) => !c.ok).map((c) => c.nota).join(' ')}`, status: 422 };
       const motor = process.env.ESTUDIO_MOTOR === 'sdk' ? 'sdk' : 'n8n';
+      if (motor === 'n8n' && !n8nListo()) return { ok: false, error: 'Producir necesita n8n (05_ESTUDIO_VIRAL) o ESTUDIO_MOTOR=sdk con HF_CREDENTIALS.', status: 503 };
+      if (motor === 'sdk' && !higgsfieldListo()) return { ok: false, error: 'Falta HF_CREDENTIALS en el servidor.', status: 503 };
+      // Reclamar la pieza antes de gastar créditos: un segundo clic encuentra 'en_produccion' y no genera otro vídeo.
+      if (!(await q(`UPDATE piezas SET estado = 'en_produccion', motivo_fallo = NULL, hf_request_id = NULL WHERE id = $1 AND estado = 'pendiente_produccion' RETURNING id`, [id])).length)
+        return { ok: false, error: 'Esta pieza ya se está produciendo.', status: 409 };
       if (motor === 'n8n') {
-        if (!n8nListo()) return { ok: false, error: 'Producir necesita n8n (05_ESTUDIO_VIRAL) o ESTUDIO_MOTOR=sdk con HF_CREDENTIALS.', status: 503 };
         const r = await llamarN8n('ares-estudio-viral', { accion: 'producir', pieza_id: id, aprobado_por: actor });
-        if (!r.ok) return { ok: false, error: r.error, status: 502 };
-        await q(`UPDATE piezas SET estado = 'en_produccion' WHERE id = $1`, [id]);
+        if (!r.ok) { await q(`UPDATE piezas SET estado = 'pendiente_produccion', hf_request_id = NULL WHERE id = $1 AND estado = 'en_produccion'`, [id]); return { ok: false, error: r.error, status: 502 }; }
         return { ok: true, aviso: 'Enviada a Seedance 2.5. El vídeo aparecerá aquí para que lo apruebes.' };
       }
-      if (!higgsfieldListo()) return { ok: false, error: 'Falta HF_CREDENTIALS en el servidor.', status: 503 };
-      await q(`UPDATE piezas SET estado = 'en_produccion', motivo_fallo = NULL WHERE id = $1`, [id]);
       const v = await generarVideo({ prompt: p.prompt_video, ...p.parametros });
       if (v.ok) {
         await q(`UPDATE piezas SET estado = 'pendiente_aprobacion', media_url = $2, hf_request_id = $3 WHERE id = $1`, [id, v.url, v.requestId]);
@@ -129,14 +132,13 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
     case 'pieza.rechazar':
       return cambio(await q(`UPDATE piezas SET estado = 'rechazada' WHERE id = $1 AND estado IN ('guion','pendiente_produccion','pendiente_aprobacion') RETURNING id`, [id]), 'Esta pieza ya no se puede rechazar.');
     case 'pieza.publicar': {
-      const p = await q1<{ estado: string; plataformas: string[] }>('SELECT estado, plataformas FROM piezas WHERE id = $1', [id]);
-      if (p?.estado !== 'aprobada') return { ok: false, error: 'Solo se publica una pieza aprobada.', status: 409 };
+      const p = await q1<{ plataformas: string[] }>(`UPDATE piezas SET estado = 'programada' WHERE id = $1 AND estado = 'aprobada' RETURNING plataformas`, [id]);
+      if (!p) return { ok: false, error: 'Solo se publica una pieza aprobada.', status: 409 };
       const conectadas = (await q<{ canal: string }>(`SELECT canal FROM conexiones WHERE estado = 'conectado' AND canal = ANY($1::text[])`, [p.plataformas])).map((x) => x.canal);
       for (const plat of p.plataformas) {
         await q(`INSERT INTO publicaciones (pieza_id, plataforma, estado) VALUES ($1, $2, $3)`, [id, plat, conectadas.includes(plat) ? 'programada' : 'simulada']);
       }
       if (conectadas.length && n8nListo()) await llamarN8n('ares-estudio-viral', { accion: 'publicar', pieza_id: id, plataformas: conectadas });
-      await q(`UPDATE piezas SET estado = 'programada' WHERE id = $1`, [id]);
       return { ok: true, aviso: conectadas.length ? `Programada en: ${conectadas.join(', ')}.` : 'Publicación simulada: conecta Instagram o TikTok para publicar de verdad.' };
     }
     default:

@@ -4,7 +4,7 @@
 export type DatosLead = {
   tieneEmail?: boolean;
   tieneTelefono?: boolean;
-  interes?: string | null;          // flydish, hefesto, essential, growth, enterprise, estudio-4k…
+  interes?: string | null;          // flydish, hefesto, buroinstant, burofast, agora, r4, essential, growth, enterprise, estudio-4k…
   pideDemo?: boolean;
   pidePresupuesto?: boolean;
   urgencia?: boolean;               // «esta semana», «cuanto antes», temporada que empieza
@@ -15,8 +15,8 @@ export type DatosLead = {
   baja?: boolean;
 };
 
-const SECTORES_PRIORITARIOS = new Set(['restauracion', 'inmobiliaria', 'clinica', 'servicios']);
-const PLANES_ALTOS = new Set(['growth', 'enterprise']);
+const SECTORES_PRIORITARIOS = new Set(['restauracion', 'inmobiliaria', 'clinica', 'servicios', 'construccion']);
+const PLANES_ALTOS = new Set(['growth', 'enterprise', 'agora', 'r4']); // ÁGORA va sobre Growth y R4 sobre Enterprise
 
 export function puntuarLead(d: DatosLead): { puntuacion: number; temperatura: 'frio' | 'templado' | 'caliente'; motivos: string[] } {
   if (d.baja) return { puntuacion: 0, temperatura: 'frio', motivos: ['Pidió la baja: no se le escribe.'] };

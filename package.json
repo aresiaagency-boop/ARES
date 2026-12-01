@@ -21,7 +21,8 @@
     "check": "npm run typecheck && npm run n8n:validar && npm run eval && next build",
     "capturas": "python3 scripts/capturas.py",
     "env:local": "node scripts/env-local.mjs",
-    "seedance": "tsx index.ts"
+    "seedance": "tsx index.ts",
+    "marca": "python3 scripts/logo-oro.py"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

@@ -48,7 +48,7 @@
         var espera = document.createElement("div");
         espera.className = "ar-escribe"; espera.innerHTML = "<i></i><i></i><i></i>";
         hiloChat.appendChild(espera);
-        fetch(api + "/api/ares/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sesion: sesion, mensaje: texto }) })
+        fetch(api + "/api/ares/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sesion: sesion, mensaje: texto, presentado: true }) })
           .then(function (r) { return r.json(); })
           .then(function (d) { espera.remove(); burbujaChat("agente", d.respuesta || d.error || "No he podido responder. Escríbenos por WhatsApp."); })
           .catch(function () { espera.remove(); burbujaChat("agente", "Ahora mismo no llego al servidor. Escríbenos por WhatsApp al +34 661 030 625."); });
@@ -58,7 +58,7 @@
     /* ---------- formulario de contacto ---------- */
     var lead = document.getElementById("ar-lead");
     if (lead) {
-      var estado = lead.querySelector(".ar-lead__estado");
+      var estado = lead.querySelector(".ar-form__estado");
       lead.addEventListener("submit", function (e) {
         e.preventDefault();
         var f = new FormData(lead);
@@ -67,19 +67,19 @@
           telefono: String(f.get("telefono") || ""), sector: String(f.get("sector") || "otro"), mensaje: String(f.get("mensaje") || ""),
           acepta_privacidad: f.get("acepta_privacidad") === "on", acepta_comercial: f.get("acepta_comercial") === "on", web: String(f.get("web") || "")
         };
-        estado.className = "ar-lead__estado";
-        if (!datos.acepta_privacidad) { estado.textContent = "Marca la casilla de privacidad para poder contestarte."; estado.className = "ar-lead__estado ar-mal"; return; }
-        if (!datos.email && !datos.telefono) { estado.textContent = "Déjanos un email o un teléfono."; estado.className = "ar-lead__estado ar-mal"; return; }
+        estado.className = "ar-form__estado";
+        if (!datos.acepta_privacidad) { estado.textContent = "Marca la casilla de privacidad para poder contestarte."; estado.className = "ar-form__estado ar-mal"; return; }
+        if (!datos.email && !datos.telefono) { estado.textContent = "Déjanos un email o un teléfono."; estado.className = "ar-form__estado ar-mal"; return; }
         var enviar = lead.querySelector("button[type=submit]");
         enviar.disabled = true;
         fetch(api + "/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (x) {
             estado.textContent = x.d.respuesta || x.d.error || "Recibido.";
-            estado.className = "ar-lead__estado " + (x.ok ? "ar-ok" : "ar-mal");
+            estado.className = "ar-form__estado " + (x.ok ? "ar-ok" : "ar-mal");
             if (x.ok) lead.reset();
           })
-          .catch(function () { estado.textContent = "No se pudo enviar. Escríbenos por WhatsApp."; estado.className = "ar-lead__estado ar-mal"; })
+          .catch(function () { estado.textContent = "No se pudo enviar. Escríbenos por WhatsApp."; estado.className = "ar-form__estado ar-mal"; })
           .then(function () { enviar.disabled = false; });
       });
     }

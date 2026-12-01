@@ -14,6 +14,9 @@ export function importeLinea(l: LineaImporte): number {
   return eur(Math.round(l.cantidad * cent(l.precio)));
 }
 
+/** Importe de una línea para mostrarla: el mismo redondeo que los totales (nunca cantidad × precio en coma flotante). */
+export const importeMostrado = (cantidad: number, precio: number) => (cantidad > 0 && precio >= 0 ? importeLinea({ cantidad, precio }) : 0);
+
 export function totales(lineas: LineaImporte[], ivaPct = 21): Totales {
   if (!(ivaPct >= 0 && ivaPct <= 100)) throw new Error('Tipo de IVA no válido.');
   let unica = 0;

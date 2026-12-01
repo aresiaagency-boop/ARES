@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import Emblema from './Emblema';
 
 type Item = { href: string; nombre: string; rol: string; estado: 'vivo' | 'alerta' | 'error' | 'apagado' };
 
@@ -9,7 +10,7 @@ export default function Lateral({ items, email, modo }: { items: Item[]; email: 
   const ruta = usePathname();
   return (
     <aside className="lateral" aria-label="Secciones de la consola">
-      <Link className="marca" href="/consola"><i aria-hidden="true" />A.R.E.S.</Link>
+      <Link className="marca" href="/consola"><Emblema tam={36} />A.R.E.S.</Link>
       <nav className="nav">
         {items.map((it) => (
           <Link key={it.href} href={it.href} aria-current={ruta === it.href ? 'page' : undefined}>

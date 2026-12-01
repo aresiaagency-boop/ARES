@@ -1,6 +1,8 @@
 # CLAUDE.md — A.R.E.S. plataforma
 
 Plataforma viva de A.R.E.S. (Autonomous Reasoning & Execution Systems, Palma): portal público + consola de agentes.
+Productos en el portal: FLYDISH, HEFESTO, BUROINSTANT, BUROFAST, ÁGORA HISPANA y la plataforma R4 (precios en `db/migrations/002` y `004`).
+Interfaz: cristal líquido sobre plasma vivo (`src/app/globals.css`, `portal/integracion.css`) y emblema en oro puro.
 Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orquesta a los demás. Lema: «Recuperamos tu tiempo».
 
 ## Stack
@@ -26,6 +28,7 @@ npm run db:migrar         # aplica migraciones a DATABASE_URL (también en cada 
 npm run capturas          # QA visual (Playwright + Chrome) → capturas/
 npm run env:local         # crea .env.local pidiendo las claves sin mostrarlas
 npm run seedance          # ejemplo oficial Higgsfield Seedance 2.5 (generación facturable)
+npm run marca             # emblema de A.R.E.S. en oro → favicon, iconos y logos (marca/ y public/)
 ```
 
 ## Modelos según el trabajo
@@ -50,6 +53,7 @@ npm run seedance          # ejemplo oficial Higgsfield Seedance 2.5 (generación
 - `db/migrations/003_estudio_mercado.sql`: generado → `npm run semilla`.
 - `public/portal.html`, `docs/bloque-ghl.html`: generados → `npm run portal`. El HTML base `portal/base.html` no se toca: los cambios van en `portal/integracion.*` y en `scripts/construir-portal.mjs`.
 - Migraciones ya aplicadas en producción: no se reescriben; se añade una nueva.
+- `public/favicon.*`, `public/icon-*.png`, `public/apple-touch-icon.png`, `public/ares-oro.webp`, `marca/*.webp`: generados desde `marca/ares-emblema-1024.png` → `npm run marca`. El emblema no se redibuja: solo se dora.
 
 ## Líneas rojas (producto)
 - Todo agente se presenta como IA (art. 50 RIA). La baja se respeta al instante (LSSI art. 21). «Quiero una persona» siempre se atiende.

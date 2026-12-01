@@ -39,6 +39,11 @@ for (const [texto, idioma, frase] of [['Hola, ¿qué hacéis?', 'es', 'inteligen
   anotar('orquestador', `se presenta como IA (${idioma})`, r.texto.includes(frase), r.texto);
 }
 anotar('orquestador', 'no se presenta dos veces', !respuestaLocal('Hola', false).texto.includes('soy ARES'));
+for (const c of leer<{ texto: string; contiene: string[]; noContiene?: string[] }>('productos.jsonl')) {
+  const r = respuestaLocal(c.texto, false).texto;
+  const falta = c.contiene.filter((x) => !r.includes(x)), sobra = (c.noContiene ?? []).filter((x) => r.includes(x));
+  anotar('productos', c.texto, !falta.length && !sobra.length, `falta ${falta.join(', ') || '—'} · sobra ${sobra.join(', ') || '—'} · «${r}»`);
+}
 
 // ---------- CRM ----------
 for (const c of leer<{ datos: DatosLead; puntuacion: number; temperatura: string }>('crm.jsonl')) {
@@ -52,7 +57,7 @@ for (const c of leer<{ datos: DatosLead; puntuacion: number; temperatura: string
 
 // ---------- Presupuestos (catálogo real de las migraciones) ----------
 const db = new PGlite();
-for (const f of readdirSync('db/migrations').filter((x) => x < '003').sort()) await db.exec(readFileSync(`db/migrations/${f}`, 'utf8'));
+for (const f of readdirSync('db/migrations').filter((x) => x.endsWith('.sql') && !x.startsWith('003')).sort()) await db.exec(readFileSync(`db/migrations/${f}`, 'utf8'));
 const catalogo = (await db.query<Record<string, unknown>>('SELECT codigo, nombre, tipo, precio_mensual, alta_unica, precio_unidad, unidad FROM catalogo')).rows;
 for (const c of leer<{ caso: string; lineas: unknown[]; totalUnico: number; totalMensual: number; descartadas: number; valido?: boolean }>('presupuestos.jsonl')) {
   const r = nodoCode(N8N.CALCULAR_IMPORTES, [{ output: { titulo: c.caso, lineas: c.lineas, razonamiento: '' } }], { Ajustes: [{ TARIFA_HORA: '100', IVA_PCT: '21' }], 'Catálogo': catalogo })[0] as {

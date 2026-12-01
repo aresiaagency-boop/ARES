@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QA visual de A.R.E.S.: captura el portal y cada sección de la consola en escritorio y tablet.
+"""QA visual de A.R.E.S.: captura el portal y cada sección de la consola en escritorio, tablet y móvil.
 
 Uso:  python3 scripts/capturas.py http://localhost:3000
 Necesita la app arrancada, OWNER_EMAILS / OWNER_PASSWORD en el entorno y Playwright para Python
@@ -31,6 +31,12 @@ with sync_playwright() as p:
         pag.goto(f"{BASE}/", wait_until="networkidle")
         pag.wait_for_timeout(1500)
         pag.screenshot(path=SALIDA / f"portal-{nombre}.png")
+        for producto in ("burofast", "agora", "r4"):
+            pag.locator(f"#{producto}").scroll_into_view_if_needed()
+            pag.wait_for_timeout(500)
+            pag.locator(f"#{producto}").screenshot(path=SALIDA / f"portal-{producto}-{nombre}.png")
+        ancho_doc = pag.evaluate("document.documentElement.scrollWidth")
+        if ancho_doc > ancho + 1: errores.append(f"[{nombre}] el portal se desborda: {ancho_doc}px en {ancho}px")
         pag.locator("#contacto").scroll_into_view_if_needed()
         pag.wait_for_timeout(600)
         pag.screenshot(path=SALIDA / f"portal-contacto-{nombre}.png")
@@ -41,9 +47,6 @@ with sync_playwright() as p:
         pag.wait_for_timeout(700)
         pag.screenshot(path=SALIDA / f"portal-chat-{nombre}.png")
 
-        if nombre == "movil":
-            ctx.close()
-            continue
         pag.goto(f"{BASE}/login", wait_until="networkidle")
         pag.fill("input[name=email]", EMAIL)
         pag.fill("input[name=password]", CLAVE)
@@ -53,6 +56,8 @@ with sync_playwright() as p:
             pag.goto(f"{BASE}/consola/{s}".rstrip("/"), wait_until="networkidle")
             pag.wait_for_timeout(500)
             pag.screenshot(path=SALIDA / f"consola-{s or 'mission-control'}-{nombre}.png", full_page=True)
+            ancho_doc = pag.evaluate("document.documentElement.scrollWidth")
+            if ancho_doc > ancho + 1: errores.append(f"[{nombre}] /consola/{s} se desborda: {ancho_doc}px en {ancho}px")
         ctx.close()
     nav.close()
 

@@ -1,5 +1,5 @@
 import { q, num } from '@/lib/db';
-import { euros } from '@/lib/importes';
+import { euros, importeMostrado } from '@/lib/importes';
 import BotonAccion from '@/components/BotonAccion';
 
 type P = { id: number; numero: string | null; titulo: string; brief: string | null; estado: string; base_unica: string; base_mensual: string; iva_pct: string; total_unico: string; total_mensual: string; razonamiento: string | null; token_publico: string | null; creado: string; nombre: string | null; empresa: string | null };
@@ -28,7 +28,7 @@ export default async function SeccionPresupuestos() {
               <table className="tabla">
                 <thead><tr><th>Concepto</th><th className="num">Cant.</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
                 <tbody>{ls.map((l, i) => (
-                  <tr key={i}><td>{l.concepto}{l.recurrente && <span className="chip" style={{ marginLeft: 6 }}>mensual</span>}</td><td className="num">{num(l.cantidad)} {l.unidad}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(num(l.cantidad) * num(l.precio))}</td></tr>
+                  <tr key={i}><td>{l.concepto}{l.recurrente && <span className="chip" style={{ marginLeft: 6 }}>mensual</span>}</td><td className="num">{num(l.cantidad)} {l.unidad}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>
                 ))}</tbody>
               </table>
               <div className="rejilla r2">

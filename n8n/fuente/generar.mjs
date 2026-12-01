@@ -53,7 +53,9 @@ FROM c;`, `[$json.canal, $json.externo_id, $json.texto, $json.msg_id || '', Bool
   f.con('¿Nuevo y en modo IA?', 'Unificar entrada', { salida: 0 });
   si(f, '¿Es web?', `${A('Ajustes')}.canal === 'web'`, [1320, 280]);
   f.con('¿Nuevo y en modo IA?', '¿Es web?', { salida: 1 });
-  responder(f, 'Responder: modo humano', `{ ok: true, respuesta: 'Una persona del equipo está llevando esta conversación y te contestará por aquí.' }`, [1540, 260]);
+  responder(f, 'Responder: modo humano', `{ ok: true, respuesta: $('Registrar mensaje').first().json.estado === 'cerrada'
+    ? 'Pediste la baja y esta conversación está cerrada: no te escribiremos. Si quieres que te atendamos de nuevo, escríbenos a aresiaagency@gmail.com.'
+    : 'Una persona del equipo está llevando esta conversación y te contestará por aquí.' }`, [1540, 260]);
   f.con('¿Es web?', 'Responder: modo humano', { salida: 0 });
 
   codigo(f, 'Reglas fijas', REGLAS_FIJAS, [1540, 60]);
@@ -89,7 +91,7 @@ SELECT 'Te paso con una persona del equipo. Te escribirá por aquí en cuanto es
       intencion: { type: 'string', enum: ['presupuesto', 'precios', 'reserva_demo', 'factura', 'contenido', 'soporte', 'saludo', 'consulta'] },
       idioma: { type: 'string', enum: ['es', 'en', 'de'] },
       sector: { type: ['string', 'null'], enum: ['restauracion', 'inmobiliaria', 'clinica', 'servicios', 'comercio', 'constitucion', 'otro', null] },
-      interes: { type: ['string', 'null'], description: 'flydish, hefesto, buroinstant, essential, growth, enterprise, estudio-4k o null' },
+      interes: { type: ['string', 'null'], description: 'flydish, hefesto, buroinstant, burofast, agora, r4, essential, growth, enterprise, estudio-4k o null' },
       urgencia: { type: 'boolean' },
       resumen: { type: 'string', description: 'Una frase.' },
     },
@@ -107,6 +109,8 @@ Reglas que nunca rompes:
 5. Demos y contactos: usa agente_crm para registrar o actualizar al contacto con lo que haya dicho y propón dos franjas.
 6. AR€S no se vende ni promete rentabilidad. No das asesoramiento legal, fiscal ni médico: lo derivas a una persona.
 7. No pidas datos sensibles (salud, DNI, tarjetas, contraseñas).
+8. Productos del ecosistema: FLYDISH (restaurantes), HEFESTO (inmobiliarias), BUROINSTANT (crear empresa), BUROFAST (extranjería), ÁGORA HISPANA (comunidades y asociaciones) y la plataforma R4 (construcción y rehabilitación). Sus precios, en catalogo_y_conocimiento.
+9. Extranjería (residencia, NIE/TIE, arraigo, nacionalidad, reagrupación, visados): no la tramitas tú ni das asesoramiento; presenta BUROFAST y su asistente HESTIA (https://burofast.vercel.app/es). Un responsable legal confirma la ruta antes de cobrar. Asilo o protección internacional: siempre una persona y sin coste; si hay peligro, 112.
 Contexto del mensaje: canal {{ $('Unificar entrada').first().json.canal }}, intención {{ $json.output.intencion }}, idioma {{ $json.output.idioma }}, respuestas previas {{ $('Unificar entrada').first().json.respuestas_previas }}.`;
   agenteIA(f, 'ARES responde (Sonnet 5.5)', `={{ $('Unificar entrada').first().json.texto }}`, sistemaAres, [2340, 220], { conError: true });
   f.con('Clasificar (Haiku 5.5)', 'ARES responde (Sonnet 5.5)');
@@ -118,7 +122,7 @@ UNION ALL SELECT 'faq', tema, pregunta, respuesta, NULL, NULL, NULL, NULL FROM c
   herramientaAgente(f, 'agente_presupuestos', 'Pide al agente de Presupuestos (Opus 5.5) una propuesta cerrada. Pásale un brief de una frase con sector, tamaño y qué se le escapa al negocio.', 'ares-presupuestos',
     `{ accion: 'brief', brief: $fromAI('brief', 'Una frase: sector, tamaño y problema del negocio', 'string'), canal: $('Unificar entrada').first().json.canal, externo_id: $('Unificar entrada').first().json.externo_id, contacto_id: $('Unificar entrada').first().json.contacto_id }`, [2620, 520]);
   herramientaAgente(f, 'agente_crm', 'Registra o actualiza al contacto en el CRM con lo que haya dicho (nombre, empresa, sector, interés, si pide demo o presupuesto, urgencia).', 'ares-crm',
-    `{ accion: 'alta', canal: $('Unificar entrada').first().json.canal, externo_id: $('Unificar entrada').first().json.externo_id, nombre: $fromAI('nombre', 'Nombre de la persona si lo ha dicho', 'string'), empresa: $fromAI('empresa', 'Empresa si la ha dicho', 'string'), sector: $fromAI('sector', 'restauracion, inmobiliaria, clinica, servicios, comercio, constitucion u otro', 'string'), interes: $fromAI('interes', 'flydish, hefesto, buroinstant, essential, growth, enterprise, estudio-4k o vacío', 'string'), pide_demo: $fromAI('pide_demo', 'true si pide demo o reunión', 'boolean'), pide_presupuesto: $fromAI('pide_presupuesto', 'true si pide presupuesto', 'boolean'), urgencia: $fromAI('urgencia', 'true si hay prisa', 'boolean'), respondio: true }`, [2760, 520]);
+    `{ accion: 'alta', canal: $('Unificar entrada').first().json.canal, externo_id: $('Unificar entrada').first().json.externo_id, nombre: $fromAI('nombre', 'Nombre de la persona si lo ha dicho', 'string'), empresa: $fromAI('empresa', 'Empresa si la ha dicho', 'string'), sector: $fromAI('sector', 'restauracion, inmobiliaria, clinica, servicios, comercio, constitucion, extranjeria, comunidad, construccion u otro', 'string'), interes: $fromAI('interes', 'flydish, hefesto, buroinstant, burofast, agora, r4, essential, growth, enterprise, estudio-4k o vacío', 'string'), pide_demo: $fromAI('pide_demo', 'true si pide demo o reunión', 'boolean'), pide_presupuesto: $fromAI('pide_presupuesto', 'true si pide presupuesto', 'boolean'), urgencia: $fromAI('urgencia', 'true si hay prisa', 'boolean'), respondio: true }`, [2760, 520]);
   f.ia('Sonnet 5.5', 'ARES responde (Sonnet 5.5)', 'ai_languageModel');
   f.ia('Memoria de conversación', 'ARES responde (Sonnet 5.5)', 'ai_memory');
   for (const h of ['catalogo_y_conocimiento', 'agente_presupuestos', 'agente_crm']) f.ia(h, 'ARES responde (Sonnet 5.5)', 'ai_tool');
@@ -433,7 +437,8 @@ return [{ json: { brief: b.brief || b.orden, canal: b.canal || 'consola', extern
   cadenaIA(f, 'Proponer líneas (Opus 5.5)', `=Brief del cliente: {{ $json.brief }}\n\nCatálogo (código | nombre | tipo | precio | descripción):\n{{ $json.catalogo }}`,
     `Eres el agente de Presupuestos de A.R.E.S. Diseñas la propuesta más sencilla que resuelve el problema del cliente.
 Reglas:
-- Usa SOLO códigos del catálogo. Agentes (flydish, hefesto) para restauración e inmobiliaria; si no encaja, el plan Essential, Growth o Enterprise según volumen y canales.
+- Usa SOLO códigos del catálogo. Agentes: flydish (restauración), hefesto (inmobiliaria), agora (comunidades, asociaciones, federaciones), r4 (construcción y rehabilitación); si no encaja, el plan Essential, Growth o Enterprise según volumen y canales.
+- Nunca uses burofast: los trámites de extranjería se contratan en BUROFAST, donde un responsable legal confirma la ruta y el precio. Si el brief es de extranjería, devuélvelo en preguntas.
 - Los servicios «a medida» NO llevan precio propio: inclúyelos como horas con el código hora-ares (concepto claro, p. ej. «Implantación de recepcionista de voz») y estima horas realistas (8–60).
 - Cantidad de un agente = número de locales/oficinas si lo dice el brief.
 - No pongas precios: el sistema los toma del catálogo. No inventes descuentos.
@@ -596,7 +601,8 @@ UPDATE oportunidades SET estado = 'producida' WHERE id = $1;`,
   f.con('Guardar pieza', 'Responder: guion');
 
   // F6 · producir con Seedance 2.5 (el owner ya aprobó el gasto en la consola)
-  sql(f, 'Pieza a producir', `SELECT id, prompt_video, parametros, modelo FROM piezas WHERE id = $1 AND estado IN ('pendiente_produccion','en_produccion');`, `[$json.body.pieza_id]`, [660, 80]);
+  // Reserva atómica: solo la primera llamada encuentra hf_request_id vacío; una repetición no gasta créditos otra vez.
+  sql(f, 'Pieza a producir', `UPDATE piezas SET estado = 'en_produccion', hf_request_id = 'reservado' WHERE id = $1 AND estado IN ('pendiente_produccion','en_produccion') AND hf_request_id IS NULL RETURNING id, prompt_video, parametros, modelo;`, `[$json.body.pieza_id]`, [660, 80]);
   f.con('Acción Estudio', 'Pieza a producir', { salida: 1 });
   si(f, '¿Pieza lista?', 'Boolean($json.id)', [880, 80]);
   f.con('Pieza a producir', '¿Pieza lista?');

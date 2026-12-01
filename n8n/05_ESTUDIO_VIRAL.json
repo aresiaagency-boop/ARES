@@ -367,7 +367,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, prompt_video, parametros, modelo FROM piezas WHERE id = $1 AND estado IN ('pendiente_produccion','en_produccion');",
+        "query": "UPDATE piezas SET estado = 'en_produccion', hf_request_id = 'reservado' WHERE id = $1 AND estado IN ('pendiente_produccion','en_produccion') AND hf_request_id IS NULL RETURNING id, prompt_video, parametros, modelo;",
         "options": {
           "queryReplacement": "={{ [$json.body.pieza_id] }}"
         }

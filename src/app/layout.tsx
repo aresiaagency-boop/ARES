@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import Liquido from '@/components/Liquido';
 
 export const metadata: Metadata = {
   title: { default: 'A.R.E.S. · Consola', template: '%s · A.R.E.S.' },
   description: 'Consola de agentes de A.R.E.S.: ARES, HERMES, CRM, Presupuestos, Facturas y Estudio Viral.',
   robots: { index: false, follow: false },
-  icons: { icon: '/favicon.png' },
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: '/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = { themeColor: '#020805', width: 'device-width', initialScale: 1 };
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <div className="fondo" aria-hidden="true" />
+        <Liquido />
         {children}
       </body>
     </html>

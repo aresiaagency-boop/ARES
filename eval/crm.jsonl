@@ -6,3 +6,5 @@
 {"datos":{"tieneTelefono":true,"tieneEmail":true,"interes":"enterprise","pideDemo":true,"pidePresupuesto":true,"urgencia":true,"sector":"inmobiliaria","respondio":true,"canal":"whatsapp"},"puntuacion":100,"temperatura":"caliente"}
 {"datos":{"tieneEmail":true,"sector":"otro","canal":"web"},"puntuacion":5,"temperatura":"frio"}
 {"datos":{"tieneEmail":true,"interes":"hefesto","pideDemo":true,"respondio":true},"puntuacion":50,"temperatura":"templado"}
+{"datos":{"tieneEmail":true,"interes":"r4","sector":"construccion","pidePresupuesto":true,"canal":"web"},"puntuacion":60,"temperatura":"templado"}
+{"datos":{"tieneTelefono":true,"interes":"agora","pideDemo":true,"canal":"whatsapp","respondio":true},"puntuacion":65,"temperatura":"templado"}

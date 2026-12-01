@@ -18,24 +18,64 @@
 .ares .ar-chat__nota{padding:0 14px 10px;font-size:11.5px;color:var(--dim)}
 .ares .ar-chat__nota a{text-decoration:underline}
 
-.ares .ar-lead{max-width:760px;margin:40px auto 0;padding:26px 26px 24px;border-radius:22px;text-align:left;display:grid;gap:14px}
-.ares .ar-lead h3{font-size:22px}
-.ares .ar-lead__rejilla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ares .ar-lead label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
-.ares .ar-lead input,.ares .ar-lead select,.ares .ar-lead textarea{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line-2);background:rgba(1,8,5,.7);color:var(--text);font:15px var(--body)}
-.ares .ar-lead textarea{min-height:96px;resize:vertical}
-.ares .ar-lead input:focus,.ares .ar-lead select:focus,.ares .ar-lead textarea:focus{outline:none;border-color:var(--plasma);box-shadow:0 0 0 3px rgba(57,255,154,.12)}
-.ares .ar-lead .ar-casilla{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#CFE9DC}
-.ares .ar-lead .ar-casilla input{width:18px;height:18px;margin-top:2px;accent-color:var(--plasma)}
-.ares .ar-lead .ar-trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.ares .ar-lead__estado{font-size:14px;padding:10px 12px;border-radius:12px;display:none}
-.ares .ar-lead__estado.ar-ok{display:block;background:var(--plasma-soft);border:1px solid rgba(57,255,154,.35)}
-.ares .ar-lead__estado.ar-mal{display:block;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.35);color:#FFB4A8}
+.ares .ar-form{max-width:760px;margin:40px auto 0;padding:26px 26px 24px;border-radius:22px;text-align:left;display:grid;gap:14px}
+.ares .ar-form h3{font-size:22px}
+.ares .ar-form__rejilla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ares .ar-form label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.ares .ar-form input,.ares .ar-form select,.ares .ar-form textarea{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line-2);background:rgba(1,8,5,.7);color:var(--text);font:15px var(--body)}
+.ares .ar-form textarea{min-height:96px;resize:vertical}
+.ares .ar-form input:focus,.ares .ar-form select:focus,.ares .ar-form textarea:focus{outline:none;border-color:var(--plasma);box-shadow:0 0 0 3px rgba(57,255,154,.12)}
+.ares .ar-form .ar-casilla{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#CFE9DC}
+.ares .ar-form .ar-casilla input{width:18px;height:18px;margin-top:2px;accent-color:var(--plasma)}
+.ares .ar-form .ar-trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ares .ar-form__estado{font-size:14px;padding:10px 12px;border-radius:12px;display:none}
+.ares .ar-form__estado.ar-ok{display:block;background:var(--plasma-soft);border:1px solid rgba(57,255,154,.35)}
+.ares .ar-form__estado.ar-mal{display:block;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.35);color:#FFB4A8}
 .ares .ar-acceso-equipo{font-family:var(--mono);font-size:12px;color:var(--dim)}
 .ares .ar-acceso-equipo:hover{color:var(--plasma-hi)}
 @container ares (max-width:760px){
-  .ares .ar-lead__rejilla{grid-template-columns:minmax(0,1fr)}
-  .ares .ar-lead{padding:22px 18px}
+  .ares .ar-form__rejilla{grid-template-columns:minmax(0,1fr)}
+  .ares .ar-form{padding:22px 18px}
   .ares .ar-chat-boton span{display:none}
   .ares .ar-chat-boton{padding:0 13px}
 }
+
+/* ---------- cristal líquido sobre plasma vivo (capa sobre el cristal del portal base) ----------
+   Corrientes de plasma bajo la lluvia de código; cada panel refracta lo que tiene debajo, lleva su menisco
+   especular arriba, el plasma acumulado abajo y un filo birrefringente cian → plasma → violeta. */
+.ares{--cian:#6CF6FF;--violeta:#B48CFF;--especular:rgba(235,255,245,.5)}
+.ares .ar-fondo::before{content:"";position:absolute;inset:-20%;pointer-events:none;mix-blend-mode:screen;opacity:.55;filter:blur(64px);will-change:transform;
+  background:radial-gradient(34% 30% at 22% 28%,rgba(57,255,154,.42),transparent 70%),radial-gradient(30% 34% at 78% 72%,rgba(108,246,255,.22),transparent 70%),radial-gradient(26% 24% at 64% 22%,rgba(180,140,255,.14),transparent 70%);
+  animation:ar-corriente 44s ease-in-out infinite alternate}
+@keyframes ar-corriente{to{transform:translate3d(6%,-5%,0) rotate(14deg) scale(1.08)}}
+.ares .ar-vidrio{border-color:rgba(150,255,210,.16);
+  background:linear-gradient(180deg,rgba(235,255,245,.07),transparent 22%),linear-gradient(155deg,rgba(24,74,48,.42),rgba(6,24,15,.46) 42%,rgba(3,14,9,.64));
+  -webkit-backdrop-filter:blur(20px) saturate(175%) brightness(1.05);backdrop-filter:blur(20px) saturate(175%) brightness(1.05);
+  box-shadow:inset 0 1px 0 var(--especular),inset 1.5px 0 0 rgba(108,246,255,.10),inset -1.5px 0 0 rgba(180,140,255,.10),inset 0 -30px 46px -34px rgba(57,255,154,.32),0 24px 70px -34px rgba(0,0,0,.9)}
+.ares .ar-vidrio:hover,.ares .ar-vidrio:focus-within{box-shadow:inset 0 1px 0 var(--especular),inset 1.5px 0 0 rgba(108,246,255,.2),inset -1.5px 0 0 rgba(180,140,255,.2),inset 0 -34px 50px -30px rgba(57,255,154,.45),0 0 0 1px rgba(57,255,154,.10),0 0 38px -8px rgba(57,255,154,.55),0 24px 70px -34px rgba(0,0,0,.9)}
+.ares .ar-vidrio::before{background:radial-gradient(420px circle at var(--mx,50%) var(--my,-30%),rgba(184,255,230,.15),rgba(108,246,255,.05) 35%,transparent 60%);opacity:.5}
+.ares .ar-vidrio::after{background:conic-gradient(from var(--ar-ang),transparent 0 50%,var(--cian) 60%,var(--plasma) 68%,var(--plasma-hi) 73%,var(--plasma) 78%,var(--violeta) 86%,transparent 94%)}
+.ares .ar-btn--plasma{background:radial-gradient(120% 140% at 30% 0%,var(--plasma-hi),var(--plasma) 45%,#1FD47A);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -6px 12px -6px rgba(15,107,62,.7),0 0 20px -4px rgba(57,255,154,.55)}
+@media (prefers-reduced-motion:reduce){.ares .ar-fondo::before{animation:none}}
+
+/* ---------- productos añadidos: pestañas en dos filas y tarifas de BUROFAST ---------- */
+.ares .ar-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ares .ar-tarifas li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ares .ar-tarifas li:last-child{border-bottom:0;padding-bottom:0}
+.ares .ar-tarifas b{font:500 15px var(--mono);color:var(--plasma-hi);white-space:nowrap;text-align:right}
+.ares .ar-tarifas small{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.ares .ar-precio strong small{font-size:.42em;letter-spacing:.02em;color:var(--muted);font-family:var(--body);font-weight:500;margin-right:4px}
+@container ares (max-width:560px){
+  .ares .ar-tarifas li{flex-direction:column;gap:2px}
+  .ares .ar-tarifas b{text-align:left;white-space:normal}
+}
+
+/* ---------- emblema de A.R.E.S. en oro puro ---------- */
+.ares .ar-brand img{filter:drop-shadow(0 0 7px rgba(242,201,104,.38))}
+.ares .ar-brand:hover img{filter:drop-shadow(0 0 14px rgba(255,222,140,.7))}
+.ares .ar-chat-boton img{width:34px;height:34px;margin-left:-6px;filter:drop-shadow(0 0 8px rgba(242,201,104,.5));animation:ar-latido-oro 3.2s ease-in-out infinite}
+.ares .ar-chat-boton{border-color:rgba(242,201,104,.45)}
+@keyframes ar-latido-oro{50%{filter:drop-shadow(0 0 14px rgba(255,222,140,.85))}}
+.ares .ar-chat__marca{display:flex;align-items:center;gap:10px}
+.ares .ar-chat__marca img{width:36px;height:36px;filter:drop-shadow(0 0 8px rgba(242,201,104,.45))}
+@media (prefers-reduced-motion:reduce){.ares .ar-chat-boton img{animation:none}}

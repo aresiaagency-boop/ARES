@@ -1,8 +1,8 @@
 <!--LEAD-->
-    <form class="ar-vidrio ar-lead" id="ar-lead" novalidate>
+    <form class="ar-vidrio ar-form" id="ar-lead" novalidate>
       <h3>O cuéntanoslo aquí</h3>
       <p class="ar-letra" style="margin:0">El agente CRM lo registra y te contestamos en menos de 24 horas laborables.</p>
-      <div class="ar-lead__rejilla">
+      <div class="ar-form__rejilla">
         <label>Nombre*<input name="nombre" required maxlength="120" autocomplete="name"></label>
         <label>Empresa<input name="empresa" maxlength="160" autocomplete="organization"></label>
         <label>Email<input name="email" type="email" maxlength="200" autocomplete="email"></label>
@@ -16,6 +16,9 @@
           <option value="servicios">Servicios profesionales</option>
           <option value="comercio">Comercio / negocio local</option>
           <option value="constitucion">Voy a crear mi empresa</option>
+          <option value="extranjeria">Extranjería / contratar personal extranjero</option>
+          <option value="comunidad">Asociación o comunidad</option>
+          <option value="construccion">Construcción y rehabilitación</option>
           <option value="otro" selected>Otro</option>
         </select>
       </label>
@@ -24,15 +27,155 @@
       <label class="ar-casilla"><input type="checkbox" name="acepta_privacidad" required> <span>He leído la <a href="#privacidad">política de privacidad</a> y acepto que A.R.E.S. use mis datos para contestar a esta solicitud.*</span></label>
       <label class="ar-casilla"><input type="checkbox" name="acepta_comercial"> <span>Además, quiero recibir novedades de A.R.E.S. (puedo darme de baja cuando quiera).</span></label>
       <div class="ar-cta" style="margin-top:4px"><button class="ar-btn ar-btn--plasma" type="submit">Enviar</button></div>
-      <p class="ar-lead__estado" role="status" aria-live="polite"></p>
+      <p class="ar-form__estado" role="status" aria-live="polite"></p>
     </form>
 <!--/LEAD-->
 <!--CHAT-->
-<button class="ar-chat-boton" type="button" aria-controls="ar-chat" aria-expanded="false"><i aria-hidden="true"></i><span>Habla con ARES</span></button>
+<button class="ar-chat-boton" type="button" aria-controls="ar-chat" aria-expanded="false"><img src="{{LOGO_ORO}}" alt="" width="34" height="34"><span>Habla con ARES</span></button>
 <section class="ar-vidrio ar-chat" id="ar-chat" aria-label="Chat con ARES, la IA de A.R.E.S.">
-  <div class="ar-chat__cab"><div><small>Inteligencia artificial · ES · EN · DE</small><b>ARES</b></div><button class="ar-chat__cerrar" type="button" aria-label="Cerrar el chat">×</button></div>
+  <div class="ar-chat__cab"><div class="ar-chat__marca"><img src="{{LOGO_ORO}}" alt="" width="36" height="36"><div><small>Inteligencia artificial · ES · EN · DE</small><b>ARES</b></div></div><button class="ar-chat__cerrar" type="button" aria-label="Cerrar el chat">×</button></div>
   <div class="ar-chat__hilo" id="ar-chat-hilo" aria-live="polite"></div>
   <form class="ar-chat__form" id="ar-chat-form"><label class="ar-sr" for="ar-chat-input">Tu mensaje</label><input id="ar-chat-input" maxlength="1000" autocomplete="off" placeholder="Escribe tu mensaje…"><button type="submit">Enviar</button></form>
   <p class="ar-chat__nota">ARES es una IA: puede equivocarse y te pasa con una persona cuando hace falta. No escribas datos sensibles. <a href="#privacidad">Privacidad</a>.</p>
 </section>
 <!--/CHAT-->
+
+<!--PRODUCTOS-->
+      <article class="ar-vidrio ar-agente" id="burofast">
+        <div class="ar-agente__texto">
+          <p class="ar-label">Extranjería · de Palma a toda España</p>
+          <h3>BUROFAST</h3>
+          <p class="ar-para">Para quien tramita su residencia, su trabajo o su nacionalidad en España, y para las empresas que contratan a personas extranjeras</p>
+          <p class="ar-que">HESTIA y su equipo de agentes ordenan el camino del primer NIE a la nacionalidad: ARIADNA traza la ruta, MNEMÓSINE lleva los papeles, CRONOS gestiona las citas previas y ARGOS vigila cada renovación. En español, inglés, francés, portugués, árabe y ucraniano.</p>
+          <div class="ar-destacado">
+            <b>Precio cerrado antes de pagar</b>
+            <p>Tu ruta, tus papeles y tu precio en 3 minutos y sin registrarte. Un responsable legal revisa la ruta y confirma el presupuesto antes de cobrar nada; pagas la mitad al encargar y el resto al presentar.</p>
+          </div>
+          <ul class="ar-ventajas ar-tarifas">
+            <li><span>Gestión de cita previa</span><b>39 € <small>Puedo esperar</small> · 99 € <small>Urgente</small></b></li>
+            <li><span>Renovación de residencia</span><b>190 €</b></li>
+            <li><span>Nacionalidad española</span><b>350 €</b></li>
+            <li><span>Primera residencia o reagrupación familiar</span><b>450 €</b></li>
+            <li><span>Autónomo extranjero</span><b>590 €</b></li>
+            <li><span>Guardián de plazos y renovaciones</span><b>49 € <small>/año</small></b></li>
+            <li><span>Protección internacional</span><b>Gratis <small>siempre con una persona</small></b></li>
+          </ul>
+          <div class="ar-chips"><span class="ar-chip">6 idiomas</span><span class="ar-chip">Sin bots de cita</span><span class="ar-chip">Datos cifrados</span></div>
+        </div>
+        <div class="ar-agente__lado">
+          <div class="ar-accesos">
+            <div class="ar-acceso"><b>Empezar mi camino</b><span>Cinco preguntas: ruta, documentos, citas y precio.</span></div>
+            <div class="ar-acceso"><b>Habla con HESTIA</b><span>En la app y por WhatsApp. Se presenta siempre como IA.</span></div>
+            <div class="ar-acceso"><b>Dirección</b><span>Expedientes, citas y cobros con aprobación legal.</span></div>
+          </div>
+          <div class="ar-precio"><strong><small>desde</small> 39 €</strong><span>IVA incluido · tasas aparte</span></div>
+          <div class="ar-acciones">
+            <a class="ar-btn ar-btn--plasma" href="https://burofast.vercel.app/es" target="_blank" rel="noopener">Empezar mi camino</a>
+            <a class="ar-btn ar-btn--linea" data-compra="burofast" data-nombre="BUROFAST para mi empresa" data-precio="servicio integral desde 990 € IVA incluido" href="#contacto">Para empresas</a>
+          </div>
+          <p class="ar-letra">La cita oficial es gratis: se cobra la gestión. «Urgente» acelera nuestro trabajo, no la cola oficial, y si en 30 días no hay cita devolvemos la diferencia. No somos la Administración: no garantizamos resultado ni plazos.</p>
+        </div>
+      </article>
+
+      <article class="ar-vidrio ar-agente" id="agora">
+        <div class="ar-agente__texto">
+          <p class="ar-label">Comunidades y asociaciones · Islas Baleares</p>
+          <h3>ÁGORA HISPANA</h3>
+          <p class="ar-para">Para asociaciones, federaciones y comunidades que quieren informar, organizar y hacer crecer a su gente</p>
+          <p class="ar-que">La plataforma viva de la comunidad hispanoamericana de Baleares. PEPE atiende por WhatsApp y en la web, cada afiliado sigue su progreso en su propio espacio y la dirección aprueba cada alta desde un Mission Control con todas las conexiones en tiempo real.</p>
+          <div class="ar-destacado">
+            <b>Estudio Viral incluido</b>
+            <p>Investiga qué contenido funciona en tu comunidad, escribe el guion, produce el vídeo con IA y lo publica en Instagram, Facebook y TikTok cuando la dirección lo aprueba. Cada pieza lleva su etiqueta de IA.</p>
+          </div>
+          <ul class="ar-ventajas">
+            <li>Dos accesos con Google: Dirección y Afiliado.</li>
+            <li>Ninguna alta entra sin la aprobación de la dirección.</li>
+            <li>Correo propio con HERMES, solo para quien dio su consentimiento.</li>
+            <li>Sección de cumplimiento del uso de IA y de protección de datos.</li>
+            <li>Con tu nombre, tu logo y tus colores.</li>
+          </ul>
+          <div class="ar-chips"><span class="ar-chip">Estudio Viral</span><span class="ar-chip">Altas con aprobación</span><span class="ar-chip">Tu marca</span></div>
+        </div>
+        <div class="ar-agente__lado">
+          <div class="ar-accesos">
+            <div class="ar-acceso"><b>Dirección</b><span>Mission Control, afiliados, Estudio Viral y PEPE.</span></div>
+            <div class="ar-acceso"><b>Afiliado</b><span>Su espacio: progreso, avisos y su canal con PEPE.</span></div>
+            <div class="ar-acceso"><b>PEPE en WhatsApp</b><span>Informa y responde. Se presenta siempre como IA.</span></div>
+          </div>
+          <div class="ar-precio"><strong>597 €</strong><span>/mes + IVA · alta 490 €</span></div>
+          <div class="ar-acciones">
+            <a class="ar-btn ar-btn--plasma" data-compra="agora" data-nombre="ÁGORA para mi comunidad" data-precio="597 €/mes + 490 € de alta, IVA aparte" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--linea" href="https://agorahispanapp.vercel.app/" target="_blank" rel="noopener">Ver la plataforma</a>
+          </div>
+          <p class="ar-letra">Sobre el plan Growth: activación en 7–14 días y sin permanencia.</p>
+        </div>
+      </article>
+
+      <article class="ar-vidrio ar-agente" id="r4">
+        <div class="ar-agente__texto">
+          <p class="ar-label">Construcción y rehabilitación · Mallorca</p>
+          <h3>Plataforma R4</h3>
+          <p class="ar-para">Para constructoras, empresas de rehabilitación y oficinas técnicas</p>
+          <p class="ar-que">Ningún encargo se queda en la bandeja de entrada. ATLAS lee cada correo de clientes, saca el cliente, la obra, la urgencia y las fotos, y se lo manda al WhatsApp del responsable. Con ATLAS y ECO, el CRM, las visitas técnicas y la facturación viven en el mismo panel táctil.</p>
+          <div class="ar-destacado">
+            <b>Del correo a la obra sin copiar nada</b>
+            <p>Cada petición llega al WhatsApp asignado como una ficha lista para actuar y queda registrada en el CRM con su historial. Las facturas salen con Veri*Factu desde el mismo panel.</p>
+          </div>
+          <ul class="ar-ventajas">
+            <li>Lee el Gmail de la empresa y extrae cliente, obra, urgencia y adjuntos.</li>
+            <li>Cada responsable recibe por WhatsApp solo lo que le toca.</li>
+            <li>CRM ordenado: cada cliente con sus obras, visitas y documentos.</li>
+            <li>Facturas con Veri*Factu desde el mismo Holocontrol.</li>
+            <li>Acceso con Google; acceso de emergencia solo para Dirección.</li>
+          </ul>
+          <div class="ar-chips"><span class="ar-chip">Gmail → WhatsApp</span><span class="ar-chip">Veri*Factu</span><span class="ar-chip">Panel táctil</span></div>
+        </div>
+        <div class="ar-agente__lado">
+          <div class="ar-accesos">
+            <div class="ar-acceso"><b>Mission Control</b><span>Obras, clientes, visitas y facturas en tiempo real.</span></div>
+            <div class="ar-acceso"><b>ATLAS en WhatsApp</b><span>La ficha de cada encargo, al momento. Se presenta como IA.</span></div>
+            <div class="ar-acceso"><b>Dirección</b><span>Aprobaciones, accesos y auditoría.</span></div>
+          </div>
+          <div class="ar-precio"><strong>897 €</strong><span>/mes + IVA · alta 990 €</span></div>
+          <div class="ar-acciones">
+            <a class="ar-btn ar-btn--plasma" data-compra="r4" data-nombre="la plataforma R4 para mi empresa" data-precio="897 €/mes + 990 € de alta, IVA aparte" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--linea" href="https://r4-eight-rosy.vercel.app/#mission-control" target="_blank" rel="noopener">Ver la plataforma</a>
+          </div>
+          <p class="ar-letra">Sobre el plan Enterprise: activación en 21–30 días con tu correo, tu marca y tus datos. La demo usa datos de ejemplo.</p>
+        </div>
+      </article>
+<!--/PRODUCTOS-->
+
+<!--ESCENAS-->
+    ,
+    {
+      canal: "WhatsApp de BUROFAST · 08:47",
+      agente: "HESTIA",
+      mensajes: [
+        { quien: "cliente", texto: "Mi tarjeta de residencia caduca en febrero. ¿Qué tengo que hacer?" },
+        { quien: "agente", texto: "Hola, soy HESTIA, la IA de BUROFAST. Por regla general, la renovación se pide en los 60 días antes de que caduque y se admite hasta 90 días después. Te preparo la lista de papeles y ARGOS te avisa el día que se abra tu plazo. ¿Seguimos?" },
+        { quien: "cliente", texto: "Sí, por favor." }
+      ],
+      resuelto: "Ruta: renovación · lista de papeles enviada · aviso de ARGOS programado · revisión legal antes de cobrar"
+    },
+    {
+      canal: "WhatsApp de la comunidad · 20:15",
+      agente: "PEPE",
+      mensajes: [
+        { quien: "cliente", texto: "Acabo de llegar a Palma. ¿Cómo me empadrono?" },
+        { quien: "agente", texto: "¡Bienvenido! Soy PEPE, la IA de Ágora Hispana. El padrón se pide en tu ayuntamiento: te mando el enlace oficial para la cita y la lista de papeles que te van a pedir. ¿Quieres que te avise de los próximos encuentros de la comunidad?" },
+        { quien: "cliente", texto: "Sí, avísame." }
+      ],
+      resuelto: "Enlace oficial enviado · alta en la comunidad con su consentimiento · avisos de encuentros activados"
+    },
+    {
+      canal: "Correo de clientes → WhatsApp · 07:58",
+      agente: "ATLAS",
+      mensajes: [
+        { quien: "cliente", texto: "¿Qué ha entrado esta noche?" },
+        { quien: "agente", texto: "Buenos días, soy ATLAS, la IA de R4. Han entrado tres correos de clientes. El urgente: una grieta en el forjado de un garaje en Palma, con cuatro fotos y el teléfono del administrador. ¿Agendo la visita técnica?" },
+        { quien: "cliente", texto: "Jueves a las 9:00." }
+      ],
+      resuelto: "Visita técnica el jueves a las 9:00 · ficha en el CRM · fotos en el expediente de la obra"
+    }
+<!--/ESCENAS-->

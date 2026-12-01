@@ -18,3 +18,15 @@
 {"texto":"Buenas tardes!","intencion":"saludo"}
 {"texto":"¿Qué hacéis exactamente?","intencion":"consulta"}
 {"texto":"Somos 4 personas a las 21:30","intencion":"consulta","nota":"«personas» no es pedir una persona"}
+{"texto":"¿Cuánto cuesta BUROFAST?","intencion":"precios"}
+{"texto":"Necesito pedir asilo","intencion":"humano"}
+{"texto":"Quiero renovar mi tarjeta de residencia","intencion":"consulta"}
+{"texto":"Precio de la plataforma R4 para mi constructora","intencion":"precios"}
+{"texto":"Somos una asociación de 300 socios","intencion":"consulta"}
+{"texto":"En temporada baja perdemos muchas reservas","intencion":"consulta","nota":"«temporada baja» no es pedir la baja"}
+{"texto":"Somos un restaurante non-stop","intencion":"consulta"}
+{"texto":"Quiero darme de baja","intencion":"baja"}
+{"texto":"baja por favor","intencion":"baja"}
+{"texto":"STOP","intencion":"baja"}
+{"texto":"Please unsubscribe me","intencion":"baja"}
+{"texto":"Ich möchte mit einem Menschen sprechen","intencion":"humano"}

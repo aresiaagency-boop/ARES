@@ -4,8 +4,8 @@
 export const REGLAS_FIJAS = String.raw`
 // Reglas fijas antes del modelo: la baja y «quiero una persona» nunca dependen de la IA.
 const quitar = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const BAJA = /\b(baja|stop|unsubscribe|no me escribas|dejad de escribir|borra(d)? mis datos|abmelden)\b/;
-const HUMANO = /\b(persona|humano|alguien del equipo|hablar con (alguien|ronald|un agente)|operador|mensch|real person)\b/;
+const BAJA = /^(baja|stop|unsubscribe|abmelden)( (por favor|please|bitte))?[\s.!]*$|\b(darme de baja|dame de baja|dadme de baja|me doy de baja|quiero la baja|no me escribas|no me escribais|dejad de escribir|deja de escribirme|dejen de escribir|borra(d)? mis datos|unsubscribe|abmelden|stop (messaging|writing))\b/;
+const HUMANO = /\b(persona|humano|alguien del equipo|hablar con (alguien|ronald|un agente)|operador|mensch(en)?|real person|asilo|proteccion internacional)\b/;
 return $input.all().map((it) => {
   const t = quitar(it.json.texto);
   const regla = BAJA.test(t) ? 'baja' : HUMANO.test(t) ? 'humano' : 'ia';
@@ -36,8 +36,8 @@ return salida;`;
 
 export const PUNTUAR_LEAD = String.raw`
 // Igual que src/lib/crm.ts → puntuarLead. El modelo extrae los datos; la nota la pone el código.
-const PRIORITARIOS = new Set(['restauracion', 'inmobiliaria', 'clinica', 'servicios']);
-const ALTOS = new Set(['growth', 'enterprise']);
+const PRIORITARIOS = new Set(['restauracion', 'inmobiliaria', 'clinica', 'servicios', 'construccion']);
+const ALTOS = new Set(['growth', 'enterprise', 'agora', 'r4']);
 function puntuar(d) {
   if (d.baja) return { puntuacion: 0, temperatura: 'frio', motivos: ['Pidió la baja: no se le escribe.'] };
   if (d.esCompetencia) return { puntuacion: 5, temperatura: 'frio', motivos: ['Parece competencia o proveedor.'] };

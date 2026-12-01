@@ -1,0 +1,526 @@
+{
+  "name": "03 · Presupuestos — propuestas cerradas",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Presupuestos\n/webhook/ares-presupuestos → brief · orden.\nOpus 5.5 propone **códigos del catálogo** y horas; los precios salen del catálogo y los totales del código (céntimos, IVA 21 %).\nEstado final: **pendiente_aprobacion**. Nada sale sin el owner.",
+        "width": 500,
+        "height": 190,
+        "color": 4
+      },
+      "id": "2cd6eaf7-e7e3-431e-a5b4-38542b3ee96b",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-presupuestos",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6a2e1ffd-9ada-423a-a39b-1651efb02270",
+      "name": "Órdenes para Presupuestos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e3dd2d04-5597-44fb-aa88-3f14122fa8f0",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            },
+            {
+              "id": "350cdc39-8ba1-4f9e-ac13-2d69ca79eebb",
+              "name": "TARIFA_HORA",
+              "value": "100",
+              "type": "string"
+            },
+            {
+              "id": "fc847135-3677-4151-affa-e633e9ef03d2",
+              "name": "IVA_PCT",
+              "value": "21",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "96be91f3-dc67-4b1a-ac34-0aaf730e4c29",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT codigo, nombre, tipo, precio_mensual, alta_unica, precio_unidad, unidad, descripcion FROM catalogo WHERE activo ORDER BY tipo, codigo;",
+        "options": {}
+      },
+      "id": "4a7f994a-ff99-4761-ad5a-a4722b52a7be",
+      "name": "Catálogo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const b = $('Órdenes para Presupuestos').first().json.body;\nconst catalogo = $('Catálogo').all().map((i) => i.json);\nreturn [{ json: { brief: b.brief || b.orden, canal: b.canal || 'consola', externo_id: b.externo_id || null, contacto_id: b.contacto_id || null, tarea_id: b.tarea_id || null,\n  catalogo: catalogo.map((c) => c.codigo + ' | ' + c.nombre + ' | ' + c.tipo + ' | ' + (c.precio_mensual != null ? c.precio_mensual + ' €/mes' : c.precio_unidad != null ? c.precio_unidad + ' €/' + c.unidad : 'a medida (en horas)') + (c.alta_unica ? ' + alta ' + c.alta_unica + ' €' : '') + ' | ' + c.descripcion).join('\\n') } }];"
+      },
+      "id": "315946ff-a791-4eef-aa0f-58f3d0d2112f",
+      "name": "Preparar brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Brief del cliente: {{ $json.brief }}\n\nCatálogo (código | nombre | tipo | precio | descripción):\n{{ $json.catalogo }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Eres el agente de Presupuestos de A.R.E.S. Diseñas la propuesta más sencilla que resuelve el problema del cliente.\nReglas:\n- Usa SOLO códigos del catálogo. Agentes (flydish, hefesto) para restauración e inmobiliaria; si no encaja, el plan Essential, Growth o Enterprise según volumen y canales.\n- Los servicios «a medida» NO llevan precio propio: inclúyelos como horas con el código hora-ares (concepto claro, p. ej. «Implantación de recepcionista de voz») y estima horas realistas (8–60).\n- Cantidad de un agente = número de locales/oficinas si lo dice el brief.\n- No pongas precios: el sistema los toma del catálogo. No inventes descuentos.\n- Razonamiento: 2–3 frases que el cliente entienda (qué problema resuelve cada línea).\n- Si falta un dato clave, inclúyelo en preguntas."
+            }
+          ]
+        }
+      },
+      "id": "4d261415-5274-4e98-a10c-11f2fcfe72a5",
+      "name": "Proponer líneas (Opus 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-opus-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.2
+        }
+      },
+      "id": "a65e88bb-836c-4168-a130-fbc6e1fe9e82",
+      "name": "Opus 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        820,
+        220
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"titulo\",\n    \"lineas\",\n    \"razonamiento\"\n  ],\n  \"properties\": {\n    \"titulo\": {\n      \"type\": \"string\"\n    },\n    \"lineas\": {\n      \"type\": \"array\",\n      \"minItems\": 1,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"codigo\",\n          \"cantidad\"\n        ],\n        \"properties\": {\n          \"codigo\": {\n            \"type\": \"string\"\n          },\n          \"concepto\": {\n            \"type\": \"string\"\n          },\n          \"cantidad\": {\n            \"type\": \"number\"\n          }\n        }\n      }\n    },\n    \"razonamiento\": {\n      \"type\": \"string\"\n    },\n    \"preguntas\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}"
+      },
+      "id": "b300a3a1-61ce-46cc-ad55-31fdde1fb488",
+      "name": "Esquema propuesta",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// El modelo propone líneas del catálogo; el precio y los totales salen del catálogo y del código (céntimos).\nconst ajustes = $('Ajustes').first().json;\nconst TARIFA = Number(ajustes.TARIFA_HORA || 100);\nconst IVA = Number(ajustes.IVA_PCT || 21);\nconst cat = Object.fromEntries($('Catálogo').all().map((i) => [i.json.codigo, i.json]));\nconst p = $input.first().json.output || $input.first().json;\nconst lineas = []; const descartadas = [];\nfor (const l of (p.lineas || [])) {\n  const c = cat[l.codigo];\n  if (!c) { descartadas.push(String(l.codigo) + ' (no está en el catálogo)'); continue; }\n  const cantidad = Number(l.cantidad) > 0 ? Math.min(Math.round(Number(l.cantidad) * 100) / 100, 500) : 1;\n  if (c.tipo === 'hora') {\n    lineas.push({ codigo: c.codigo, concepto: l.concepto || c.nombre, cantidad, unidad: 'h', precio: Number(c.precio_unidad != null ? c.precio_unidad : TARIFA), recurrente: false });\n  } else if (c.precio_mensual != null) {\n    lineas.push({ codigo: c.codigo, concepto: l.concepto || (c.nombre + ' — cuota mensual'), cantidad, unidad: 'mes', precio: Number(c.precio_mensual), recurrente: true });\n    if (c.alta_unica != null && Number(c.alta_unica) > 0) lineas.push({ codigo: c.codigo, concepto: 'Alta única · ' + c.nombre, cantidad: 1, unidad: 'ud', precio: Number(c.alta_unica), recurrente: false });\n  } else {\n    descartadas.push(String(l.codigo) + ' (servicio a medida: se presupuesta en horas)');\n  }\n}\nlet unica = 0, mensual = 0;\nfor (const l of lineas) { const c = Math.round(l.cantidad * Math.round(l.precio * 100)); if (l.recurrente) mensual += c; else unica += c; }\nconst ivaU = Math.round(unica * IVA / 100), ivaM = Math.round(mensual * IVA / 100);\nconst totales = { baseUnica: unica / 100, baseMensual: mensual / 100, ivaUnico: ivaU / 100, ivaMensual: ivaM / 100, totalUnico: (unica + ivaU) / 100, totalMensual: (mensual + ivaM) / 100, ivaPct: IVA };\nreturn [{ json: { ...p, lineas: lineas.map((l, i) => ({ ...l, orden: i + 1 })), descartadas, totales, valido: lineas.length > 0 } }];"
+      },
+      "id": "117d870f-f7e4-42f5-a44f-b83b4c70fe88",
+      "name": "Calcular importes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fed9beab-0cdb-4952-a145-3a5a67649bb2",
+              "leftValue": "={{ $json.valido === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2020c04b-5feb-4530-acc2-d4a692dd94b1",
+      "name": "¿Propuesta válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH p AS (\n  INSERT INTO presupuestos (contacto_id, titulo, brief, estado, base_unica, base_mensual, iva_pct, total_unico, total_mensual, razonamiento, creado_por)\n  VALUES (coalesce(nullif($1,'')::bigint, (SELECT contacto_id FROM conversaciones WHERE canal = $11 AND externo_id = $12)), $2, $3, 'pendiente_aprobacion', $4, $5, $6, $7, $8, $9, 'agente') RETURNING id\n), l AS (\n  INSERT INTO presupuesto_lineas (presupuesto_id, codigo, concepto, cantidad, unidad, precio, recurrente, orden)\n  SELECT p.id, x.codigo, x.concepto, x.cantidad, x.unidad, x.precio, x.recurrente, x.orden FROM p, jsonb_to_recordset($10::jsonb)\n    AS x(codigo text, concepto text, cantidad numeric, unidad text, precio numeric, recurrente boolean, orden int) RETURNING presupuesto_id\n)\nSELECT DISTINCT p.id FROM p LEFT JOIN l ON l.presupuesto_id = p.id;",
+        "options": {
+          "queryReplacement": "={{ [String($('Preparar brief').first().json.contacto_id || ''), $json.titulo, $('Preparar brief').first().json.brief, $json.totales.baseUnica, $json.totales.baseMensual, $json.totales.ivaPct, $json.totales.totalUnico, $json.totales.totalMensual, $json.razonamiento + ($json.preguntas && $json.preguntas.length ? ' Pendiente de confirmar: ' + $json.preguntas.join(' ') : ''), JSON.stringify($json.lineas), $('Preparar brief').first().json.canal, $('Preparar brief').first().json.externo_id || ''] }}"
+        }
+      },
+      "id": "f052d3ba-495a-4c71-a9fd-090530e3997e",
+      "name": "Guardar presupuesto",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        -80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO auditoria (actor, agente, accion, objeto, detalle) VALUES ('agente:presupuestos', 'presupuestos', 'proponer', 'presupuesto:' || $1, $2::jsonb);",
+        "options": {
+          "queryReplacement": "={{ [$json.id, JSON.stringify({ descartadas: $('Calcular importes').first().json.descartadas })] }}"
+        }
+      },
+      "id": "8efa8a97-2840-4be3-a201-643087584744",
+      "name": "Auditar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1760,
+        -80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'Presupuestos: «' + $('Calcular importes').first().json.titulo + '» listo para aprobar. Único ' + $('Calcular importes').first().json.totales.totalUnico + ' € · mensual ' + $('Calcular importes').first().json.totales.totalMensual + ' € (IVA incl.). ' + $('Ajustes').first().json.APP_URL + '/consola/presupuestos' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "172aea21-c61d-45be-a01b-b7dc7a102438",
+      "name": "Avisar: presupuesto pendiente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -80
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $('Preparar brief').first().json.canal === 'consola'\n    ? 'Presupuesto «' + $('Calcular importes').first().json.titulo + '» listo para tu aprobación: único ' + $('Calcular importes').first().json.totales.totalUnico + ' €, mensual ' + $('Calcular importes').first().json.totales.totalMensual + ' € (IVA incl.).'\n    : 'He preparado tu presupuesto. Una persona del equipo lo revisa y te llega en breve con un enlace para verlo y aceptarlo.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "4c449179-0ed6-48ff-a011-2d72e2e691cb",
+      "name": "Responder: presupuesto",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, respuesta: 'No he podido armar un presupuesto con el catálogo: ' + ($json.descartadas || []).join(', ') + '. Lo revisa una persona.' }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "9d3ac5cc-a011-480a-a83c-8b4a9cb4c804",
+      "name": "Responder: sin líneas",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Órdenes para Presupuestos": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catálogo": {
+      "main": [
+        [
+          {
+            "node": "Preparar brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar brief": {
+      "main": [
+        [
+          {
+            "node": "Proponer líneas (Opus 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opus 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Proponer líneas (Opus 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema propuesta": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Proponer líneas (Opus 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Proponer líneas (Opus 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Calcular importes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular importes": {
+      "main": [
+        [
+          {
+            "node": "¿Propuesta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Propuesta válida?": {
+      "main": [
+        [
+          {
+            "node": "Guardar presupuesto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: sin líneas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar presupuesto": {
+      "main": [
+        [
+          {
+            "node": "Auditar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auditar": {
+      "main": [
+        [
+          {
+            "node": "Avisar: presupuesto pendiente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: presupuesto pendiente": {
+      "main": [
+        [
+          {
+            "node": "Responder: presupuesto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Opus 5.5 elige líneas del catálogo y estima horas; el código pone precios y totales; queda pendiente de aprobación del owner."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

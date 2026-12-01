@@ -1,0 +1,36 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generados al día
+        run: |
+          npm run n8n:generar
+          npm run portal
+          npm run semilla
+          git diff --exit-code -- n8n public/portal.html docs/bloque-ghl.html db/migrations/003_estudio_mercado.sql
+      - run: npm run typecheck
+      - run: npm run n8n:validar
+      - run: npm run eval
+      - run: npx next build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval
+          path: eval/resultados/ultimo.json
+          if-no-files-found: ignore

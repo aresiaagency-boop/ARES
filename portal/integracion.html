@@ -1,0 +1,38 @@
+<!--LEAD-->
+    <form class="ar-vidrio ar-lead" id="ar-lead" novalidate>
+      <h3>O cuéntanoslo aquí</h3>
+      <p class="ar-letra" style="margin:0">El agente CRM lo registra y te contestamos en menos de 24 horas laborables.</p>
+      <div class="ar-lead__rejilla">
+        <label>Nombre*<input name="nombre" required maxlength="120" autocomplete="name"></label>
+        <label>Empresa<input name="empresa" maxlength="160" autocomplete="organization"></label>
+        <label>Email<input name="email" type="email" maxlength="200" autocomplete="email"></label>
+        <label>Teléfono / WhatsApp<input name="telefono" type="tel" maxlength="18" autocomplete="tel" placeholder="+34 …"></label>
+      </div>
+      <label>Sector
+        <select name="sector">
+          <option value="restauracion">Restauración</option>
+          <option value="inmobiliaria">Inmobiliaria</option>
+          <option value="clinica">Clínica</option>
+          <option value="servicios">Servicios profesionales</option>
+          <option value="comercio">Comercio / negocio local</option>
+          <option value="constitucion">Voy a crear mi empresa</option>
+          <option value="otro" selected>Otro</option>
+        </select>
+      </label>
+      <label>¿Qué se te escapa?*<textarea name="mensaje" required maxlength="1500" placeholder="Llamadas que nadie coge, WhatsApp sin contestar, presupuestos que tardan…"></textarea></label>
+      <label class="ar-trampa" aria-hidden="true">No rellenar<input name="web" tabindex="-1" autocomplete="off"></label>
+      <label class="ar-casilla"><input type="checkbox" name="acepta_privacidad" required> <span>He leído la <a href="#privacidad">política de privacidad</a> y acepto que A.R.E.S. use mis datos para contestar a esta solicitud.*</span></label>
+      <label class="ar-casilla"><input type="checkbox" name="acepta_comercial"> <span>Además, quiero recibir novedades de A.R.E.S. (puedo darme de baja cuando quiera).</span></label>
+      <div class="ar-cta" style="margin-top:4px"><button class="ar-btn ar-btn--plasma" type="submit">Enviar</button></div>
+      <p class="ar-lead__estado" role="status" aria-live="polite"></p>
+    </form>
+<!--/LEAD-->
+<!--CHAT-->
+<button class="ar-chat-boton" type="button" aria-controls="ar-chat" aria-expanded="false"><i aria-hidden="true"></i><span>Habla con ARES</span></button>
+<section class="ar-vidrio ar-chat" id="ar-chat" aria-label="Chat con ARES, la IA de A.R.E.S.">
+  <div class="ar-chat__cab"><div><small>Inteligencia artificial · ES · EN · DE</small><b>ARES</b></div><button class="ar-chat__cerrar" type="button" aria-label="Cerrar el chat">×</button></div>
+  <div class="ar-chat__hilo" id="ar-chat-hilo" aria-live="polite"></div>
+  <form class="ar-chat__form" id="ar-chat-form"><label class="ar-sr" for="ar-chat-input">Tu mensaje</label><input id="ar-chat-input" maxlength="1000" autocomplete="off" placeholder="Escribe tu mensaje…"><button type="submit">Enviar</button></form>
+  <p class="ar-chat__nota">ARES es una IA: puede equivocarse y te pasa con una persona cuando hace falta. No escribas datos sensibles. <a href="#privacidad">Privacidad</a>.</p>
+</section>
+<!--/CHAT-->

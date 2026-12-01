@@ -1,0 +1,753 @@
+{
+  "name": "04 · Facturas — facturación y cobros",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Facturas\nLa numeración y la huella SHA-256 las asigna la app al **emitir** (src/lib/facturas.ts), nunca n8n.\nAquí: avisos, correos al cliente como **borrador** para HERMES y recordatorios corteses de vencidas (9:00).",
+        "width": 500,
+        "height": 170,
+        "color": 4
+      },
+      "id": "4dce4cf1-4cf3-4ba8-a14a-93d31041a0bf",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-facturas",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0b8557d8-be87-44c8-a240-7d95f5397ec6",
+      "name": "Órdenes para Facturas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "9d91b1b2-d38b-434f-a215-d0b07f05a2fc",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4df7e9b4-2877-4e1d-ac9a-e6bcfda3bc12",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "00b33ed1-1a4c-422b-abc3-dc6724d332a2",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "presupuesto_aceptado",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "presupuesto_aceptado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9b0e8929-40a1-4a1c-a3e6-74d5b92d4ff8",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "emitida",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "emitida"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "91c874a3-ce6b-4b68-ab7b-b284dcef3854",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "cf6b0ed3-6dac-4556-acea-79346a88baaa",
+      "name": "Acción Facturas",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT f.id, f.codigo, f.estado, f.total, f.concepto, f.token_publico, f.receptor, k.nombre, k.email FROM facturas f LEFT JOIN contactos k ON k.id = f.contacto_id WHERE f.id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.factura_id] }}"
+        }
+      },
+      "id": "d485f498-a718-4140-afba-776038c0a7c1",
+      "name": "Factura y cliente",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        -60
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO correos (de, para, asunto, resumen, categoria, prioridad, contacto_id, borrador_respuesta, estado)\nSELECT 'aresiaagency@gmail.com', $2, $3, $4, 'cliente', 'alta', (SELECT contacto_id FROM facturas WHERE id = $1), $5, 'borrador_listo' WHERE nullif($2,'') IS NOT NULL\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.id, $json.email || '', ($json.estado === 'proforma' ? 'Tu proforma de A.R.E.S.' : 'Tu factura ' + $json.codigo + ' de A.R.E.S.'), ($json.estado === 'proforma' ? 'Proforma tras aceptar presupuesto' : 'Factura emitida ' + $json.codigo), 'Hola' + ($json.nombre ? ', ' + $json.nombre : '') + ':\\n\\n' + ($json.estado === 'proforma' ? 'Gracias por aceptar el presupuesto. Aquí tienes la proforma: ' : 'Aquí tienes tu factura ' + $json.codigo + ': ') + $('Ajustes').first().json.APP_URL + '/f/' + $json.token_publico + '\\n\\nTe escribimos para la puesta en marcha.\\n\\nUn saludo,\\nA.R.E.S.'] }}"
+        }
+      },
+      "id": "f1332c1e-96a2-421b-a96a-967890890e4f",
+      "name": "Borrador para el cliente",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        -60
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'Facturas: ' + ($('Factura y cliente').first().json.estado === 'proforma' ? 'presupuesto ACEPTADO → proforma' : 'factura ' + $('Factura y cliente').first().json.codigo + ' emitida') + ' (' + $('Factura y cliente').first().json.total + ' €). Correo al cliente listo para aprobar en ' + $('Ajustes').first().json.APP_URL + '/consola/hermes' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "f052e284-2e0e-465e-a495-8d04be543f1f",
+      "name": "Avisar al owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -60
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "af16add3-beed-4c01-a687-975445344033",
+      "name": "Responder: ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres el agente de Facturas de A.R.E.S. y hablas con el owner. Usa la herramienta facturas (datos reales). No emites ni anulas: eso lo hace el owner en la consola. Para previsiones de caja, suma cuotas mensuales de presupuestos aceptados y facturas pendientes, y di qué supuestos usas.",
+          "maxIterations": 6
+        }
+      },
+      "id": "5f7f85b8-6621-49ab-aed0-1237218c74e7",
+      "name": "Facturas · consola (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "d4024ad1-3a00-461c-a60a-019faa01fd4e",
+      "name": "Sonnet 5.5 consola",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        440
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Facturas y proformas con estado, totales, vencimiento y cliente; y presupuestos aceptados con su cuota mensual.",
+        "operation": "executeQuery",
+        "query": "SELECT 'factura' AS tipo, coalesce(codigo, 'proforma') AS ref, estado, total::text AS importe, vencimiento::text, receptor->>'nombre' AS cliente FROM facturas\nUNION ALL SELECT 'presupuesto', numero, estado, total_mensual::text || ' €/mes', NULL, titulo FROM presupuestos WHERE estado IN ('aceptado','enviado','aprobado') ORDER BY 1, 2 LIMIT 200;",
+        "options": {}
+      },
+      "id": "15601da0-331a-4682-aafe-1748866274d0",
+      "name": "facturas",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        740,
+        440
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "14244743-c5a8-4a45-a61e-60a29aef095e",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "60bdb862-e7a2-42a2-a741-74a82b0aaa0b",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "52e576c2-ac7b-490b-a7fe-894dee2d3bcd",
+      "name": "Cada día 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT f.id, f.codigo, f.total, f.vencimiento, k.nombre, k.email FROM facturas f LEFT JOIN contactos k ON k.id = f.contacto_id\nWHERE f.estado IN ('emitida','enviada') AND f.vencimiento < current_date AND k.email IS NOT NULL\nAND NOT EXISTS (SELECT 1 FROM correos c WHERE c.para = k.email AND c.asunto LIKE 'Recordatorio%' || f.codigo || '%' AND c.recibido > now() - interval '7 days') LIMIT 20;",
+        "options": {}
+      },
+      "id": "a27e71f7-ef80-46a6-a7b5-8b643b42b391",
+      "name": "Vencidas sin recordatorio",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "71a31fad-d41a-4a80-a8fb-165e25d6fef8",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f40f76f3-5348-47b6-a498-f5621107e907",
+      "name": "¿Hay vencidas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Factura {{ $json.codigo }} de {{ $json.total }} €, vencida el {{ $json.vencimiento }}. Cliente: {{ $json.nombre }}.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Redactas un recordatorio de pago cortés de A.R.E.S. (máx. 70 palabras): amable, sin reproches, recuerda el importe y la fecha, ofrece resolver dudas y firma «Un saludo, A.R.E.S.». Devuelve solo el JSON."
+            }
+          ]
+        }
+      },
+      "id": "54b39bdb-4c25-4a55-ad05-c4397ed24561",
+      "name": "Recordatorio cortés (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        660,
+        760
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 300,
+          "temperature": 0.3
+        }
+      },
+      "id": "e8afaa0f-4489-41a4-a119-b03c2772531d",
+      "name": "Sonnet 5.5 recordatorio",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        980
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"cuerpo\"\n  ],\n  \"properties\": {\n    \"cuerpo\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+      },
+      "id": "ef92c625-4f28-47ed-a235-4108b755b1ec",
+      "name": "Esquema recordatorio",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        740,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO correos (de, para, asunto, resumen, categoria, prioridad, borrador_respuesta, estado) VALUES ('aresiaagency@gmail.com', $1, 'Recordatorio de pago · ' || $2, 'Recordatorio de factura vencida', 'cliente', 'media', $3, 'borrador_listo');",
+        "options": {
+          "queryReplacement": "={{ [$('Vencidas sin recordatorio').item.json.email, $('Vencidas sin recordatorio').item.json.codigo, $json.output.cuerpo] }}"
+        }
+      },
+      "id": "59557eb5-ddc7-4f3a-a305-97805feeb3ea",
+      "name": "Recordatorio como borrador",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Órdenes para Facturas": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Acción Facturas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción Facturas": {
+      "main": [
+        [
+          {
+            "node": "Factura y cliente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Factura y cliente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Facturas · consola (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Factura y cliente": {
+      "main": [
+        [
+          {
+            "node": "Borrador para el cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borrador para el cliente": {
+      "main": [
+        [
+          {
+            "node": "Avisar al owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al owner": {
+      "main": [
+        [
+          {
+            "node": "Responder: ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5 consola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Facturas · consola (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "facturas": {
+      "ai_tool": [
+        [
+          {
+            "node": "Facturas · consola (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facturas · consola (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día 09:00": {
+      "main": [
+        [
+          {
+            "node": "Vencidas sin recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vencidas sin recordatorio": {
+      "main": [
+        [
+          {
+            "node": "¿Hay vencidas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay vencidas?": {
+      "main": [
+        [
+          {
+            "node": "Recordatorio cortés (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5 recordatorio": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Recordatorio cortés (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema recordatorio": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Recordatorio cortés (Sonnet 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recordatorio cortés (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Recordatorio como borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Avisa de presupuestos aceptados y facturas emitidas, prepara los correos para el cliente (los aprueba el owner) y recuerda las vencidas."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

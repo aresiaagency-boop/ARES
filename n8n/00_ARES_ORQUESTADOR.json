@@ -1,0 +1,1678 @@
+{
+  "name": "00 · ARES — Orquestador (WhatsApp · web · consola)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ARES · orquestador\nWhatsApp → **/webhook/ares-whatsapp** (Evolution API, cabecera x-ares-key).\nWeb y consola → **/webhook/ares-orquestador**.\nReglas fijas antes del modelo: baja inmediata (LSSI art. 21) y paso a persona. ARES se presenta como IA (art. 50 RIA).\nRespaldo: si Anthropic falla, responde OpenAI sin herramientas.",
+        "width": 520,
+        "height": 240,
+        "color": 4
+      },
+      "id": "ae95394c-56a2-46ba-ac76-c8c8b04ee783",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-whatsapp",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "97b6e2ab-f0bc-432c-a022-8ec889c2844a",
+      "name": "WhatsApp (Evolution)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e587a053-5105-41e8-afa5-88347c5db7f4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution-entrada",
+          "name": "Evolution → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Evolution API (v1 y v2) → mensaje limpio. Descarta fromMe (evita el bucle), grupos, estados y vacíos.\nconst salida = [];\nfor (const it of $input.all()) {\n  const b = it.json.body ?? it.json;\n  const evento = String(b.event || '').toLowerCase().replace('_', '.');\n  const d = Array.isArray(b.data) ? b.data[0] : b.data;\n  if (!d || !d.key || !evento.includes('messages.upsert')) continue;\n  if (d.key.fromMe) continue;\n  const jid = String(d.key.remoteJid || '');\n  if (!jid.endsWith('@s.whatsapp.net')) continue;\n  const m = d.message || {};\n  const texto = m.conversation || (m.extendedTextMessage && m.extendedTextMessage.text) || (m.imageMessage && m.imageMessage.caption)\n    || (m.videoMessage && m.videoMessage.caption) || (m.buttonsResponseMessage && m.buttonsResponseMessage.selectedDisplayText)\n    || (m.audioMessage ? '[nota de voz]' : '');\n  if (!String(texto).trim()) continue;\n  salida.push({ json: { canal: 'whatsapp', externo_id: jid.split('@')[0], nombre: d.pushName || null, texto: String(texto).slice(0, 2000), msg_id: d.key.id || null, instancia: b.instance || null } });\n}\nreturn salida;"
+      },
+      "id": "679137af-fd57-4412-ad98-48b7107d7c50",
+      "name": "Normalizar Evolution",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-orquestador",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "56da478f-8572-4577-a87c-43d9217b3b0a",
+      "name": "Web y consola",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "35114cb4-ca8b-4e17-af83-85987ba63a34",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "034735c1-b490-4234-a583-7e43ec760ef8",
+                    "leftValue": "={{ $json.body.accion || \"chat\" }}",
+                    "rightValue": "chat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "chat"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c6da1dfc-e575-49a0-a40f-6cf58900a08b",
+                    "leftValue": "={{ $json.body.accion || \"chat\" }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5f22e9e6-2348-4b8c-adbc-a504379fdd1c",
+                    "leftValue": "={{ $json.body.accion || \"chat\" }}",
+                    "rightValue": "modo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "modo"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "6611c5dd-8753-4602-a4a5-f6ab20e5d5e7",
+      "name": "¿Qué llega?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map((it) => { const b = it.json.body; return { json: { canal: 'web', externo_id: String(b.externo_id), texto: String(b.texto || '').slice(0, 1000), nombre: null, msg_id: null, ya_registrado: true } }; });"
+      },
+      "id": "937bd639-a047-4f0c-ae1c-3accff59fdd1",
+      "name": "Normalizar web",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "403bbeba-66e2-4a1b-a1bc-13095cd6b1c3",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH c AS (\n  INSERT INTO conversaciones (canal, externo_id) VALUES ($1, $2)\n  ON CONFLICT (canal, externo_id) DO UPDATE SET ultima = now()\n  RETURNING id, estado, contacto_id\n), ins AS (\n  INSERT INTO mensajes (conversacion_id, rol, texto, externo_msg_id)\n  SELECT id, 'cliente', $3, nullif($4, '') FROM c WHERE NOT $5::boolean\n  ON CONFLICT (externo_msg_id) WHERE externo_msg_id IS NOT NULL DO NOTHING\n  RETURNING id\n)\nSELECT c.id AS conversacion_id, c.estado, c.contacto_id,\n  ($5::boolean OR EXISTS (SELECT 1 FROM ins)) AS nuevo,\n  (SELECT count(*)::int FROM mensajes m WHERE m.conversacion_id = c.id AND m.rol = 'agente') AS respuestas_previas\nFROM c;",
+        "options": {
+          "queryReplacement": "={{ [$json.canal, $json.externo_id, $json.texto, $json.msg_id || '', Boolean($json.ya_registrado)] }}"
+        }
+      },
+      "id": "c35e3399-885b-4385-a4ab-ffb616853476",
+      "name": "Registrar mensaje",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "725e627d-bdef-4d99-aec9-4ae7ecc2c864",
+              "leftValue": "={{ $json.nuevo === true && $json.estado === 'ia' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6fdcf54b-5bab-46ae-ae9d-3805532e8246",
+      "name": "¿Nuevo y en modo IA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: { ...$('Ajustes').first().json, ...$input.first().json } }];"
+      },
+      "id": "35b7e020-c9c4-4859-af61-41155fa6a144",
+      "name": "Unificar entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0692f89-2055-4546-a46b-0e226f2bfc9f",
+              "leftValue": "={{ $('Ajustes').first().json.canal === 'web' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3d293904-52fe-4542-a32f-a21f5af8e91b",
+      "name": "¿Es web?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Una persona del equipo está llevando esta conversación y te contestará por aquí.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ac73aa7f-fe39-4d73-ac4c-d4c3bc4e88d2",
+      "name": "Responder: modo humano",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Reglas fijas antes del modelo: la baja y «quiero una persona» nunca dependen de la IA.\nconst quitar = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();\nconst BAJA = /\\b(baja|stop|unsubscribe|no me escribas|dejad de escribir|borra(d)? mis datos|abmelden)\\b/;\nconst HUMANO = /\\b(persona|humano|alguien del equipo|hablar con (alguien|ronald|un agente)|operador|mensch|real person)\\b/;\nreturn $input.all().map((it) => {\n  const t = quitar(it.json.texto);\n  const regla = BAJA.test(t) ? 'baja' : HUMANO.test(t) ? 'humano' : 'ia';\n  const idioma = /\\b(hallo|ich|und|nicht|bitte|danke|wohnung|kostet|guten)\\b/.test(t) ? 'de'\n    : /\\b(the|and|please|thanks|hello|how much|can you|i want|booking)\\b/.test(t) ? 'en' : 'es';\n  return { json: { ...it.json, regla, idioma } };\n});"
+      },
+      "id": "a9fb6f65-df7d-4437-a159-8f6cc089e9fb",
+      "name": "Reglas fijas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9e725b66-9cef-4c78-a1b4-9dd0caf36b7b",
+                    "leftValue": "={{ $json.regla }}",
+                    "rightValue": "baja",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "baja"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a1b1f8e7-3b6e-4049-a125-9de5f4f2d7bc",
+                    "leftValue": "={{ $json.regla }}",
+                    "rightValue": "humano",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "humano"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "65eb19c4-094b-4cc2-a3c5-78fd34a6ba98",
+                    "leftValue": "={{ $json.regla }}",
+                    "rightValue": "ia",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ia"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "df8912cf-3228-4bda-ac60-7ab3901eafa0",
+      "name": "Regla",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE contactos SET baja = now(), consentimiento_comercial = false, actualizado = now()\nWHERE id = (SELECT contacto_id FROM conversaciones WHERE id = $1) OR ($2 = 'whatsapp' AND telefono IN ($3, '+' || $3));\nUPDATE conversaciones SET estado = 'cerrada' WHERE id = $1;\nSELECT 'Hecho: no volveremos a escribirte. Si quieres que borremos tus datos, dilo aquí o en aresiaagency@gmail.com.' AS respuesta, 'baja' AS intencion, 'ares' AS agente_destino;",
+        "options": {
+          "queryReplacement": "={{ [$('Unificar entrada').first().json.conversacion_id, $('Unificar entrada').first().json.canal, $('Unificar entrada').first().json.externo_id] }}"
+        }
+      },
+      "id": "cb9333a9-f873-4fd4-a2e1-2979f03eb024",
+      "name": "Aplicar baja",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1980,
+        -160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE conversaciones SET estado = 'humano' WHERE id = $1;\nINSERT INTO auditoria (actor, agente, accion, objeto) VALUES ('agente:ares', 'ares', 'pasar_a_humano', 'conversacion:' || $1);\nSELECT 'Te paso con una persona del equipo. Te escribirá por aquí en cuanto esté disponible (horario de Palma).' AS respuesta, 'humano' AS intencion, 'humano' AS agente_destino;",
+        "options": {
+          "queryReplacement": "={{ [$('Unificar entrada').first().json.conversacion_id] }}"
+        }
+      },
+      "id": "d8c353d3-cd9d-462c-a993-3f734a2047e5",
+      "name": "Pasar a humano",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1980,
+        20
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'ARES: ' + $('Unificar entrada').first().json.canal + ' ' + $('Unificar entrada').first().json.externo_id + ' quiere hablar con una persona: «' + $('Unificar entrada').first().json.texto + '»' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "27984702-3953-45a8-a8dd-c6160e768645",
+      "name": "Avisar al owner (humano)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.texto }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Clasificas mensajes que llegan a A.R.E.S. (agencia de agentes de IA de Palma). Devuelve solo el JSON pedido. Intenciones: presupuesto (quiere una propuesta cerrada), precios (pregunta cuánto cuesta algo del catálogo), reserva_demo (quiere ver una demo o una reunión), factura (pregunta por una factura o un pago), contenido (vídeos, redes, Estudio 4K), soporte (algo no funciona), saludo, consulta (todo lo demás). Extrae solo lo que el mensaje dice; no inventes."
+            }
+          ]
+        }
+      },
+      "id": "d5728370-0f51-4bcd-aafe-8fbfcda521f5",
+      "name": "Clasificar (Haiku 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        1980,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 400,
+          "temperature": 0
+        }
+      },
+      "id": "24591ce3-b624-4254-aa01-74eca8b349c5",
+      "name": "Haiku 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1940,
+        440
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"intencion\",\n    \"idioma\"\n  ],\n  \"properties\": {\n    \"intencion\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"presupuesto\",\n        \"precios\",\n        \"reserva_demo\",\n        \"factura\",\n        \"contenido\",\n        \"soporte\",\n        \"saludo\",\n        \"consulta\"\n      ]\n    },\n    \"idioma\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"es\",\n        \"en\",\n        \"de\"\n      ]\n    },\n    \"sector\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"enum\": [\n        \"restauracion\",\n        \"inmobiliaria\",\n        \"clinica\",\n        \"servicios\",\n        \"comercio\",\n        \"constitucion\",\n        \"otro\",\n        null\n      ]\n    },\n    \"interes\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"description\": \"flydish, hefesto, buroinstant, essential, growth, enterprise, estudio-4k o null\"\n    },\n    \"urgencia\": {\n      \"type\": \"boolean\"\n    },\n    \"resumen\": {\n      \"type\": \"string\",\n      \"description\": \"Una frase.\"\n    }\n  }\n}"
+      },
+      "id": "f000bd3f-cbe8-4598-ae95-bbd3bab43f7f",
+      "name": "Esquema clasificación",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        2100,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Unificar entrada').first().json.texto }}",
+        "options": {
+          "systemMessage": "=Eres ARES, el asistente de inteligencia artificial de A.R.E.S. (Autonomous Reasoning & Execution Systems), empresa de software con IA de Palma de Mallorca. Lema: «Recuperamos tu tiempo».\nReglas que nunca rompes:\n1. Si es tu primera respuesta en la conversación, empieza diciendo que eres una IA («Hola, soy ARES, la inteligencia artificial de A.R.E.S.»). Lo exige el artículo 50 del Reglamento europeo de IA.\n2. Responde en el idioma del cliente (es, en, de). Mensajes cortos: como mucho 3 frases y una pregunta.\n3. Precios, plazos y condiciones salen SOLO de la herramienta catalogo_y_conocimiento. Si algo no está, di que lo confirma una persona del equipo. No inventes clientes, cifras ni casos.\n4. Presupuestos: usa agente_presupuestos con un brief de una frase (sector, tamaño, qué se le escapa). Nunca calcules importes tú: el presupuesto lo revisa una persona antes de enviarse.\n5. Demos y contactos: usa agente_crm para registrar o actualizar al contacto con lo que haya dicho y propón dos franjas.\n6. AR€S no se vende ni promete rentabilidad. No das asesoramiento legal, fiscal ni médico: lo derivas a una persona.\n7. No pidas datos sensibles (salud, DNI, tarjetas, contraseñas).\nContexto del mensaje: canal {{ $('Unificar entrada').first().json.canal }}, intención {{ $json.output.intencion }}, idioma {{ $json.output.idioma }}, respuestas previas {{ $('Unificar entrada').first().json.respuestas_previas }}.",
+          "maxIterations": 6
+        }
+      },
+      "id": "b9825327-4311-4db3-ac0a-d5c956f5f04e",
+      "name": "ARES responde (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2340,
+        220
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 700,
+          "temperature": 0.4
+        }
+      },
+      "id": "08de5393-88fe-438f-af1a-802dfeab67e0",
+      "name": "Sonnet 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2200,
+        520
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Unificar entrada').first().json.canal + ':' + $('Unificar entrada').first().json.externo_id }}",
+        "tableName": "n8n_chat_ares",
+        "contextWindowLength": 12
+      },
+      "id": "8189d67e-a6fa-4ac9-a444-224944b7b17d",
+      "name": "Memoria de conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        2340,
+        520
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Catálogo de A.R.E.S. (agentes, planes, servicios con precio) y preguntas frecuentes publicadas. Úsala antes de dar cualquier precio, plazo o condición.",
+        "operation": "executeQuery",
+        "query": "SELECT 'catalogo' AS fuente, codigo AS clave, nombre AS titulo, descripcion AS texto, precio_mensual, alta_unica, precio_unidad, unidad FROM catalogo WHERE activo\nUNION ALL SELECT 'faq', tema, pregunta, respuesta, NULL, NULL, NULL, NULL FROM conocimiento WHERE activo;",
+        "options": {}
+      },
+      "id": "c489b17c-ed23-4dbb-a6e1-d3f40a21d7ca",
+      "name": "catalogo_y_conocimiento",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        2480,
+        520
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Pide al agente de Presupuestos (Opus 5.5) una propuesta cerrada. Pásale un brief de una frase con sector, tamaño y qué se le escapa al negocio.",
+        "method": "POST",
+        "url": "https://ares-n8n.7dklrk.easypanel.host/webhook/ares-presupuestos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ accion: 'brief', brief: $fromAI('brief', 'Una frase: sector, tamaño y problema del negocio', 'string'), canal: $('Unificar entrada').first().json.canal, externo_id: $('Unificar entrada').first().json.externo_id, contacto_id: $('Unificar entrada').first().json.contacto_id }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "3a0648c0-b2b9-4b2d-a913-71d765fd19d7",
+      "name": "agente_presupuestos",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2620,
+        520
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Registra o actualiza al contacto en el CRM con lo que haya dicho (nombre, empresa, sector, interés, si pide demo o presupuesto, urgencia).",
+        "method": "POST",
+        "url": "https://ares-n8n.7dklrk.easypanel.host/webhook/ares-crm",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ accion: 'alta', canal: $('Unificar entrada').first().json.canal, externo_id: $('Unificar entrada').first().json.externo_id, nombre: $fromAI('nombre', 'Nombre de la persona si lo ha dicho', 'string'), empresa: $fromAI('empresa', 'Empresa si la ha dicho', 'string'), sector: $fromAI('sector', 'restauracion, inmobiliaria, clinica, servicios, comercio, constitucion u otro', 'string'), interes: $fromAI('interes', 'flydish, hefesto, buroinstant, essential, growth, enterprise, estudio-4k o vacío', 'string'), pide_demo: $fromAI('pide_demo', 'true si pide demo o reunión', 'boolean'), pide_presupuesto: $fromAI('pide_presupuesto', 'true si pide presupuesto', 'boolean'), urgencia: $fromAI('urgencia', 'true si hay prisa', 'boolean'), respondio: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "9aa3d095-2609-47cb-adea-7c8ae3cbbf60",
+      "name": "agente_crm",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        2760,
+        520
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Unificar entrada').first().json.texto }}",
+        "options": {
+          "systemMessage": "Eres ARES, la IA de A.R.E.S. (Palma de Mallorca). Estás en modo respaldo: no tienes acceso al catálogo. Preséntate como IA, no des precios ni plazos, ofrece que una persona del equipo conteste en breve y pide en una frase a qué se dedica su negocio. Responde en el idioma del cliente, en 2 frases.",
+          "maxIterations": 6
+        }
+      },
+      "id": "abb84bc2-b9e6-4332-af06-bcac9656f94e",
+      "name": "Respaldo (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        2580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-5-mini"
+        },
+        "options": {
+          "maxTokens": 300,
+          "temperature": 0.3
+        }
+      },
+      "id": "ca6c0213-e203-43b5-ab98-c6d71aa2c71b",
+      "name": "OpenAI respaldo",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2580,
+        700
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "ares-openai",
+          "name": "OpenAI ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const e = $('Unificar entrada').first().json;\nconst clas = $('Clasificar (Haiku 5.5)').isExecuted ? ($('Clasificar (Haiku 5.5)').first().json.output || {}) : {};\nconst j = $input.first().json;\nconst destino = { presupuesto: 'presupuestos', factura: 'facturas', reserva_demo: 'crm', contenido: 'estudio-viral', soporte: 'humano' };\nreturn [{ json: { ...e, respuesta: String(j.respuesta || j.output || '').trim(), intencion: j.intencion || clas.intencion || 'consulta', agente_destino: j.agente_destino || destino[clas.intencion] || 'ares' } }];"
+      },
+      "id": "a9b96eaa-e585-47dd-ad03-70caca16dade",
+      "name": "Preparar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO mensajes (conversacion_id, rol, texto, intencion, agente_destino) VALUES ($1, 'agente', $2, $3, $4);\nUPDATE mensajes SET intencion = $3, agente_destino = $4 WHERE id = (SELECT max(id) FROM mensajes WHERE conversacion_id = $1 AND rol = 'cliente');\nINSERT INTO tareas_agente (agente, orden, origen, estado, salida, modelo, terminada) VALUES ('ares', 'Mensaje de ' || $5, $5, 'hecha', jsonb_build_object('intencion', $3, 'derivado', $4), 'claude-sonnet-5-5', now());\nSELECT $5 AS canal;",
+        "options": {
+          "queryReplacement": "={{ [$json.conversacion_id, $json.respuesta, $json.intencion, $json.agente_destino, $json.canal] }}"
+        }
+      },
+      "id": "659b59c8-ae4c-4fd2-a0ff-474c83619042",
+      "name": "Guardar respuesta",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        3080,
+        120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2101bba5-5ea2-495e-adc6-b2899415f942",
+                    "leftValue": "={{ $json.canal }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3598605c-9e9b-4b20-adb8-75310fb42f02",
+                    "leftValue": "={{ $json.canal }}",
+                    "rightValue": "web",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "web"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "91354743-a35a-4e86-ac98-d752af3881bf",
+      "name": "Canal de salida",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Preparar respuesta').first().json.externo_id, text: $('Preparar respuesta').first().json.respuesta }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "b2a16a0a-2c7f-4af9-ace2-03f69e8107c5",
+      "name": "Enviar por WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $('Preparar respuesta').first().json.respuesta }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "816d231d-955a-4842-a294-9b8277c6f50e",
+      "name": "Responder al chat web",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres ARES y hablas con el owner de A.R.E.S. desde la consola. Respondes con datos reales de la base (herramienta conversaciones_recientes). Resume, prioriza y propone acciones; para cualquier envío a clientes, devuelve un borrador y recuerda que lo aprueba el owner. Español, directo, sin relleno.",
+          "maxIterations": 6
+        }
+      },
+      "id": "5ba360aa-c6d8-4d4f-aa9c-7fdfe89f2a37",
+      "name": "ARES · consola (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        440,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "fcbc3cf4-3048-47db-a68b-f7bc09aa399f",
+      "name": "Sonnet 5.5 consola",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        640
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Conversaciones y mensajes de las últimas N horas con el contacto, la intención y si están en modo IA o humano.",
+        "operation": "executeQuery",
+        "query": "SELECT c.id, c.canal, c.externo_id, c.estado, k.nombre, k.empresa, k.temperatura, m.rol, m.texto, m.intencion, m.creado\nFROM conversaciones c LEFT JOIN contactos k ON k.id = c.contacto_id JOIN mensajes m ON m.conversacion_id = c.id\nWHERE m.creado > now() - ($1 || ' hours')::interval ORDER BY c.id, m.creado LIMIT 300;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('horas', 'Horas hacia atrás (por defecto 24)', 'number') || 24] }}"
+        }
+      },
+      "id": "a7cc0f6a-241b-4571-a69d-52983994bc10",
+      "name": "conversaciones_recientes",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        520,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "93516042-956a-4715-af03-782e76652564",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "c165bf72-5917-4db0-ab8a-e3d7111c05b8",
+      "name": "Responder: modo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "57a9251d-2a4d-49cb-abbe-9a75d6f74e97",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "618bbab4-a39e-4d2b-aad7-5fbabbb34799",
+      "name": "Cola cada 5 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tareas_agente SET estado = 'en_curso' WHERE id IN (\n  SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days' ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED\n) RETURNING id, agente, orden, entrada;",
+        "options": {}
+      },
+      "id": "5f85e6a3-f7d5-4bb8-a63d-c80ba0f90f58",
+      "name": "Tareas pendientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        900
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a7deec46-7dc2-43c0-a7c7-680203d0f348",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "55867870-9cb4-46f9-af85-9b5c6c84aa99",
+      "name": "¿Hay tareas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://ares-n8n.7dklrk.easypanel.host/webhook/' + ({ ares: 'ares-orquestador', hermes: 'ares-hermes', crm: 'ares-crm', presupuestos: 'ares-presupuestos', facturas: 'ares-facturas', 'estudio-viral': 'ares-estudio-viral' })[$json.agente] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ accion: $json.orden === 'Nuevo lead desde el portal' ? 'lead_web' : 'orden', orden: $json.orden, tarea_id: $json.id }, $json.entrada || {})) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "fb6ff7e2-1ed2-463f-a9bc-bd17edcde934",
+      "name": "Despachar al agente",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE tareas_agente SET estado = CASE WHEN $2 THEN 'hecha' ELSE 'error' END, salida = $3::jsonb, terminada = now() WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Tareas pendientes').item.json.id, !$json.error, JSON.stringify($json)] }}"
+        }
+      },
+      "id": "10219604-5ac6-44c2-ab43-dcdd1c9af1cf",
+      "name": "Cerrar tarea",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        900
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "WhatsApp (Evolution)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Evolution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web y consola": {
+      "main": [
+        [
+          {
+            "node": "¿Qué llega?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Qué llega?": {
+      "main": [
+        [
+          {
+            "node": "Normalizar web",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ARES · consola (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: modo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Evolution": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar web": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Registrar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar mensaje": {
+      "main": [
+        [
+          {
+            "node": "¿Nuevo y en modo IA?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Nuevo y en modo IA?": {
+      "main": [
+        [
+          {
+            "node": "Unificar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es web?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es web?": {
+      "main": [
+        [
+          {
+            "node": "Responder: modo humano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unificar entrada": {
+      "main": [
+        [
+          {
+            "node": "Reglas fijas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reglas fijas": {
+      "main": [
+        [
+          {
+            "node": "Regla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regla": {
+      "main": [
+        [
+          {
+            "node": "Aplicar baja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pasar a humano",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clasificar (Haiku 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasar a humano": {
+      "main": [
+        [
+          {
+            "node": "Avisar al owner (humano)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Haiku 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificar (Haiku 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema clasificación": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificar (Haiku 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar (Haiku 5.5)": {
+      "main": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "catalogo_y_conocimiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agente_presupuestos": {
+      "ai_tool": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agente_crm": {
+      "ai_tool": [
+        [
+          {
+            "node": "ARES responde (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ARES responde (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Preparar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respaldo (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI respaldo": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Respaldo (OpenAI)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respaldo (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Preparar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar baja": {
+      "main": [
+        [
+          {
+            "node": "Preparar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al owner (humano)": {
+      "main": [
+        [
+          {
+            "node": "Preparar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Guardar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Canal de salida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal de salida": {
+      "main": [
+        [
+          {
+            "node": "Enviar por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder al chat web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5 consola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "ARES · consola (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "conversaciones_recientes": {
+      "ai_tool": [
+        [
+          {
+            "node": "ARES · consola (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ARES · consola (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cola cada 5 min": {
+      "main": [
+        [
+          {
+            "node": "Tareas pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tareas pendientes": {
+      "main": [
+        [
+          {
+            "node": "¿Hay tareas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay tareas?": {
+      "main": [
+        [
+          {
+            "node": "Despachar al agente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Despachar al agente": {
+      "main": [
+        [
+          {
+            "node": "Cerrar tarea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Recibe WhatsApp y chat web, aplica reglas fijas, clasifica con Haiku 5.5, responde con Sonnet 5.5 usando a los demás agentes como herramientas y entrega por el mismo canal."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

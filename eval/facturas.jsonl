@@ -1,0 +1,12 @@
+{"tipo":"nif","nif":"12345678Z","valido":true}
+{"tipo":"nif","nif":"12345678A","valido":false}
+{"tipo":"nif","nif":"X1234567L","valido":true}
+{"tipo":"nif","nif":"B12345674","valido":true}
+{"tipo":"nif","nif":"B12345675","valido":false}
+{"tipo":"nif","nif":"","valido":false}
+{"tipo":"huella-aeat","nota":"Ejemplo de la especificación de huella de la AEAT (primer registro, sin huella anterior)","datos":{"nifEmisor":"89890001K","numSerie":"12345678/G33","fechaExpedicion":"2024-01-01","tipo":"F1","cuotaTotal":12.35,"importeTotal":123.45,"huellaAnterior":"","fechaHoraHusoGenRegistro":"2024-01-01T19:20:30+01:00"},"huella":"3C464DAF61ACB827C65FDA19F352A4E3BDC2C640E9E9FC4CC058073F38F12F60"}
+{"tipo":"emitir","nifEmisor":"","receptorNif":"12345678Z","lineas":1,"total":121,"puede":false}
+{"tipo":"emitir","nifEmisor":"B12345674","receptorNif":"","lineas":1,"total":121,"puede":false}
+{"tipo":"emitir","nifEmisor":"B12345674","receptorNif":"12345678Z","lineas":0,"total":121,"puede":false}
+{"tipo":"emitir","nifEmisor":"B12345674","receptorNif":"12345678Z","lineas":2,"total":121,"puede":true}
+{"tipo":"codigo","serie":"A","anio":2026,"numero":7,"codigo":"A-2026-0007"}

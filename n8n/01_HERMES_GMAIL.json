@@ -1,0 +1,1589 @@
+{
+  "name": "01 · HERMES — Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## HERMES · Gmail\nCada 5 min lee los no leídos de INBOX. Haiku 5.5 clasifica; Sonnet 5.5 redacta.\nEnvía SOLO correos con estado **aprobado** (el owner aprueba en la consola).\n/webhook/ares-hermes → redactar · enviar · enviar_presupuesto · orden.",
+        "width": 520,
+        "height": 200,
+        "color": 4
+      },
+      "id": "a62cd96d-917f-45e1-a325-a2198255f12c",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "aa4ee348-ec4d-443c-a862-eb200ab0b438",
+      "name": "Gmail: no leídos",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ares-gmail",
+          "name": "Gmail ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Gmail (simple=false) → correo limpio para HERMES.\nreturn $input.all().map((it) => {\n  const j = it.json;\n  const deTexto = (j.from && (j.from.text || (j.from.value && j.from.value[0] && j.from.value[0].address))) || j.From || '';\n  const email = (String(deTexto).match(/[\\w.+-]+@[\\w.-]+\\.\\w+/) || [''])[0].toLowerCase();\n  const cuerpo = String(j.text || j.textPlain || j.snippet || '').replace(/\\n{3,}/g, '\\n\\n').slice(0, 6000);\n  return { json: { mensaje_id: j.id, hilo_id: j.threadId, de: email || String(deTexto), de_nombre: String(deTexto).replace(/<.*>/, '').trim(), para: (j.to && j.to.text) || '', asunto: String(j.subject || j.Subject || '(sin asunto)').slice(0, 300), cuerpo } };\n});"
+      },
+      "id": "36860158-b657-47c8-a8c2-00263c1740df",
+      "name": "Normalizar correo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO correos (mensaje_id, hilo_id, de, para, asunto, resumen) VALUES ($1, $2, $3, $4, $5, left($6, 280))\nON CONFLICT (mensaje_id) DO NOTHING RETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.mensaje_id, $json.hilo_id, $json.de, $json.para, $json.asunto, $json.cuerpo] }}"
+        }
+      },
+      "id": "c16274c4-29e2-43fc-afaf-2544936504f3",
+      "name": "Registrar correo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7e49ac5b-46b0-49ea-a97a-30f41429b5f9",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cfaaf77b-4c86-4069-ab1f-9197a28bd37a",
+      "name": "¿Correo nuevo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=De: {{ $('Normalizar correo').item.json.de }}\nAsunto: {{ $('Normalizar correo').item.json.asunto }}\n\n{{ $('Normalizar correo').item.json.cuerpo }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Clasificas correos que llegan a aresiaagency@gmail.com (A.R.E.S., agencia de agentes de IA en Palma). Categorías: lead (un negocio interesado en contratar), cliente (un cliente actual), proveedor, factura (facturas o cobros), administracion (gestoría, AEAT, bancos, registros), spam, otro. Prioridad alta si es un lead, un cliente con un problema o una fecha legal. Devuelve solo el JSON. No inventes datos del remitente."
+            }
+          ]
+        }
+      },
+      "id": "5f700159-6213-4ceb-aa6c-e6d3e3b2a0a5",
+      "name": "Clasificar correo (Haiku 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -20
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 500,
+          "temperature": 0
+        }
+      },
+      "id": "5912040e-0c70-4a2d-a986-592c3f64e952",
+      "name": "Haiku 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        820,
+        200
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"categoria\",\n    \"prioridad\",\n    \"resumen\",\n    \"necesita_respuesta\"\n  ],\n  \"properties\": {\n    \"categoria\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"lead\",\n        \"cliente\",\n        \"proveedor\",\n        \"factura\",\n        \"administracion\",\n        \"spam\",\n        \"otro\"\n      ]\n    },\n    \"prioridad\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"alta\",\n        \"media\",\n        \"baja\"\n      ]\n    },\n    \"resumen\": {\n      \"type\": \"string\"\n    },\n    \"necesita_respuesta\": {\n      \"type\": \"boolean\"\n    },\n    \"contacto\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"nombre\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ]\n        },\n        \"empresa\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ]\n        },\n        \"telefono\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ]\n        },\n        \"sector\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ]\n        },\n        \"interes\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ]\n        }\n      }\n    }\n  }\n}"
+      },
+      "id": "b8ddd7d6-3a20-42de-a880-9de9d8758e96",
+      "name": "Esquema correo",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE correos SET categoria = $2, prioridad = $3, resumen = $4, estado = CASE WHEN $2 = 'spam' THEN 'descartado' ELSE estado END WHERE id = $1 RETURNING id, categoria;",
+        "options": {
+          "queryReplacement": "={{ [$('Registrar correo').item.json.id, $json.output.categoria, $json.output.prioridad, $json.output.resumen] }}"
+        }
+      },
+      "id": "365a2d2e-bc83-4694-a3e2-42f75cf223f7",
+      "name": "Guardar clasificación",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        -20
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "63451d40-b6cb-4f3d-abfc-963565bbf4c8",
+              "leftValue": "={{ $('Clasificar correo (Haiku 5.5)').item.json.output.categoria === 'lead' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "30fccfd3-8c50-4ba7-a30b-3a755e656c32",
+      "name": "¿Es lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ares-n8n.7dklrk.easypanel.host/webhook/ares-crm",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ accion: 'alta', canal: 'gmail', email: $('Normalizar correo').item.json.de, nombre: ($('Clasificar correo (Haiku 5.5)').item.json.output.contacto || {}).nombre || $('Normalizar correo').item.json.de_nombre, empresa: ($('Clasificar correo (Haiku 5.5)').item.json.output.contacto || {}).empresa, telefono: ($('Clasificar correo (Haiku 5.5)').item.json.output.contacto || {}).telefono, sector: ($('Clasificar correo (Haiku 5.5)').item.json.output.contacto || {}).sector, interes: ($('Clasificar correo (Haiku 5.5)').item.json.output.contacto || {}).interes, correo_id: $('Registrar correo').item.json.id }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "d51dd6ef-08ba-410c-a62c-56efbc1f267e",
+      "name": "Alta en CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6d6db3ff-5d85-4f9c-a483-1cf0c13f2273",
+              "leftValue": "={{ $('Clasificar correo (Haiku 5.5)').item.json.output.necesita_respuesta === true && $('Clasificar correo (Haiku 5.5)').item.json.output.categoria !== 'spam' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0822e46-93bb-4284-a858-20daef2f9a6c",
+      "name": "¿Necesita respuesta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return [{ json: { correo_id: $('Registrar correo').item.json.id, de: $('Normalizar correo').item.json.de, asunto: $('Normalizar correo').item.json.asunto, cuerpo: $('Normalizar correo').item.json.cuerpo } }];"
+      },
+      "id": "6da64102-a860-49bf-adf0-7f931e9b2518",
+      "name": "Preparar borrador",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-hermes",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3d8d93ff-48df-43ad-add1-a19860734daf",
+      "name": "Órdenes para HERMES",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "c13d7fa1-6840-4905-aaf1-35b19f959244",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f39a621e-ed70-4f8c-a2b1-e65207efa666",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "redactar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "redactar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a89efc84-7a25-4c8e-a4a0-17e1cc6b4781",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "enviar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "enviar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7bc80f0d-6277-4af9-a69b-a93ed9804efb",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "enviar_presupuesto",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "enviar_presupuesto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "bee1be54-3d3e-4966-a7e3-858620dfc4a9",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "67e2f7c5-90ec-4aba-a0cc-3701393c9c62",
+      "name": "Acción HERMES",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id AS correo_id, de, asunto, resumen AS cuerpo FROM correos WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.correo_id] }}"
+        }
+      },
+      "id": "89bc13d4-c1b0-4fdc-a44d-7019172ef7d8",
+      "name": "Correo a redactar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Redacta la respuesta a este correo.\nDe: {{ $json.de }}\nAsunto: {{ $json.asunto }}\n\n{{ $json.cuerpo }}",
+        "options": {
+          "systemMessage": "Eres HERMES, el agente de correo de A.R.E.S. (agentes de IA, Palma de Mallorca). Redactas respuestas en nombre del equipo, en el idioma del remitente, cálidas y breves (máx. 120 palabras), firmadas «Un saludo, A.R.E.S.». Precios y condiciones solo de la herramienta catalogo_y_conocimiento. Si piden algo legal, fiscal o un compromiso que no está en el catálogo, di que una persona del equipo lo confirma. Propón siempre un siguiente paso concreto (demo de 20 minutos, presupuesto). Devuelve solo el cuerpo del correo.",
+          "maxIterations": 6
+        }
+      },
+      "id": "2b7ab022-eeea-4e9e-a624-df737d97c25d",
+      "name": "Redactar (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1980,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 600,
+          "temperature": 0.3
+        }
+      },
+      "id": "cf7cdd0d-d444-4592-adb8-9dbe01bd4484",
+      "name": "Sonnet 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        1920,
+        380
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Catálogo de A.R.E.S. y preguntas frecuentes publicadas.",
+        "operation": "executeQuery",
+        "query": "SELECT nombre, descripcion, precio_mensual, alta_unica, precio_unidad, unidad FROM catalogo WHERE activo UNION ALL SELECT pregunta, respuesta, NULL, NULL, NULL, NULL FROM conocimiento WHERE activo;",
+        "options": {}
+      },
+      "id": "564f4212-c306-44ae-a809-81712a7bbe93",
+      "name": "catalogo_y_conocimiento",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        2060,
+        380
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE correos SET borrador_respuesta = $2, estado = 'borrador_listo' WHERE id = $1 RETURNING id, asunto;\nINSERT INTO auditoria (actor, agente, accion, objeto) VALUES ('agente:hermes', 'hermes', 'redactar', 'correo:' || $1);",
+        "options": {
+          "queryReplacement": "={{ [$('Preparar borrador').isExecuted ? $('Preparar borrador').item.json.correo_id : $('Correo a redactar').item.json.correo_id, $json.output] }}"
+        }
+      },
+      "id": "27069b6b-af33-4309-acb0-1716308ca169",
+      "name": "Guardar borrador",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2200,
+        160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "247e26ca-86f1-4653-a0fa-addbf3f573bf",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'HERMES: borrador listo para «' + ($json.asunto || 'correo') + '». Apruébalo en la consola: ' + $('Ajustes').first().json.APP_URL + '/consola/hermes' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c5edb97d-8edd-42fd-a8e1-b42252c3d0e4",
+      "name": "Avisar: borrador listo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1eb026b0-ed82-47b3-a32c-a5b0c06ef7b9",
+              "leftValue": "={{ $('Correo a redactar').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6b006d14-3c88-4be1-aba0-3ec4d3675e01",
+      "name": "¿Vino de la consola?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Borrador listo para aprobar.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7dc316e9-6929-4dc9-ad63-e11c80deb144",
+      "name": "Responder: borrador",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3080,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, mensaje_id, hilo_id, de, para, asunto, borrador_respuesta FROM correos WHERE id = $1 AND estado = 'aprobado';",
+        "options": {
+          "queryReplacement": "={{ [$json.body.correo_id] }}"
+        }
+      },
+      "id": "9d8930ec-6100-4a2a-a491-81e5ac6023bc",
+      "name": "Correo aprobado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        460
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "af999891-9c5d-44b9-ad46-fb0ce7124f03",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fab95fb2-9c0d-49a7-a796-f1ecb76af5dc",
+      "name": "¿Hay correo aprobado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a216cc1e-9875-483e-ae52-2e608bede890",
+              "leftValue": "={{ Boolean($json.mensaje_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dd5b6b9c-dc24-47ef-a9c5-ac176780ee06",
+      "name": "¿Responde a un hilo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "reply",
+        "messageId": "={{ $json.mensaje_id }}",
+        "emailType": "text",
+        "message": "={{ $json.borrador_respuesta }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8d6bf2c6-d184-4cef-ad32-2a2429933ed4",
+      "name": "Gmail: responder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        400
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ares-gmail",
+          "name": "Gmail ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailType": "text",
+        "message": "={{ $json.borrador_respuesta }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c7ea00aa-f1c4-4788-ab71-f420feff3bbe",
+      "name": "Gmail: enviar nuevo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        540
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ares-gmail",
+          "name": "Gmail ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE correos SET estado = 'enviado', enviado = now() WHERE id = $1;\nINSERT INTO auditoria (actor, agente, accion, objeto) VALUES ('agente:hermes', 'hermes', 'enviar', 'correo:' || $1);",
+        "options": {
+          "queryReplacement": "={{ [$('Correo aprobado').item.json.id] }}"
+        }
+      },
+      "id": "67800503-1e91-46b6-a3cb-8b82aec3f033",
+      "name": "Marcar enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        460
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Enviado.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d4670093-9c70-42d4-a1cd-2eb8eab08d76",
+      "name": "Responder: enviado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'El correo no está aprobado.' }) }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "f1d3669a-852b-45a6-aaa5-8ae61b099164",
+      "name": "Responder: no aprobado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT p.id, p.numero, p.titulo, p.total_unico, p.total_mensual, k.nombre, k.email FROM presupuestos p LEFT JOIN contactos k ON k.id = p.contacto_id WHERE p.id = $1 AND p.estado IN ('aprobado','enviado');",
+        "options": {
+          "queryReplacement": "={{ [$json.body.presupuesto_id] }}"
+        }
+      },
+      "id": "7d8e2674-5bbb-4c7f-ad4b-f9f6d1b1f60f",
+      "name": "Presupuesto a enviar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        760
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa4ffe3a-44c2-41ee-aed5-3feb31a77fba",
+              "leftValue": "={{ Boolean($json.email) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0715cf40-96bd-477f-abc3-bcc21c70743a",
+      "name": "¿Tiene email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Tu presupuesto de A.R.E.S. · {{ $json.numero }}",
+        "emailType": "html",
+        "message": "=<p>Hola{{ $json.nombre ? ', ' + $json.nombre : '' }}:</p><p>Aquí tienes tu presupuesto <b>{{ $json.numero }}</b> — {{ $json.titulo }}.</p><p>Puedes verlo y aceptarlo aquí: <a href=\"{{ $('Órdenes para HERMES').first().json.body.url }}\">{{ $('Órdenes para HERMES').first().json.body.url }}</a></p><p>Pago mensual sin permanencia. Si tienes cualquier duda, responde a este correo o escríbenos por WhatsApp.</p><p>Un saludo,<br>A.R.E.S.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1f6accb1-ef0c-41a0-a812-f65f06d933f4",
+      "name": "Gmail: presupuesto",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        720
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ares-gmail",
+          "name": "Gmail ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Presupuesto enviado.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "aec0b6c9-26aa-443b-a0e2-82e75c4bd38f",
+      "name": "Responder: presupuesto enviado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'El contacto no tiene email: comparte el enlace por WhatsApp.' }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "272be871-f95d-4d10-acc7-31d795457eb5",
+      "name": "Responder: sin email",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres HERMES y hablas con el owner. Respondes sobre la bandeja con la herramienta bandeja (datos reales). Si te pide redactar algo, devuelve el borrador en la respuesta: nunca envías nada desde aquí. Español, directo.",
+          "maxIterations": 6
+        }
+      },
+      "id": "08c9c8ea-fa92-4e58-adbe-c2a3616e56cf",
+      "name": "HERMES · consola (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        440,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "96af746c-488f-4f19-a676-73197ee7a7a6",
+      "name": "Sonnet 5.5 consola",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        1260
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Correos de los últimos N días con categoría, prioridad, estado y resumen.",
+        "operation": "executeQuery",
+        "query": "SELECT id, de, asunto, categoria, prioridad, estado, resumen, recibido FROM correos WHERE recibido > now() - ($1 || ' days')::interval ORDER BY recibido DESC LIMIT 100;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('dias', 'Días hacia atrás (por defecto 2)', 'number') || 2] }}"
+        }
+      },
+      "id": "b003ca50-de29-411f-a232-25f61ff73032",
+      "name": "bandeja",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        520,
+        1260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2a26c079-cbae-46f9-a59c-3faa62080f85",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "0e7b37ef-61bc-4d2e-a94d-badf42ffb571",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        1180
+      ]
+    }
+  ],
+  "connections": {
+    "Gmail: no leídos": {
+      "main": [
+        [
+          {
+            "node": "Normalizar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar correo": {
+      "main": [
+        [
+          {
+            "node": "Registrar correo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar correo": {
+      "main": [
+        [
+          {
+            "node": "¿Correo nuevo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Correo nuevo?": {
+      "main": [
+        [
+          {
+            "node": "Clasificar correo (Haiku 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Haiku 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clasificar correo (Haiku 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema correo": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clasificar correo (Haiku 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar correo (Haiku 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Guardar clasificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar clasificación": {
+      "main": [
+        [
+          {
+            "node": "¿Es lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es lead?": {
+      "main": [
+        [
+          {
+            "node": "Alta en CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Necesita respuesta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alta en CRM": {
+      "main": [
+        [
+          {
+            "node": "¿Necesita respuesta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Necesita respuesta?": {
+      "main": [
+        [
+          {
+            "node": "Preparar borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Órdenes para HERMES": {
+      "main": [
+        [
+          {
+            "node": "Acción HERMES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción HERMES": {
+      "main": [
+        [
+          {
+            "node": "Correo a redactar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Correo aprobado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Presupuesto a enviar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HERMES · consola (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar borrador": {
+      "main": [
+        [
+          {
+            "node": "Redactar (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo a redactar": {
+      "main": [
+        [
+          {
+            "node": "Redactar (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Redactar (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "catalogo_y_conocimiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "Redactar (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redactar (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Guardar borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar borrador": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Avisar: borrador listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: borrador listo": {
+      "main": [
+        [
+          {
+            "node": "¿Vino de la consola?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Vino de la consola?": {
+      "main": [
+        [
+          {
+            "node": "Responder: borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correo aprobado": {
+      "main": [
+        [
+          {
+            "node": "¿Hay correo aprobado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay correo aprobado?": {
+      "main": [
+        [
+          {
+            "node": "¿Responde a un hilo?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no aprobado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Responde a un hilo?": {
+      "main": [
+        [
+          {
+            "node": "Gmail: responder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail: enviar nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: responder": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: enviar nuevo": {
+      "main": [
+        [
+          {
+            "node": "Marcar enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar enviado": {
+      "main": [
+        [
+          {
+            "node": "Responder: enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Presupuesto a enviar": {
+      "main": [
+        [
+          {
+            "node": "¿Tiene email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Tiene email?": {
+      "main": [
+        [
+          {
+            "node": "Gmail: presupuesto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: sin email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: presupuesto": {
+      "main": [
+        [
+          {
+            "node": "Responder: presupuesto enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5 consola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "HERMES · consola (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bandeja": {
+      "ai_tool": [
+        [
+          {
+            "node": "HERMES · consola (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HERMES · consola (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Lee el Gmail de A.R.E.S., clasifica, crea leads en el CRM y redacta respuestas. Nunca envía sin aprobación del owner."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

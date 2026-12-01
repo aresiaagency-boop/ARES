@@ -1,0 +1,6 @@
+{"caso":"FLYDISH para 2 locales + 6 h","lineas":[{"codigo":"flydish","cantidad":2},{"codigo":"hora-ares","cantidad":6,"concepto":"Carga de carta y alérgenos"}],"totalUnico":726,"totalMensual":244.42,"descartadas":0}
+{"caso":"Plan Growth con su alta","lineas":[{"codigo":"growth","cantidad":1}],"totalUnico":592.9,"totalMensual":722.37,"descartadas":0}
+{"caso":"Código inventado se descarta","lineas":[{"codigo":"chatbot-x","cantidad":1},{"codigo":"essential","cantidad":1}],"totalUnico":350.9,"totalMensual":359.37,"descartadas":1}
+{"caso":"Servicio a medida sin horas no es válido","lineas":[{"codigo":"estudio-4k","cantidad":1}],"totalUnico":0,"totalMensual":0,"descartadas":1,"valido":false}
+{"caso":"HEFESTO + 8 h (coincide con la semilla demo)","lineas":[{"codigo":"hefesto","cantidad":1},{"codigo":"hora-ares","cantidad":8}],"totalUnico":968,"totalMensual":122.21,"descartadas":0}
+{"caso":"El modelo no puede subir el precio","lineas":[{"codigo":"hefesto","cantidad":1,"precio":5}],"totalUnico":0,"totalMensual":122.21,"descartadas":0}

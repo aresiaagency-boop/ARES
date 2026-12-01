@@ -1,0 +1,64 @@
+# CLAUDE.md — A.R.E.S. plataforma
+
+Plataforma viva de A.R.E.S. (Autonomous Reasoning & Execution Systems, Palma): portal público + consola de agentes.
+Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orquesta a los demás. Lema: «Recuperamos tu tiempo».
+
+## Stack
+- **App:** Next.js 16 (App Router) + React 19 + TypeScript 5.9 · CSS propio (`src/app/globals.css`, cristal + filo de plasma) · sin Tailwind.
+- **Datos:** PostgreSQL de EasyPanel (proyecto `ares`) con el cliente `postgres` (sin ORM). Sin `DATABASE_URL` → PGlite en memoria con las mismas migraciones + `db/demo.sql` (modo demo).
+- **Acceso:** NextAuth v4 · Google OAuth (proyecto GCP `aresiasystems`) o `OWNER_PASSWORD`. Solo `OWNER_EMAILS`.
+- **Orquestación:** n8n en `ares-n8n.7dklrk.easypanel.host` · 6 flujos en `/n8n` (generados desde `/n8n/fuente`).
+- **IA:** Anthropic (Opus 5.5 · Sonnet 5.5 · Haiku 5.5 · Fable 5.2) con OpenAI de respaldo · Higgsfield Seedance 2.5 para vídeo (`@higgsfield/client`).
+- **Canales:** WhatsApp por Evolution API · Gmail por OAuth en n8n · chat web del portal.
+- **Despliegue:** Vercel `aresiaagency/aresiasystem` (push a `main` despliega). Repo `aresiaagency-boop/ares`.
+
+## Comandos
+```bash
+npm install
+npm run dev               # local (modo demo si no hay DATABASE_URL)
+npm run check             # typecheck + validar n8n + evals + build  ← obligatorio antes de cada commit
+npm run eval              # 129+ comprobaciones: lib y nodos Code de n8n deben calcular lo mismo
+npm run n8n:generar       # regenera /n8n/*.json desde /n8n/fuente (nunca edites los JSON a mano)
+npm run n8n:validar       # estructura, conexiones, subnodos de IA, respuestas de webhook, secretos
+npm run semilla           # regenera db/migrations/003_estudio_mercado.sql desde src/lib/estudio-datos.ts
+npm run portal            # reconstruye public/portal.html y docs/bloque-ghl.html desde /portal
+npm run db:migrar         # aplica migraciones a DATABASE_URL (también en cada build)
+npm run capturas          # QA visual (Playwright + Chrome) → capturas/
+npm run env:local         # crea .env.local pidiendo las claves sin mostrarlas
+npm run seedance          # ejemplo oficial Higgsfield Seedance 2.5 (generación facturable)
+```
+
+## Modelos según el trabajo
+| Trabajo | Modelo |
+| --- | --- |
+| Enrutar, clasificar, calificar (router de ARES, triaje de HERMES, grading de evals) | Haiku 5.5 |
+| Conversar y redactar en volumen (respuestas de WhatsApp, correos, CRM) | Sonnet 5.5 |
+| Casos complejos (presupuestos, guiones y prompts del Estudio Viral, órdenes del owner al Estudio) | Opus 5.5 |
+| Planificar a varios días (radar semanal del Estudio Viral) | Fable 5.2 |
+| Disponibilidad si Anthropic falla | OpenAI (respaldo sin herramientas) |
+
+## Estilo de código
+- Español en nombres, textos y comentarios. Comentarios solo donde el porqué no es obvio.
+- **Los importes los calcula el código** (céntimos enteros, `src/lib/importes.ts`), nunca un modelo.
+- La lógica de los nodos Code de n8n vive en `n8n/fuente/logica.mjs` y debe coincidir con `src/lib/*` (lo comprueban las evals).
+- SQL siempre parametrizado (`q(sql, [params])`). Migraciones idempotentes y numeradas.
+- Server Components por defecto; `'use client'` solo para interacción.
+
+## Archivos prohibidos
+- `.env`, `.env.local` y cualquier valor de clave: nunca al repo, al chat ni a los logs. Plantilla: `env.ejemplo`.
+- `n8n/*.json`: no se editan a mano → `npm run n8n:generar`.
+- `db/migrations/003_estudio_mercado.sql`: generado → `npm run semilla`.
+- `public/portal.html`, `docs/bloque-ghl.html`: generados → `npm run portal`. El HTML base `portal/base.html` no se toca: los cambios van en `portal/integracion.*` y en `scripts/construir-portal.mjs`.
+- Migraciones ya aplicadas en producción: no se reescriben; se añade una nueva.
+
+## Líneas rojas (producto)
+- Todo agente se presenta como IA (art. 50 RIA). La baja se respeta al instante (LSSI art. 21). «Quiero una persona» siempre se atiende.
+- Puerta humana: ningún envío de correo, presupuesto, emisión de factura, gasto de créditos de Higgsfield ni publicación sin aprobación del owner en la consola.
+- Facturas: sin `ARES_NIF` solo proformas. La remisión a la AEAT está desactivada.
+- Contenido: etiqueta de IA, sin marcas ni personas reales en los prompts, sin testimonios inventados, sin promocionar AR€S.
+
+## Reglas de revisión
+1. `npm run check` en verde. 2. Capturas de escritorio, tablet y móvil si cambia la interfaz (el trabajo visual se verifica con evidencia visual). 3. Revisión por el agente **Verifier** (`.claude/agents/verifier.md`), distinto del Maker que hizo el cambio. 4. Lo aprendido se escribe en `MEMORY.md` antes de cerrar la sesión.
+
+## Trabajo en paralelo
+Cada agente en su propio worktree (`git worktree add ../ares-<tarea> -b <tarea>`): sin checkout compartido, sin colisiones.

@@ -1,0 +1,1059 @@
+{
+  "name": "02 · CRM — contactos y embudo",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## CRM\n/webhook/ares-crm → alta · lead_web · presupuesto_rechazado · orden.\nLa puntuación la pone el código (igual que src/lib/crm.ts), no el modelo.\nNunca escribe a un contacto: solo propone y avisa al owner.",
+        "width": 480,
+        "height": 180,
+        "color": 4
+      },
+      "id": "c20f5784-5a1f-4273-a94d-7439baf05f52",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-crm",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8f441a46-86fc-4203-a5c6-9987d10fb903",
+      "name": "Órdenes para CRM",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a90b03e3-475a-4718-a3f7-1ed5596c6b0d",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "e1aadb9e-3522-4bf7-aea3-e8196b176161",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "458f8a31-a882-4cde-a4ad-75005aae7da5",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "alta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "alta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6d7fdf83-ef6d-4675-ae25-68b1734082dd",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "lead_web",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lead_web"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a40e50a0-f4e1-4574-a9b3-ecc5c2da68af",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "presupuesto_rechazado",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "presupuesto_rechazado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "24be45e5-8c93-4d01-a124-6fcbb2bec12a",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "666377e6-d8c5-44ce-ac5d-c2b3d468a8c7",
+      "name": "Acción CRM",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: { ...$json.body, telefono: $json.body.telefono || ($json.body.canal === 'whatsapp' ? $json.body.externo_id : null) } }];"
+      },
+      "id": "93db6523-e3c4-4177-a6e2-6d0c536904a4",
+      "name": "Datos del contacto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Igual que src/lib/crm.ts → puntuarLead. El modelo extrae los datos; la nota la pone el código.\nconst PRIORITARIOS = new Set(['restauracion', 'inmobiliaria', 'clinica', 'servicios']);\nconst ALTOS = new Set(['growth', 'enterprise']);\nfunction puntuar(d) {\n  if (d.baja) return { puntuacion: 0, temperatura: 'frio', motivos: ['Pidió la baja: no se le escribe.'] };\n  if (d.esCompetencia) return { puntuacion: 5, temperatura: 'frio', motivos: ['Parece competencia o proveedor.'] };\n  let p = 0; const m = [];\n  const suma = (n, motivo) => { p += n; m.push('+' + n + ' ' + motivo); };\n  if (d.tieneTelefono) suma(10, 'teléfono');\n  if (d.tieneEmail) suma(5, 'email');\n  if (d.interes) suma(ALTOS.has(d.interes) ? 20 : 15, 'interés en ' + d.interes);\n  if (d.pideDemo) suma(20, 'pide demo');\n  if (d.pidePresupuesto) suma(25, 'pide presupuesto');\n  if (d.urgencia) suma(15, 'urgencia');\n  if (d.sector && PRIORITARIOS.has(d.sector)) suma(10, 'sector ' + d.sector);\n  if (d.respondio) suma(10, 'conversación activa');\n  if (d.canal === 'whatsapp') suma(5, 'llegó por WhatsApp');\n  const puntuacion = Math.min(100, p);\n  return { puntuacion, temperatura: puntuacion >= 70 ? 'caliente' : puntuacion >= 40 ? 'templado' : 'frio', motivos: m };\n}\nreturn $input.all().map((it) => {\n  const j = it.json;\n  const d = {\n    tieneEmail: Boolean(j.email), tieneTelefono: Boolean(j.telefono), interes: j.interes || null, pideDemo: Boolean(j.pide_demo),\n    pidePresupuesto: Boolean(j.pide_presupuesto), urgencia: Boolean(j.urgencia), sector: j.sector || null, canal: j.canal,\n    respondio: Boolean(j.respondio), esCompetencia: Boolean(j.es_competencia), baja: Boolean(j.baja),\n  };\n  return { json: { ...j, ...puntuar(d) } };\n});"
+      },
+      "id": "74500ff7-e1ff-4332-a89d-756e7258f6c1",
+      "name": "Puntuar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH existente AS (\n  SELECT id FROM contactos WHERE (nullif($3,'') IS NOT NULL AND lower(email) = lower($3)) OR (nullif($4,'') IS NOT NULL AND telefono IN ($4, '+' || $4)) LIMIT 1\n), upd AS (\n  UPDATE contactos k SET nombre = coalesce(nullif($1,''), k.nombre), empresa = coalesce(nullif($2,''), k.empresa), email = coalesce(k.email, nullif($3,'')),\n    sector = coalesce(nullif($5,''), k.sector), interes = coalesce(nullif($6,''), k.interes), puntuacion = greatest(k.puntuacion, $7),\n    temperatura = CASE WHEN greatest(k.puntuacion, $7) >= 70 THEN 'caliente' WHEN greatest(k.puntuacion, $7) >= 40 THEN 'templado' ELSE 'frio' END, actualizado = now()\n  FROM existente e WHERE k.id = e.id RETURNING k.id, k.temperatura, k.puntuacion\n), ins AS (\n  INSERT INTO contactos (nombre, empresa, email, telefono, sector, interes, puntuacion, temperatura, origen, notas)\n  SELECT nullif($1,''), nullif($2,''), nullif($3,''), nullif($4,''), nullif($5,''), nullif($6,''), $7, $8, $9, $10\n  WHERE NOT EXISTS (SELECT 1 FROM existente) RETURNING id, temperatura, puntuacion\n)\nSELECT * FROM upd UNION ALL SELECT * FROM ins;",
+        "options": {
+          "queryReplacement": "={{ [$json.nombre || '', $json.empresa || '', $json.email || '', $json.telefono || '', $json.sector || '', $json.interes || '', $json.puntuacion, $json.temperatura, ['web','whatsapp','gmail','manual'].includes($json.canal) ? $json.canal : 'manual', 'Puntuación: ' + ($json.motivos || []).join(', ')] }}"
+        }
+      },
+      "id": "00bc62e7-5495-4e54-a3c8-45e1b0cd3e52",
+      "name": "Alta o actualización",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        -160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE conversaciones SET contacto_id = $1 WHERE canal = $2 AND externo_id = $3 AND contacto_id IS NULL;\nINSERT INTO interacciones (contacto_id, canal, direccion, resumen, agente) VALUES ($1, $2, 'entrante', 'Alta/actualización desde ' || $2, 'crm');\nSELECT $1::bigint AS contacto_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.id, $('Datos del contacto').first().json.canal || 'manual', $('Datos del contacto').first().json.externo_id || ''] }}"
+        }
+      },
+      "id": "2e8070ea-917a-456d-a9a8-884232c56099",
+      "name": "Enlazar conversación",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        -160
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, contacto_id: $json.contacto_id, temperatura: $('Alta o actualización').first().json.temperatura, respuesta: 'Contacto registrado.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2d93b39b-989e-4571-a70a-aac465d0f8f5",
+      "name": "Responder: alta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT k.*, (SELECT resumen FROM interacciones i WHERE i.contacto_id = k.id ORDER BY creada DESC LIMIT 1) AS ultimo_mensaje FROM contactos k WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.contacto_id] }}"
+        }
+      },
+      "id": "723ee0fe-7e2b-4452-afe3-9c36be6c1c28",
+      "name": "Lead web",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Contacto: {{ JSON.stringify($json) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Eres el agente CRM de A.R.E.S. Propón la siguiente acción comercial para este contacto (una frase), en cuántos días hacerla y un borrador de primer mensaje (máx. 60 palabras, se presenta como A.R.E.S., sin presión, propone una demo de 20 minutos). Solo con lo que dice el contacto: no inventes. El owner decide si lo envía."
+            }
+          ]
+        }
+      },
+      "id": "d95b5ba7-cc00-4089-aaf1-ff6d5f4256a7",
+      "name": "Siguiente acción (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 500,
+          "temperature": 0.3
+        }
+      },
+      "id": "a6593aef-b2d0-4834-ab66-5f881a13febc",
+      "name": "Sonnet 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        820,
+        260
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"proxima_accion\",\n    \"dias\",\n    \"borrador\"\n  ],\n  \"properties\": {\n    \"proxima_accion\": {\n      \"type\": \"string\"\n    },\n    \"dias\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 14\n    },\n    \"borrador\": {\n      \"type\": \"string\"\n    }\n  }\n}"
+      },
+      "id": "cc174d12-981d-46ce-acf0-f246d0e9cae6",
+      "name": "Esquema acción",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE contactos SET proxima_accion = $2, proxima_fecha = now() + ($3 || ' days')::interval, actualizado = now() WHERE id = $1 RETURNING nombre, empresa, temperatura, puntuacion;",
+        "options": {
+          "queryReplacement": "={{ [$('Lead web').first().json.id, $json.output.proxima_accion, String($json.output.dias)] }}"
+        }
+      },
+      "id": "7bd3db90-ee56-4a24-a79c-0a5f4cecb43d",
+      "name": "Guardar acción",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'CRM: lead ' + $json.temperatura + ' (' + $json.puntuacion + ') — ' + ($json.nombre || '') + ($json.empresa ? ' · ' + $json.empresa : '') + '\\nSiguiente: ' + $('Siguiente acción (Sonnet 5.5)').first().json.output.proxima_accion + '\\nBorrador: ' + $('Siguiente acción (Sonnet 5.5)').first().json.output.borrador }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "10459825-d6ac-4c3b-ad4e-1a439546199f",
+      "name": "Avisar: lead nuevo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2661e664-c901-4de8-a1d5-2e2324b30652",
+      "name": "Responder: lead",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE contactos SET etapa = 'negociacion', proxima_accion = 'Llamar: rechazó el presupuesto, entender el motivo', proxima_fecha = now() + interval '1 day', actualizado = now()\nWHERE id = (SELECT contacto_id FROM presupuestos WHERE id = $1) RETURNING nombre, empresa;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.presupuesto_id] }}"
+        }
+      },
+      "id": "85334d2f-c8fc-48dd-aa94-ccb9725653ab",
+      "name": "Presupuesto rechazado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes').first().json.OWNER_WHATSAPP, text: 'CRM: ' + ($json.nombre || 'un contacto') + ' rechazó su presupuesto. Te dejé una llamada para mañana.' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ec2947ed-4ab1-4782-a8b1-8ec1a504eb41",
+      "name": "Avisar: rechazo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        380
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "fc89ce5d-be92-4cf7-a76e-5b0ed93905fa",
+      "name": "Responder: rechazo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres el agente CRM de A.R.E.S. y hablas con el owner. Consulta la herramienta contactos (datos reales). Puedes proponer cambios de etapa; marcar ganado o perdido lo hace el owner. Español, directo, en lista si hay varios contactos.",
+          "maxIterations": 6
+        }
+      },
+      "id": "62148d0c-8dfa-4340-a305-924c78ac7afe",
+      "name": "CRM · consola (Sonnet 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 1500,
+          "temperature": 0.3
+        }
+      },
+      "id": "e7e05f2b-bb0f-4229-af8e-d7493336e655",
+      "name": "Sonnet 5.5 consola",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        740
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Contactos con etapa, temperatura, puntuación, interés y siguiente acción. Filtra por texto (nombre, empresa, sector o etapa) o vacío para todos.",
+        "operation": "executeQuery",
+        "query": "SELECT id, nombre, empresa, sector, etapa, temperatura, puntuacion, interes, proxima_accion, proxima_fecha, origen FROM contactos WHERE baja IS NULL AND ($1 = '' OR concat_ws(' ', nombre, empresa, sector, etapa, temperatura) ILIKE '%' || $1 || '%') ORDER BY puntuacion DESC LIMIT 100;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('filtro', 'Texto para filtrar o vacío', 'string') || ''] }}"
+        }
+      },
+      "id": "f92cbe3c-b019-45c2-ae65-a7f87bec629b",
+      "name": "contactos",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        740,
+        740
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "91b4949e-b86d-4985-a290-38ac8f7c4836",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "574dbbde-8408-4c08-ad44-e3d65efcefc0",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "7c81163d-496c-4ac7-a3ff-7cbac7e0a6b0",
+      "name": "Cada día 08:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "88b3d37d-7adf-4fef-a1ba-d4d8a56d1d0d",
+      "name": "Ajustes (diario)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT coalesce(nombre, email, telefono) AS quien, empresa, temperatura, puntuacion, coalesce(proxima_accion, 'SIN SIGUIENTE ACCIÓN') AS accion\nFROM contactos WHERE baja IS NULL AND etapa NOT IN ('ganado','perdido') AND (proxima_fecha < now() + interval '1 day' OR (temperatura = 'caliente' AND proxima_accion IS NULL))\nORDER BY puntuacion DESC LIMIT 15;",
+        "options": {}
+      },
+      "id": "053a34b6-ec2e-4086-af15-8248e6869822",
+      "name": "Pendientes de hoy",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        1100
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const filas = $input.all().map((i) => i.json).filter((x) => x.quien);\nif (!filas.length) return [];\nreturn [{ json: { texto: 'CRM · hoy (' + filas.length + '):\\n' + filas.map((x) => '• ' + x.quien + (x.empresa ? ' (' + x.empresa + ')' : '') + ' · ' + x.temperatura + ' ' + x.puntuacion + ' → ' + x.accion).join('\\n') } }];"
+      },
+      "id": "355578ea-6f68-4df7-ac8d-834b9ddaa7d0",
+      "name": "Componer resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes (diario)').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes (diario)').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes (diario)').first().json.OWNER_WHATSAPP, text: $json.texto }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "5200bf54-631f-402b-ac5a-14773435e7cb",
+      "name": "Enviar resumen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        1100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Órdenes para CRM": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Acción CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción CRM": {
+      "main": [
+        [
+          {
+            "node": "Datos del contacto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lead web",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Presupuesto rechazado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CRM · consola (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos del contacto": {
+      "main": [
+        [
+          {
+            "node": "Puntuar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Puntuar": {
+      "main": [
+        [
+          {
+            "node": "Alta o actualización",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alta o actualización": {
+      "main": [
+        [
+          {
+            "node": "Enlazar conversación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enlazar conversación": {
+      "main": [
+        [
+          {
+            "node": "Responder: alta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead web": {
+      "main": [
+        [
+          {
+            "node": "Siguiente acción (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Siguiente acción (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema acción": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Siguiente acción (Sonnet 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Siguiente acción (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Guardar acción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar acción": {
+      "main": [
+        [
+          {
+            "node": "Avisar: lead nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: lead nuevo": {
+      "main": [
+        [
+          {
+            "node": "Responder: lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Presupuesto rechazado": {
+      "main": [
+        [
+          {
+            "node": "Avisar: rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: rechazo": {
+      "main": [
+        [
+          {
+            "node": "Responder: rechazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet 5.5 consola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "CRM · consola (Sonnet 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "contactos": {
+      "ai_tool": [
+        [
+          {
+            "node": "CRM · consola (Sonnet 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CRM · consola (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día 08:30": {
+      "main": [
+        [
+          {
+            "node": "Ajustes (diario)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes (diario)": {
+      "main": [
+        [
+          {
+            "node": "Pendientes de hoy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pendientes de hoy": {
+      "main": [
+        [
+          {
+            "node": "Componer resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Componer resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Alta y deduplicado de contactos, puntuación determinista, siguiente acción con Sonnet 5.5 y resumen diario al owner."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

@@ -1,0 +1,20 @@
+{"texto":"BAJA","intencion":"baja"}
+{"texto":"Por favor no me escribas más","intencion":"baja"}
+{"texto":"Bitte abmelden","intencion":"baja"}
+{"texto":"Quiero hablar con una persona para darme de baja","intencion":"baja","nota":"la baja manda sobre todo lo demás"}
+{"texto":"Quiero hablar con una persona","intencion":"humano"}
+{"texto":"¿Puedo hablar con alguien del equipo?","intencion":"humano"}
+{"texto":"No quiero un bot, quiero una persona real","intencion":"humano"}
+{"texto":"Necesito un presupuesto para mi restaurante","intencion":"presupuesto"}
+{"texto":"Ich möchte ein Angebot für meine Agentur","intencion":"presupuesto"}
+{"texto":"¿Cuánto cuesta FLYDISH?","intencion":"precios"}
+{"texto":"How much is HEFESTO?","intencion":"precios"}
+{"texto":"Quiero ver una demo","intencion":"reserva_demo"}
+{"texto":"¿Podemos agendar una reunión el jueves?","intencion":"reserva_demo"}
+{"texto":"No me ha llegado la factura de noviembre","intencion":"factura"}
+{"texto":"Quiero vídeos para Instagram de mi clínica","intencion":"contenido"}
+{"texto":"El agente no responde desde ayer","intencion":"soporte"}
+{"texto":"Hola","intencion":"saludo"}
+{"texto":"Buenas tardes!","intencion":"saludo"}
+{"texto":"¿Qué hacéis exactamente?","intencion":"consulta"}
+{"texto":"Somos 4 personas a las 21:30","intencion":"consulta","nota":"«personas» no es pedir una persona"}

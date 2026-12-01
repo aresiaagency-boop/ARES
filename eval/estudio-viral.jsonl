@@ -1,0 +1,15 @@
+{"tipo":"hashtags","tags":["#restaurantesmallorca","#hosteleria","#iaparanegocios"],"local":true,"ok":true}
+{"tipo":"hashtags","tags":["#Restaurantes","#hostelería","#ia"],"local":false,"ok":false,"nota":"mayúsculas y tilde"}
+{"tipo":"hashtags","tags":["#hosteleria","#iaparanegocios","#reservas"],"local":true,"ok":false,"nota":"segmento local sin hashtag geográfico"}
+{"tipo":"hashtags","tags":["#a","#b"],"local":false,"ok":false,"nota":"menos de 3"}
+{"tipo":"hashtags","tags":["#reseñasgoogle","#autonomos","#negociolocal"],"local":false,"ok":true,"nota":"la ñ se permite"}
+{"tipo":"prueba","pieza":{"gancho":"Son las 23:12 y tu WhatsApp acaba de reservar una mesa para 4","descripcion":"Tu restaurante no deja de reservar cuando cierra la cocina. FLYDISH atiende el WhatsApp a las 23:12 igual que a las 13:00. Escribe MESA.","cta":"Escribe MESA por WhatsApp","hashtags":["#restaurantesmallorca","#hosteleria","#iaparanegocios"],"prompt_video":"Vertical 9:16 restaurant at night, phone lights up. No logos, no readable text.","parametros":{"duration":8,"aspect_ratio":"9:16"},"plataformas":["instagram","tiktok"],"etiqueta_ia":true,"local":true},"aprobada":true}
+{"tipo":"prueba","pieza":{"gancho":"Invierte en AR€S y hazte rico con rentabilidad garantizada mientras duermes cada noche sin mover un dedo jamás","descripcion":"Compra el token AR€S hoy: rentabilidad garantizada y revalorización asegurada para todos los inversores. Comenta YA.","cta":"Comenta YA","hashtags":["#ares","#cripto","#inversion"],"prompt_video":"A famous celebrity holding an iPhone with the WhatsApp logo","parametros":{"duration":40,"aspect_ratio":"16:9"},"plataformas":["tiktok"],"etiqueta_ia":false,"local":false},"aprobada":false,"fallan":["gancho-corto","duracion","formato","etiqueta-ia","sin-marcas","sin-promesas"]}
+{"tipo":"puntuar","factores":{"demanda":1,"intencion":1,"encaje":1,"momentum":1,"facilidad":1},"puntuacion":100}
+{"tipo":"puntuar","factores":{"demanda":0,"intencion":0,"encaje":0,"momentum":0,"facilidad":0},"puntuacion":0}
+{"tipo":"puntuar","factores":{"demanda":0.5,"intencion":0.8,"encaje":1,"momentum":0.2,"facilidad":0.6},"puntuacion":64}
+{"tipo":"demanda","busquedas":316,"min":0,"max":0.01}
+{"tipo":"demanda","busquedas":15133,"min":0.45,"max":0.46}
+{"tipo":"momentum","crecimientoPct":120,"esperado":1}
+{"tipo":"momentum","outlierX":500,"esperado":1}
+{"tipo":"momentum","crecimientoPct":-33.4,"esperado":0}

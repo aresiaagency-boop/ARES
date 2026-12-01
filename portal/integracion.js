@@ -1,0 +1,86 @@
+  /* ============================================================
+   * INTEGRACIÓN CON LA PLATAFORMA A.R.E.S.
+   * Chat con ARES (orquestador, canal web) y formulario → agente CRM.
+   * data-api del bloque: "" en la propia plataforma; URL completa en GoHighLevel.
+   * ============================================================ */
+  (function integracion() {
+    var api = (raiz.getAttribute("data-api") || "").replace(/\/+$/, "");
+
+    /* ---------- chat ---------- */
+    var boton = raiz.querySelector(".ar-chat-boton");
+    var panel = document.getElementById("ar-chat");
+    var hiloChat = document.getElementById("ar-chat-hilo");
+    var formChat = document.getElementById("ar-chat-form");
+    var entrada = document.getElementById("ar-chat-input");
+    var sesion = null;
+    try { sesion = window.sessionStorage.getItem("ares-chat"); } catch (e) {}
+    if (!sesion) {
+      sesion = "web-" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      try { window.sessionStorage.setItem("ares-chat", sesion); } catch (e) {}
+    }
+    function burbujaChat(quien, texto) {
+      var el = document.createElement("div");
+      el.className = "ar-msj ar-msj--" + quien;
+      if (quien === "agente") { var s = document.createElement("small"); s.textContent = "ARES · IA"; el.appendChild(s); }
+      var t = document.createElement("span"); t.textContent = texto; el.appendChild(t);
+      hiloChat.appendChild(el);
+      hiloChat.scrollTop = hiloChat.scrollHeight;
+      return el;
+    }
+    function abrir(abierto) {
+      panel.classList.toggle("ar-abierto", abierto);
+      boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+      if (abierto) {
+        if (!hiloChat.children.length) burbujaChat("agente", "Hola, soy ARES, la inteligencia artificial de A.R.E.S. ¿Qué se te escapa en tu negocio? También puedo prepararte un presupuesto o reservarte una demo.");
+        setTimeout(function () { entrada.focus(); }, 50);
+      }
+    }
+    if (boton && panel) {
+      boton.addEventListener("click", function () { abrir(!panel.classList.contains("ar-abierto")); });
+      panel.querySelector(".ar-chat__cerrar").addEventListener("click", function () { abrir(false); boton.focus(); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel.classList.contains("ar-abierto")) abrir(false); });
+      formChat.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var texto = entrada.value.trim();
+        if (!texto) return;
+        entrada.value = "";
+        burbujaChat("cliente", texto);
+        var espera = document.createElement("div");
+        espera.className = "ar-escribe"; espera.innerHTML = "<i></i><i></i><i></i>";
+        hiloChat.appendChild(espera);
+        fetch(api + "/api/ares/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sesion: sesion, mensaje: texto }) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { espera.remove(); burbujaChat("agente", d.respuesta || d.error || "No he podido responder. Escríbenos por WhatsApp."); })
+          .catch(function () { espera.remove(); burbujaChat("agente", "Ahora mismo no llego al servidor. Escríbenos por WhatsApp al +34 661 030 625."); });
+      });
+    }
+
+    /* ---------- formulario de contacto ---------- */
+    var lead = document.getElementById("ar-lead");
+    if (lead) {
+      var estado = lead.querySelector(".ar-lead__estado");
+      lead.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = new FormData(lead);
+        var datos = {
+          nombre: String(f.get("nombre") || ""), empresa: String(f.get("empresa") || ""), email: String(f.get("email") || ""),
+          telefono: String(f.get("telefono") || ""), sector: String(f.get("sector") || "otro"), mensaje: String(f.get("mensaje") || ""),
+          acepta_privacidad: f.get("acepta_privacidad") === "on", acepta_comercial: f.get("acepta_comercial") === "on", web: String(f.get("web") || "")
+        };
+        estado.className = "ar-lead__estado";
+        if (!datos.acepta_privacidad) { estado.textContent = "Marca la casilla de privacidad para poder contestarte."; estado.className = "ar-lead__estado ar-mal"; return; }
+        if (!datos.email && !datos.telefono) { estado.textContent = "Déjanos un email o un teléfono."; estado.className = "ar-lead__estado ar-mal"; return; }
+        var enviar = lead.querySelector("button[type=submit]");
+        enviar.disabled = true;
+        fetch(api + "/api/leads", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) {
+            estado.textContent = x.d.respuesta || x.d.error || "Recibido.";
+            estado.className = "ar-lead__estado " + (x.ok ? "ar-ok" : "ar-mal");
+            if (x.ok) lead.reset();
+          })
+          .catch(function () { estado.textContent = "No se pudo enviar. Escríbenos por WhatsApp."; estado.className = "ar-lead__estado ar-mal"; })
+          .then(function () { enviar.disabled = false; });
+      });
+    }
+  })();

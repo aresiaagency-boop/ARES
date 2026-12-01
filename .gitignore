@@ -1,0 +1,21 @@
+# dependencias y build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# secretos: nunca al repositorio
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+*.pem
+
+# artefactos locales
+.vercel/
+capturas/
+eval/resultados/
+*.log
+.DS_Store

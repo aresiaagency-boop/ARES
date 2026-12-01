@@ -1,0 +1,138 @@
+// Evaluaciones de A.R.E.S. — «lo que no se mide no mejora».
+// Ejecuta eval/*.jsonl contra la librería (src/lib) Y contra el código real de los nodos Code de n8n
+// (n8n/fuente/logica.mjs): si la consola y n8n dejan de calcular lo mismo, falla.
+// Uso: npm run eval            (resultados en eval/resultados/ultimo.json)
+import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { clasificarLocal, respuestaLocal } from '../src/lib/orquestador';
+import { puntuarLead, type DatosLead } from '../src/lib/crm';
+import { totales } from '../src/lib/importes';
+import { nifValido, huella, puedeEmitir, codigoFactura, type DatosHuella } from '../src/lib/facturas';
+import { validarHashtags, pruebaPrevia, puntuar, demandaDesdeVolumen, momentumDesde, type PiezaParaPrueba, type Factores } from '../src/lib/estudio';
+import { OPORTUNIDADES, PIEZAS, puntuacionDe } from '../src/lib/estudio-datos';
+import * as N8N from '../n8n/fuente/logica.mjs';
+
+type R = { conjunto: string; caso: string; ok: boolean; detalle?: string };
+const resultados: R[] = [];
+const leer = <T>(f: string): T[] => readFileSync(`eval/${f}`, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as T);
+const anotar = (conjunto: string, caso: string, ok: boolean, detalle?: string) => resultados.push({ conjunto, caso, ok, detalle: ok ? undefined : detalle });
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Ejecuta el texto de un nodo Code de n8n con $input, $() y $now simulados. */
+function nodoCode(js: string, items: Record<string, unknown>[], nodos: Record<string, Record<string, unknown>[]> = {}) {
+  const $input = { all: () => items.map((json) => ({ json })), first: () => ({ json: items[0] }) };
+  const $ = (n: string) => ({ first: () => ({ json: nodos[n]?.[0] }), all: () => (nodos[n] ?? []).map((json) => ({ json })), isExecuted: n in nodos });
+  const $now = { toFormat: () => '2026-W49' };
+  return (new Function('$input', '$', '$now', js)($input, $, $now) as { json: Record<string, unknown> }[]).map((x) => x.json);
+}
+
+// ---------- Orquestador ----------
+for (const c of leer<{ texto: string; intencion: string }>('orquestador.jsonl')) {
+  const r = clasificarLocal(c.texto);
+  anotar('orquestador', c.texto, r.intencion === c.intencion, `esperaba ${c.intencion}, salió ${r.intencion}`);
+  const regla = nodoCode(N8N.REGLAS_FIJAS, [{ texto: c.texto }])[0].regla;
+  const esperada = ['baja', 'humano'].includes(c.intencion) ? c.intencion : 'ia';
+  anotar('orquestador·n8n', c.texto, regla === esperada, `n8n Reglas fijas: esperaba ${esperada}, salió ${regla}`);
+}
+for (const [texto, idioma, frase] of [['Hola, ¿qué hacéis?', 'es', 'inteligencia artificial'], ['Hallo, was kostet das?', 'de', 'die KI'], ['Hello, how much is it?', 'en', 'AI assistant']] as const) {
+  const r = respuestaLocal(texto, true);
+  anotar('orquestador', `se presenta como IA (${idioma})`, r.texto.includes(frase), r.texto);
+}
+anotar('orquestador', 'no se presenta dos veces', !respuestaLocal('Hola', false).texto.includes('soy ARES'));
+
+// ---------- CRM ----------
+for (const c of leer<{ datos: DatosLead; puntuacion: number; temperatura: string }>('crm.jsonl')) {
+  const r = puntuarLead(c.datos);
+  const nombre = JSON.stringify(c.datos);
+  anotar('crm', nombre, r.puntuacion === c.puntuacion && r.temperatura === c.temperatura, `esperaba ${c.puntuacion}/${c.temperatura}, salió ${r.puntuacion}/${r.temperatura}`);
+  const d = c.datos;
+  const n = nodoCode(N8N.PUNTUAR_LEAD, [{ email: d.tieneEmail ? 'a@b.es' : '', telefono: d.tieneTelefono ? '600000000' : '', interes: d.interes, pide_demo: d.pideDemo, pide_presupuesto: d.pidePresupuesto, urgencia: d.urgencia, sector: d.sector, canal: d.canal, respondio: d.respondio, es_competencia: d.esCompetencia, baja: d.baja }])[0];
+  anotar('crm·n8n', nombre, n.puntuacion === r.puntuacion && n.temperatura === r.temperatura, `n8n ${n.puntuacion}/${n.temperatura} ≠ lib ${r.puntuacion}/${r.temperatura}`);
+}
+
+// ---------- Presupuestos (catálogo real de las migraciones) ----------
+const db = new PGlite();
+for (const f of readdirSync('db/migrations').filter((x) => x < '003').sort()) await db.exec(readFileSync(`db/migrations/${f}`, 'utf8'));
+const catalogo = (await db.query<Record<string, unknown>>('SELECT codigo, nombre, tipo, precio_mensual, alta_unica, precio_unidad, unidad FROM catalogo')).rows;
+for (const c of leer<{ caso: string; lineas: unknown[]; totalUnico: number; totalMensual: number; descartadas: number; valido?: boolean }>('presupuestos.jsonl')) {
+  const r = nodoCode(N8N.CALCULAR_IMPORTES, [{ output: { titulo: c.caso, lineas: c.lineas, razonamiento: '' } }], { Ajustes: [{ TARIFA_HORA: '100', IVA_PCT: '21' }], 'Catálogo': catalogo })[0] as {
+    totales: { totalUnico: number; totalMensual: number }; descartadas: string[]; valido: boolean; lineas: { cantidad: number; precio: number; recurrente: boolean }[];
+  };
+  const lib = totales(r.lineas, 21);
+  anotar('presupuestos', c.caso,
+    r.totales.totalUnico === c.totalUnico && r.totales.totalMensual === c.totalMensual && r.descartadas.length === c.descartadas && r.valido === (c.valido ?? true),
+    `n8n → único ${r.totales.totalUnico}, mensual ${r.totales.totalMensual}, descartadas ${r.descartadas.length}, válido ${r.valido}`);
+  anotar('presupuestos·lib', c.caso, lib.totalUnico === r.totales.totalUnico && lib.totalMensual === r.totales.totalMensual, `lib ${lib.totalUnico}/${lib.totalMensual} ≠ n8n`);
+}
+anotar('presupuestos', 'céntimos sin error de coma flotante', totales([{ cantidad: 3, precio: 0.1 }], 21).totalUnico === 0.36);
+
+// ---------- Facturas ----------
+for (const c of leer<Record<string, unknown>>('facturas.jsonl')) {
+  if (c.tipo === 'nif') anotar('facturas', `NIF ${c.nif || '(vacío)'}`, nifValido(String(c.nif)) === c.valido, `nifValido(${c.nif}) ≠ ${c.valido}`);
+  if (c.tipo === 'huella-aeat') { const h = huella(c.datos as DatosHuella); anotar('facturas', 'huella = ejemplo oficial AEAT', h === c.huella, h); }
+  if (c.tipo === 'emitir') {
+    const r = puedeEmitir({ receptorNif: String(c.receptorNif), lineas: Number(c.lineas), total: Number(c.total) }, String(c.nifEmisor));
+    anotar('facturas', `emitir ${c.nifEmisor || 'sin NIF'}/${c.receptorNif || 'sin NIF'}/${c.lineas} líneas`, r.puede === c.puede, r.motivos.join(' '));
+  }
+  if (c.tipo === 'codigo') anotar('facturas', String(c.codigo), codigoFactura(String(c.serie), Number(c.anio), Number(c.numero)) === c.codigo);
+}
+{
+  const base: DatosHuella = { nifEmisor: 'B12345674', numSerie: 'A-2026-0001', fechaExpedicion: '2026-12-01', tipo: 'F1', cuotaTotal: 21, importeTotal: 121, huellaAnterior: '', fechaHoraHusoGenRegistro: '2026-12-01T22:00:00+01:00' };
+  const h1 = huella(base);
+  const h2 = huella({ ...base, numSerie: 'A-2026-0002', huellaAnterior: h1 });
+  anotar('facturas', 'huella encadenada cambia con la anterior', h2 !== huella({ ...base, numSerie: 'A-2026-0002', huellaAnterior: '' }));
+  anotar('facturas', 'huella: 64 hex en mayúsculas', /^[0-9A-F]{64}$/.test(h1));
+}
+
+// ---------- Estudio Viral ----------
+const piezaBase = (p: Record<string, unknown>) => p as unknown as PiezaParaPrueba;
+for (const c of leer<Record<string, unknown>>('estudio-viral.jsonl')) {
+  if (c.tipo === 'hashtags') { const r = validarHashtags(c.tags as string[], { local: Boolean(c.local) }); anotar('estudio', `hashtags ${(c.tags as string[]).join(' ')}`, r.ok === c.ok, r.errores.join(' ')); }
+  if (c.tipo === 'prueba') {
+    const r = pruebaPrevia(piezaBase(c.pieza as Record<string, unknown>));
+    const fallan = r.criterios.filter((x) => !x.ok).map((x) => x.id);
+    anotar('estudio', `prueba previa (${c.aprobada ? 'buena' : 'mala'})`, r.aprobada === c.aprobada && (!c.fallan || igual([...fallan].sort(), [...(c.fallan as string[])].sort())), `fallan: ${fallan.join(', ')}`);
+    const pz = c.pieza as Record<string, unknown>;
+    // En n8n toda pieza nace etiquetada como IA: se compara con la lib en las mismas condiciones.
+    const n = nodoCode(N8N.PRUEBA_PREVIA, [{ output: pz, segmento_codigo: pz.local ? 'rest-palma' : 'pyme-servicios' }])[0].prueba as { aprobada: boolean; criterios: { id: string; ok: boolean }[] };
+    const r2 = pruebaPrevia(piezaBase({ ...pz, etiqueta_ia: true }));
+    anotar('estudio·n8n', `prueba previa (${c.aprobada ? 'buena' : 'mala'})`, n.aprobada === r2.aprobada && igual(n.criterios.map((x) => x.ok), r2.criterios.map((x) => x.ok)), `n8n ${JSON.stringify(n.criterios.map((x) => x.ok))} ≠ lib ${JSON.stringify(r2.criterios.map((x) => x.ok))}`);
+  }
+  if (c.tipo === 'puntuar') {
+    const p = puntuar(c.factores as Factores);
+    anotar('estudio', `puntuar ${JSON.stringify(c.factores)}`, p === c.puntuacion, `salió ${p}`);
+    const n = nodoCode(N8N.PUNTUAR_OPORTUNIDADES, [{ output: { oportunidades: [{ titulo: 't', segmento: 's', angulo: 'a', formato: 'f', factores: c.factores, base: '' }] } }])[0];
+    anotar('estudio·n8n', `puntuar ${JSON.stringify(c.factores)}`, n.puntuacion === p, `n8n ${n.puntuacion} ≠ ${p}`);
+  }
+  if (c.tipo === 'demanda') { const d = demandaDesdeVolumen(Number(c.busquedas)); anotar('estudio', `demanda(${c.busquedas})`, d >= Number(c.min) && d <= Number(c.max), `salió ${d}`); }
+  if (c.tipo === 'momentum') { const m = momentumDesde({ crecimientoPct: c.crecimientoPct as number, outlierX: c.outlierX as number }); anotar('estudio', `momentum ${JSON.stringify(c)}`, Math.abs(m - Number(c.esperado)) < 1e-9, `salió ${m}`); }
+}
+// La semilla SQL del estudio de mercado debe coincidir con los datos (nadie la editó a mano).
+const semilla = readFileSync('db/migrations/003_estudio_mercado.sql', 'utf8');
+for (const o of OPORTUNIDADES) anotar('estudio·semilla', o.titulo, semilla.includes(`'${o.clave}'`) && semilla.includes(`, ${puntuacionDe(o)}, `), 'regenera con npm run semilla');
+for (const p of PIEZAS) anotar('estudio·semilla', `pieza «${p.titulo}» pasa la prueba previa`, pruebaPrevia({ ...p, etiqueta_ia: true }).aprobada);
+
+// ---------- Higgsfield ----------
+for (const c of leer<{ respuesta: Record<string, unknown>; ok: boolean; terminal?: boolean }>('higgsfield.jsonl')) {
+  const n = nodoCode(N8N.INTERPRETAR_HF, [c.respuesta])[0];
+  anotar('higgsfield', String(c.respuesta.status), n.ok === c.ok && (c.terminal === undefined || n.terminal === c.terminal), JSON.stringify(n));
+}
+
+// ---------- Evolution API ----------
+for (const c of leer<{ caso: string; payload: unknown; pasa: boolean; externo_id?: string; texto?: string }>('evolution.jsonl')) {
+  const r = nodoCode(N8N.NORMALIZAR_EVOLUTION, [{ body: c.payload }]);
+  anotar('evolution', c.caso, c.pasa ? r.length === 1 && r[0].externo_id === c.externo_id && r[0].texto === c.texto : r.length === 0, JSON.stringify(r));
+}
+
+// ---------- Informe ----------
+const fallos = resultados.filter((r) => !r.ok);
+const porConjunto = Object.entries(resultados.reduce<Record<string, [number, number]>>((a, r) => { a[r.conjunto] ??= [0, 0]; a[r.conjunto][r.ok ? 0 : 1]++; return a; }, {}));
+for (const [c, [ok, mal]] of porConjunto) console.log(`${mal ? '✗' : '✓'} ${c.padEnd(18)} ${ok}/${ok + mal}`);
+mkdirSync('eval/resultados', { recursive: true });
+writeFileSync('eval/resultados/ultimo.json', JSON.stringify({ fecha: new Date().toISOString(), total: resultados.length, fallos: fallos.length, resultados }, null, 2));
+if (fallos.length) {
+  console.error(`\n${fallos.length} fallos:`);
+  for (const f of fallos) console.error(`  ✗ [${f.conjunto}] ${f.caso} → ${f.detalle}`);
+  process.exit(1);
+}
+console.log(`\n${resultados.length} comprobaciones, 0 fallos.`);

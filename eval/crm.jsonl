@@ -1,0 +1,8 @@
+{"datos":{},"puntuacion":0,"temperatura":"frio"}
+{"datos":{"tieneTelefono":true,"interes":"flydish","pideDemo":true,"sector":"restauracion","canal":"whatsapp"},"puntuacion":60,"temperatura":"templado"}
+{"datos":{"tieneTelefono":true,"tieneEmail":true,"interes":"growth","pidePresupuesto":true,"urgencia":true,"sector":"clinica"},"puntuacion":85,"temperatura":"caliente"}
+{"datos":{"tieneTelefono":true,"pidePresupuesto":true,"baja":true},"puntuacion":0,"temperatura":"frio"}
+{"datos":{"tieneEmail":true,"esCompetencia":true,"pideDemo":true},"puntuacion":5,"temperatura":"frio"}
+{"datos":{"tieneTelefono":true,"tieneEmail":true,"interes":"enterprise","pideDemo":true,"pidePresupuesto":true,"urgencia":true,"sector":"inmobiliaria","respondio":true,"canal":"whatsapp"},"puntuacion":100,"temperatura":"caliente"}
+{"datos":{"tieneEmail":true,"sector":"otro","canal":"web"},"puntuacion":5,"temperatura":"frio"}
+{"datos":{"tieneEmail":true,"interes":"hefesto","pideDemo":true,"respondio":true},"puntuacion":50,"temperatura":"templado"}

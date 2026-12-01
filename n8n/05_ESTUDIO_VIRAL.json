@@ -1,0 +1,1683 @@
+{
+  "name": "05 · Estudio Viral — radar, guion y vídeo (Higgsfield Seedance 2.5)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Estudio Viral\n/webhook/ares-estudio-viral → guion · producir · publicar · orden.\n/webhook/ares-higgsfield ← aviso de Higgsfield (se vuelve a consultar el estado con nuestra clave: no se confía en el cuerpo).\nRecuperación por sondeo cada 10 min. Producir solo llega con aprobación del owner (gasta créditos).",
+        "width": 540,
+        "height": 200,
+        "color": 4
+      },
+      "id": "1dc5745a-f9ff-4fc1-aeb7-ce53a88d8507",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-estudio-viral",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "afe5f4c1-4be8-4c97-ac20-c9e7592a14f0",
+      "name": "Órdenes para Estudio Viral",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ef88c7d5-77cc-45ba-aa8b-890e93fbef07",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "63f3ad65-845f-451c-af54-6548900edce3",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4828cef8-2d93-4a2f-a6f1-34b31726ae0d",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "guion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "guion"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8f9fa00b-f10b-4368-acbe-feb9a7ce5a08",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "producir",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "producir"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dc76cdba-e375-42ce-ab30-5eb8c15a65e6",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "publicar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "publicar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ddb69ab7-5e64-41d7-a289-8445be63e916",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "8aa9d695-b618-4221-a946-8dc6c8a30f72",
+      "name": "Acción Estudio",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT o.id AS oportunidad_id, o.titulo, o.angulo, o.formato, o.desglose, s.codigo AS segmento_codigo, s.nombre AS segmento, s.dolor, s.deseo, s.objeciones, s.producto_ares, s.hashtags, s.ganchos, s.cta, s.idioma,\n  (SELECT string_agg(termino || ' ' || metrica::text, '; ') FROM senales x WHERE x.segmento_codigo = s.codigo) AS senales\nFROM oportunidades o LEFT JOIN segmentos s ON s.codigo = o.segmento_codigo WHERE o.id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.oportunidad_id] }}"
+        }
+      },
+      "id": "471c16d5-163c-46c3-a8c9-25fec4f65808",
+      "name": "Oportunidad y segmento",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        -200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Oportunidad: {{ JSON.stringify($json) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Eres el director creativo del Estudio Viral de A.R.E.S. Escribes UNA pieza vertical para Reels/TikTok que vende el producto del segmento a dueños de negocio (compradores), no a programadores.\nReglas:\n- Gancho de 0–3 s en el idioma del segmento, máximo 16 palabras, con el dolor o el resultado concreto. Nada de clickbait falso.\n- Guion de 4 bloques (0–3 s, 3–8 s, 8–12 s, 12–15 s) con plano, voz y texto en pantalla. El último bloque lleva la CTA y el rótulo «Contenido generado con IA».\n- prompt_video en inglés para Seedance 2.5: escena cinematográfica vertical, luz, cámara, sonido ambiente; termina con «No logos, no readable text.». Sin marcas, logotipos, apps reales ni personas reales o famosas.\n- parametros: duration entero 4–15, resolution \"720p\", aspect_ratio \"9:16\", generate_audio true.\n- descripcion 150–600 caracteres que acaba con la CTA. 4–6 hashtags en minúsculas, sin tildes, mezcla de nicho y local si el segmento es local.\n- Nunca prometas rentabilidad, nunca inventes testimonios ni clientes."
+            }
+          ]
+        }
+      },
+      "id": "49e607bf-130b-4227-afe5-000e6e88b0a7",
+      "name": "Guion y prompt (Opus 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        -200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-opus-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2500,
+          "temperature": 0.7
+        }
+      },
+      "id": "998ab701-fd87-4b82-add7-d14181d29a74",
+      "name": "Opus 5.5",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        820,
+        20
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"titulo\",\n    \"gancho\",\n    \"guion\",\n    \"prompt_video\",\n    \"parametros\",\n    \"descripcion\",\n    \"hashtags\",\n    \"cta\",\n    \"plataformas\"\n  ],\n  \"properties\": {\n    \"titulo\": {\n      \"type\": \"string\"\n    },\n    \"gancho\": {\n      \"type\": \"string\"\n    },\n    \"guion\": {\n      \"type\": \"array\",\n      \"minItems\": 3,\n      \"maxItems\": 5,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"t\",\n          \"plano\",\n          \"voz\",\n          \"texto\"\n        ],\n        \"properties\": {\n          \"t\": {\n            \"type\": \"string\"\n          },\n          \"plano\": {\n            \"type\": \"string\"\n          },\n          \"voz\": {\n            \"type\": \"string\"\n          },\n          \"texto\": {\n            \"type\": \"string\"\n          }\n        }\n      }\n    },\n    \"prompt_video\": {\n      \"type\": \"string\"\n    },\n    \"parametros\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"duration\",\n        \"resolution\",\n        \"aspect_ratio\"\n      ],\n      \"properties\": {\n        \"duration\": {\n          \"type\": \"integer\",\n          \"minimum\": 4,\n          \"maximum\": 30\n        },\n        \"resolution\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"480p\",\n            \"720p\"\n          ]\n        },\n        \"aspect_ratio\": {\n          \"type\": \"string\",\n          \"enum\": [\n            \"9:16\",\n            \"1:1\",\n            \"16:9\"\n          ]\n        },\n        \"generate_audio\": {\n          \"type\": \"boolean\"\n        }\n      }\n    },\n    \"descripcion\": {\n      \"type\": \"string\"\n    },\n    \"hashtags\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"cta\": {\n      \"type\": \"string\"\n    },\n    \"plataformas\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\",\n        \"enum\": [\n          \"instagram\",\n          \"tiktok\",\n          \"youtube-shorts\",\n          \"facebook\",\n          \"linkedin\"\n        ]\n      }\n    }\n  }\n}"
+      },
+      "id": "7f6d95ce-a044-41fe-a07b-b31e48b03d52",
+      "name": "Esquema pieza",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [{ json: { ...$json.output, segmento_codigo: $('Oportunidad y segmento').first().json.segmento_codigo } }];"
+      },
+      "id": "b0019d65-6857-442a-a19d-cbe8bd7809fd",
+      "name": "Preparar prueba",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Igual que src/lib/estudio.ts → pruebaPrevia + validarHashtags.\nconst TILDES = /[áéíóúàèìòùäëïöü]/i;\nfunction hashtags(tags, local) {\n  const e = []; const vistos = new Set();\n  if (tags.length < 3 || tags.length > 8) e.push('Usa entre 3 y 8 hashtags (hay ' + tags.length + ').');\n  for (const t of tags) {\n    if (!/^#[\\p{L}\\p{N}_]+$/u.test(t)) e.push(t + ': formato no válido (# y letras o números, sin espacios).');\n    if (t !== t.toLowerCase()) e.push(t + ': en minúsculas.');\n    if (TILDES.test(t)) e.push(t + ': sin tildes (fragmenta la búsqueda).');\n    if (t.length > 31) e.push(t + ': demasiado largo.');\n    if (vistos.has(t.toLowerCase())) e.push(t + ': repetido.');\n    vistos.add(t.toLowerCase());\n  }\n  if (local && !tags.some((t) => /(mallorca|palma|baleares|balears|ibiza|menorca)/i.test(t))) e.push('Segmento local: incluye al menos un hashtag geográfico (Mallorca, Palma, Baleares…).');\n  return e;\n}\nconst MARCAS = /\\b(logo|logotipo|whatsapp|instagram|tiktok|meta|apple|iphone|google|famous|celebrity|real person|elon|messi)\\b/i;\nconst PROMESAS = /(rentabilidad garantizada|revaloriza|hazte rico|ganar dinero seguro|dividendo|100 ?% garantizado)/i;\nconst TESTIMONIO = /(nuestro cliente .* dice|testimonio real|caso real de)/i;\nfunction prueba(p) {\n  const palabras = String(p.gancho || '').trim().split(/\\s+/).length;\n  const dur = (p.parametros && p.parametros.duration) || 5;\n  const vertical = (p.plataformas || []).some((x) => ['instagram', 'tiktok', 'youtube-shorts'].includes(x));\n  const h = hashtags(p.hashtags || [], p.local);\n  const criterios = [\n    { id: 'gancho-corto', ok: palabras <= 16 },\n    { id: 'cta', ok: /escribe|entra|reserva|pide|comenta/i.test(p.cta || '') },\n    { id: 'hashtags', ok: h.length === 0, nota: h.join(' ') },\n    { id: 'duracion', ok: Number.isInteger(dur) && dur >= 4 && dur <= 30 },\n    { id: 'formato', ok: !vertical || (p.parametros && p.parametros.aspect_ratio) === '9:16' },\n    { id: 'etiqueta-ia', ok: p.etiqueta_ia === true },\n    { id: 'sin-marcas', ok: !MARCAS.test(String(p.prompt_video || '').replace(/no logos?|no readable (text|brand names)/gi, '')) },\n    { id: 'sin-promesas', ok: !PROMESAS.test(String(p.gancho || '') + ' ' + String(p.descripcion || '')) },\n    { id: 'sin-testimonios', ok: !TESTIMONIO.test(p.descripcion || '') },\n    { id: 'descripcion', ok: String(p.descripcion || '').length >= 80 && String(p.descripcion || '').length <= 2200 },\n  ];\n  return { aprobada: criterios.every((c) => c.ok), criterios };\n}\nreturn $input.all().map((it) => {\n  const p = { ...(it.json.output || it.json), etiqueta_ia: true };\n  p.local = ['rest-palma', 'inmo-baleares'].includes(it.json.segmento_codigo || p.segmento_codigo);\n  return { json: { ...p, prueba: prueba(p) } };\n});"
+      },
+      "id": "317a367f-8cdc-4bc4-a5b7-cfd9bd0be757",
+      "name": "Prueba previa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO piezas (oportunidad_id, segmento_codigo, titulo, gancho, guion, prompt_video, parametros, descripcion, hashtags, cta, plataformas, etiqueta_ia, prueba, estado)\nVALUES ($1, $2, $3, $4, $5::jsonb, $6, $7::jsonb, $8, $9::text[], $10, $11::text[], true, $12::jsonb, CASE WHEN $13 THEN 'pendiente_produccion' ELSE 'guion' END) RETURNING id, estado;\nUPDATE oportunidades SET estado = 'producida' WHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Oportunidad y segmento').first().json.oportunidad_id, $json.segmento_codigo, $json.titulo, $json.gancho, JSON.stringify($json.guion), $json.prompt_video, JSON.stringify($json.parametros), $json.descripcion, '{' + ($json.hashtags || []).map((h) => '\"' + h.replace(/\"/g, '') + '\"').join(',') + '}', $json.cta, '{' + ($json.plataformas || []).join(',') + '}', JSON.stringify($json.prueba), $json.prueba.aprobada] }}"
+        }
+      },
+      "id": "83478c38-8ce7-4e19-ac74-bbc3e892087d",
+      "name": "Guardar pieza",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        -200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Pieza «' + $('Prueba previa').first().json.titulo + '» escrita' + ($('Prueba previa').first().json.prueba.aprobada ? ' y lista para producir.' : '; no pasa la prueba previa, revísala.') }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "70f96ae8-aeb7-4475-afb8-ecff0504e550",
+      "name": "Responder: guion",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, prompt_video, parametros, modelo FROM piezas WHERE id = $1 AND estado IN ('pendiente_produccion','en_produccion');",
+        "options": {
+          "queryReplacement": "={{ [$json.body.pieza_id] }}"
+        }
+      },
+      "id": "c28d5a8e-2024-461e-a41e-55f58f952249",
+      "name": "Pieza a producir",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "40f5b716-833d-4c3f-a495-d998b9a0c927",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6168d0dc-3c7b-4ab3-a944-5c36605f5b49",
+      "name": "¿Pieza lista?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.higgsfield.ai/bytedance/seedance-2.5/text-to-video?hf_webhook={{ encodeURIComponent($('Ajustes').first().json.N8N_URL + '/webhook/ares-higgsfield') }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ prompt: $json.prompt_video, duration: Number($json.parametros.duration || 8), resolution: $json.parametros.resolution || '720p', aspect_ratio: $json.parametros.aspect_ratio || '9:16', generate_audio: $json.parametros.generate_audio !== false }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "8c143228-21ca-4b0f-a80a-a78f23587a03",
+      "name": "Higgsfield: enviar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-higgsfield",
+          "name": "Higgsfield API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE piezas SET estado = 'en_produccion', hf_request_id = $2, motivo_fallo = NULL WHERE id = $1;\nINSERT INTO auditoria (actor, agente, accion, objeto, detalle) VALUES ('agente:estudio-viral', 'estudio-viral', 'producir', 'pieza:' || $1, jsonb_build_object('request_id', $2));",
+        "options": {
+          "queryReplacement": "={{ [$('Pieza a producir').first().json.id, $json.request_id] }}"
+        }
+      },
+      "id": "9568a602-721c-41cb-ada9-e4c056f411b0",
+      "name": "Marcar en producción",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, request_id: $('Higgsfield: enviar').first().json.request_id }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "15ec85d4-5b64-4bc4-a86d-8a4432ba7c80",
+      "name": "Responder: en producción",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'La pieza no está pendiente de producción.' }) }}",
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "id": "fa241eba-29c0-49bf-a0ac-599b120b6f8a",
+      "name": "Responder: pieza no lista",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-higgsfield",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a02d7c4b-24d8-4faf-a56d-2eec32ff6a6e",
+      "name": "Aviso de Higgsfield",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "b7c1e0a2-4d5f-4a8b-9c3d-2e1f0a9b8c7d"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const b = $input.first().json.body || {};\nconst id = String(b.request_id || b.id || '');\nreturn /^[\\w-]{8,80}$/.test(id) ? [{ json: { request_id: id } }] : [];"
+      },
+      "id": "726f9f48-a1c1-469e-af35-be5c8eedacf8",
+      "name": "Id de la petición",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "a4f26c66-2c66-4f55-a3d2-34c107e8aad6",
+      "name": "Sondeo cada 10 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT hf_request_id AS request_id FROM piezas WHERE estado = 'en_produccion' AND hf_request_id IS NOT NULL LIMIT 20;",
+        "options": {}
+      },
+      "id": "3fc97ef4-d26c-4c24-aa4f-d67b60f9c76f",
+      "name": "Piezas en producción",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        600
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8cf6e83c-6c46-40d5-a24f-d002f4a521f2",
+              "leftValue": "={{ Boolean($json.request_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4c1b48a2-31a4-4abd-ac4c-eeb6b927f652",
+      "name": "¿Hay peticiones?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.higgsfield.ai/requests/{{ $json.request_id }}/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "4ab324cf-19f9-4ac1-a98d-7a1c091477e9",
+      "name": "Higgsfield: estado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        500
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-higgsfield",
+          "name": "Higgsfield API"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Igual que src/lib/higgsfield.ts → interpretar. Solo «completed» con URL cuenta como éxito.\nconst MOTIVOS = { completed: 'Terminó sin URL de vídeo.', nsfw: 'Contenido moderado por Higgsfield.', failed: 'La generación falló.', canceled: 'La petición fue cancelada.', cancelled: 'La petición fue cancelada.' };\nconst TERMINALES = new Set(['completed', 'nsfw', 'failed', 'canceled', 'cancelled']);\nreturn $input.all().map((it) => {\n  const r = it.json;\n  const estado = String(r.status || '');\n  const url = r.video && r.video.url;\n  if (estado === 'completed' && url) return { json: { request_id: r.request_id, ok: true, terminal: true, url } };\n  return { json: { request_id: r.request_id, ok: false, terminal: TERMINALES.has(estado), estado, motivo: MOTIVOS[estado] || ('Estado no terminal: ' + estado + '.') } };\n});"
+      },
+      "id": "e33aaa97-31bb-4756-a65d-b721b91397b5",
+      "name": "Interpretar resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0c541335-d8a6-4a3c-a0aa-70857976c3a2",
+              "leftValue": "={{ $json.terminal === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f254f19b-cfcb-47be-a775-52bb7c2b6543",
+      "name": "¿Terminó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE piezas SET estado = CASE WHEN $2 THEN 'pendiente_aprobacion' ELSE 'fallida' END, media_url = CASE WHEN $2 THEN $3 ELSE media_url END, motivo_fallo = CASE WHEN $2 THEN NULL ELSE $4 END\nWHERE hf_request_id = $1 AND estado = 'en_produccion' RETURNING id, titulo, estado;",
+        "options": {
+          "queryReplacement": "={{ [$json.request_id, $json.ok, $json.url || null, $json.motivo || null] }}"
+        }
+      },
+      "id": "483a05ee-9245-460b-abd2-2670a2c05154",
+      "name": "Guardar resultado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        500
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a563cd12-a639-4cb4-abd1-bccbdbe53102",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9b528166-100e-4518-aac1-f178c99af93f",
+      "name": "¿Actualizada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "4dd429dc-4715-4d4f-a4aa-f640c4b6c9ff",
+      "name": "Ajustes (aviso)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes (aviso)').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes (aviso)').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes (aviso)').first().json.OWNER_WHATSAPP, text: 'Estudio Viral: «' + $('Guardar resultado').item.json.titulo + '» ' + ($('Guardar resultado').item.json.estado === 'pendiente_aprobacion' ? 'listo para aprobar' : 'falló') + '. ' + $('Ajustes (aviso)').first().json.APP_URL + '/consola/estudio-viral' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "fd2f1ec3-e6de-4c97-a826-84f4e55bc3e3",
+      "name": "Avisar: vídeo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        420
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE publicaciones SET estado = 'programada' WHERE pieza_id = $1 AND plataforma = ANY($2::text[]) RETURNING plataforma;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.pieza_id, '{' + ($json.body.plataformas || []).join(',') + '}'] }}"
+        }
+      },
+      "id": "3eba44f2-a48b-4c96-a784-7d9c6f01fb82",
+      "name": "Publicaciones programadas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "id": "96d62c12-15d9-4c4e-a6e4-3c0bb23841f1",
+      "name": "Publicar (conectar cuentas)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        880,
+        260
+      ],
+      "notes": "Conecta aquí Instagram Graph API / TikTok Content Posting cuando las cuentas de A.R.E.S. existan. Hasta entonces la publicación es simulada en la consola.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: 'Programada.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "3326967c-7bcc-40f0-af1d-7445f78c7eea",
+      "name": "Responder: publicación",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres el director del Estudio Viral de A.R.E.S. y hablas con el owner. Usa la herramienta estudio para ver segmentos, señales, oportunidades y piezas reales. Propones piezas concretas (gancho ≤16 palabras, formato, segmento, por qué ahora) basadas en datos. No produces vídeo ni publicas: eso lo aprueba el owner en la consola.",
+          "maxIterations": 6
+        }
+      },
+      "id": "46b2ff92-cdbb-42e9-a740-00a2cd82c3d7",
+      "name": "Estudio · consola (Opus 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-opus-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2000,
+          "temperature": 0.6
+        }
+      },
+      "id": "efb6adf9-fac9-4863-ad97-ced1b8dd16ae",
+      "name": "Opus 5.5 consola",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        980
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Segmentos, señales del radar, oportunidades puntuadas y piezas del Estudio Viral. Pasa la tabla: segmentos, senales, oportunidades o piezas.",
+        "operation": "executeQuery",
+        "query": "SELECT to_jsonb(t) AS fila FROM (\n  SELECT 'segmentos' AS tabla, codigo AS clave, nombre AS titulo, producto_ares AS detalle, prioridad::text AS valor FROM segmentos\n  UNION ALL SELECT 'senales', plataforma, termino, metrica::text, multiplicador::text FROM senales\n  UNION ALL SELECT 'oportunidades', segmento_codigo, titulo, angulo, puntuacion::text FROM oportunidades\n  UNION ALL SELECT 'piezas', segmento_codigo, titulo, gancho, estado FROM piezas\n) t WHERE t.tabla = $1 LIMIT 200;",
+        "options": {
+          "queryReplacement": "={{ [$fromAI('tabla', 'segmentos, senales, oportunidades o piezas', 'string')] }}"
+        }
+      },
+      "id": "8591d1a6-1b59-4033-ade6-71d5728000cb",
+      "name": "estudio",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        740,
+        980
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "63be55c0-f1ad-4e8f-acd0-75c23bbeb967",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "027afe8a-3639-4860-ad0d-46220aa88aee",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "c23a1325-8c1a-4850-a647-ee54c0c6c534",
+      "name": "Lunes 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        1300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT jsonb_build_object(\n  'segmentos', (SELECT jsonb_agg(jsonb_build_object('codigo', codigo, 'nombre', nombre, 'producto', producto_ares, 'dolor', dolor, 'prioridad', prioridad)) FROM segmentos),\n  'senales', (SELECT jsonb_agg(jsonb_build_object('termino', termino, 'plataforma', plataforma, 'metrica', metrica, 'segmento', segmento_codigo)) FROM senales WHERE detectada > now() - interval '60 days'),\n  'rendimiento', (SELECT jsonb_agg(jsonb_build_object('pieza', p.titulo, 'segmento', p.segmento_codigo, 'vistas', m.vistas, 'retencion_3s', m.retencion_3s, 'leads', m.leads)) FROM metricas m JOIN publicaciones pu ON pu.id = m.publicacion_id JOIN piezas p ON p.id = pu.pieza_id WHERE m.fecha > current_date - 28)\n) AS contexto;",
+        "options": {}
+      },
+      "id": "6dfa2fa0-c307-48c6-a4a0-25451399f6db",
+      "name": "Contexto del radar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        1300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Contexto (segmentos, señales de los últimos 60 días y rendimiento de 28 días): {{ JSON.stringify($json.contexto) }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Planificas la semana del Estudio Viral de A.R.E.S. Propón 5 oportunidades de pieza para los segmentos con más prioridad y mejor señal. Para cada una puntúa de 0 a 1 cinco factores, justificando con las señales: demanda (volumen medido), intencion (¿el público compra o solo aprende?), encaje (¿lo resuelve un producto de A.R.E.S. que ya existe?), momentum (crecimiento u outliers recientes), facilidad (¿se produce con un clip de Seedance + rótulos?). Si una señal no tiene dato, dilo en base y no la inventes. Aprende del rendimiento: repite formatos con mejor retención a 3 s."
+            }
+          ]
+        }
+      },
+      "id": "fe40adae-2500-4dfe-a57a-8a5d0ac90468",
+      "name": "Plan semanal (Fable 5.2)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        440,
+        1300
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-fable-5-2"
+        },
+        "options": {
+          "maxTokensToSample": 4000,
+          "temperature": 0.5
+        }
+      },
+      "id": "c38b9047-1923-49f8-a4ff-c3cb9266fa30",
+      "name": "Fable 5.2",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        380,
+        1520
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\n    \"oportunidades\"\n  ],\n  \"properties\": {\n    \"oportunidades\": {\n      \"type\": \"array\",\n      \"minItems\": 1,\n      \"maxItems\": 8,\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"titulo\",\n          \"segmento\",\n          \"angulo\",\n          \"formato\",\n          \"factores\",\n          \"base\"\n        ],\n        \"properties\": {\n          \"titulo\": {\n            \"type\": \"string\"\n          },\n          \"segmento\": {\n            \"type\": \"string\"\n          },\n          \"angulo\": {\n            \"type\": \"string\"\n          },\n          \"formato\": {\n            \"type\": \"string\"\n          },\n          \"base\": {\n            \"type\": \"string\"\n          },\n          \"factores\": {\n            \"type\": \"object\",\n            \"required\": [\n              \"demanda\",\n              \"intencion\",\n              \"encaje\",\n              \"momentum\",\n              \"facilidad\"\n            ],\n            \"properties\": {\n              \"demanda\": {\n                \"type\": \"number\",\n                \"minimum\": 0,\n                \"maximum\": 1\n              },\n              \"intencion\": {\n                \"type\": \"number\",\n                \"minimum\": 0,\n                \"maximum\": 1\n              },\n              \"encaje\": {\n                \"type\": \"number\",\n                \"minimum\": 0,\n                \"maximum\": 1\n              },\n              \"momentum\": {\n                \"type\": \"number\",\n                \"minimum\": 0,\n                \"maximum\": 1\n              },\n              \"facilidad\": {\n                \"type\": \"number\",\n                \"minimum\": 0,\n                \"maximum\": 1\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}"
+      },
+      "id": "e7bf22f5-ff9f-418d-a26a-6ed852bbc79d",
+      "name": "Esquema plan",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Igual que src/lib/estudio.ts → puntuar (pesos fijos y explicados).\nconst PESOS = { demanda: 0.3, intencion: 0.25, encaje: 0.2, momentum: 0.15, facilidad: 0.1 };\nconst lim = (x) => Math.max(0, Math.min(1, Number(x) || 0));\nconst ops = ($input.first().json.output || $input.first().json).oportunidades || [];\nconst semana = $now.toFormat(\"kkkk-'W'WW\");\nreturn ops.map((o, i) => {\n  const f = Object.fromEntries(Object.keys(PESOS).map((k) => [k, lim(o.factores && o.factores[k])]));\n  const puntuacion = Math.round(Object.keys(PESOS).reduce((a, k) => a + PESOS[k] * f[k], 0) * 1000) / 10;\n  return { json: { clave: 'radar-' + semana + '-' + (i + 1), titulo: o.titulo, segmento_codigo: o.segmento, angulo: o.angulo, formato: o.formato, puntuacion, desglose: { ...f, base: o.base || '' } } };\n}).sort((a, b) => b.json.puntuacion - a.json.puntuacion);"
+      },
+      "id": "cdede945-6153-4bbb-a5fc-9c5aaf62bcea",
+      "name": "Puntuar oportunidades",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO oportunidades (clave, titulo, segmento_codigo, angulo, formato, puntuacion, desglose)\nSELECT $1, $2, (SELECT codigo FROM segmentos WHERE codigo = $3), $4, $5, $6, $7::jsonb ON CONFLICT (clave) DO NOTHING;",
+        "options": {
+          "queryReplacement": "={{ [$json.clave, $json.titulo, $json.segmento_codigo, $json.angulo, $json.formato, $json.puntuacion, JSON.stringify($json.desglose)] }}"
+        }
+      },
+      "id": "bbf85409-6f97-4c5f-aa61-1eee7f1ec1e8",
+      "name": "Guardar oportunidades",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        1300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "356164f9-1fc4-4fa9-aca2-2ff488119981",
+      "name": "Ajustes (radar)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        1300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes (radar)').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes (radar)').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes (radar)').first().json.OWNER_WHATSAPP, text: 'Estudio Viral · top de la semana:\\n' + $('Puntuar oportunidades').all().slice(0, 3).map((i) => '• ' + i.json.puntuacion + ' · ' + i.json.titulo).join('\\n') + '\\nElige en ' + $('Ajustes (radar)').first().json.APP_URL + '/consola/estudio-viral' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "1851f4f5-f6c0-4d83-aeaa-3be0a798c15d",
+      "name": "Avisar: top de la semana",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        1300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Órdenes para Estudio Viral": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Acción Estudio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción Estudio": {
+      "main": [
+        [
+          {
+            "node": "Oportunidad y segmento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pieza a producir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Publicaciones programadas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Estudio · consola (Opus 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oportunidad y segmento": {
+      "main": [
+        [
+          {
+            "node": "Guion y prompt (Opus 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opus 5.5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Guion y prompt (Opus 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema pieza": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Guion y prompt (Opus 5.5)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guion y prompt (Opus 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Preparar prueba",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar prueba": {
+      "main": [
+        [
+          {
+            "node": "Prueba previa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prueba previa": {
+      "main": [
+        [
+          {
+            "node": "Guardar pieza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar pieza": {
+      "main": [
+        [
+          {
+            "node": "Responder: guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pieza a producir": {
+      "main": [
+        [
+          {
+            "node": "¿Pieza lista?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pieza lista?": {
+      "main": [
+        [
+          {
+            "node": "Higgsfield: enviar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: pieza no lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Higgsfield: enviar": {
+      "main": [
+        [
+          {
+            "node": "Marcar en producción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar en producción": {
+      "main": [
+        [
+          {
+            "node": "Responder: en producción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso de Higgsfield": {
+      "main": [
+        [
+          {
+            "node": "Id de la petición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sondeo cada 10 min": {
+      "main": [
+        [
+          {
+            "node": "Piezas en producción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Piezas en producción": {
+      "main": [
+        [
+          {
+            "node": "¿Hay peticiones?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Id de la petición": {
+      "main": [
+        [
+          {
+            "node": "Higgsfield: estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay peticiones?": {
+      "main": [
+        [
+          {
+            "node": "Higgsfield: estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Higgsfield: estado": {
+      "main": [
+        [
+          {
+            "node": "Interpretar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar resultado": {
+      "main": [
+        [
+          {
+            "node": "¿Terminó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Terminó?": {
+      "main": [
+        [
+          {
+            "node": "Guardar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar resultado": {
+      "main": [
+        [
+          {
+            "node": "¿Actualizada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Actualizada?": {
+      "main": [
+        [
+          {
+            "node": "Ajustes (aviso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes (aviso)": {
+      "main": [
+        [
+          {
+            "node": "Avisar: vídeo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicaciones programadas": {
+      "main": [
+        [
+          {
+            "node": "Publicar (conectar cuentas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publicar (conectar cuentas)": {
+      "main": [
+        [
+          {
+            "node": "Responder: publicación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opus 5.5 consola": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Estudio · consola (Opus 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "estudio": {
+      "ai_tool": [
+        [
+          {
+            "node": "Estudio · consola (Opus 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estudio · consola (Opus 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lunes 07:00": {
+      "main": [
+        [
+          {
+            "node": "Contexto del radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexto del radar": {
+      "main": [
+        [
+          {
+            "node": "Plan semanal (Fable 5.2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fable 5.2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Plan semanal (Fable 5.2)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esquema plan": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Plan semanal (Fable 5.2)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan semanal (Fable 5.2)": {
+      "main": [
+        [
+          {
+            "node": "Puntuar oportunidades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Puntuar oportunidades": {
+      "main": [
+        [
+          {
+            "node": "Guardar oportunidades",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar oportunidades": {
+      "main": [
+        [
+          {
+            "node": "Ajustes (radar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes (radar)": {
+      "main": [
+        [
+          {
+            "node": "Avisar: top de la semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Radar semanal con Fable 5.2, guiones y prompts con Opus 5.5, prueba previa por código, vídeo con Seedance 2.5 y aprobación del owner antes de publicar."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

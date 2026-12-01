@@ -1,0 +1,47 @@
+import { notFound } from 'next/navigation';
+import { q, q1, num } from '@/lib/db';
+import { euros } from '@/lib/importes';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Factura', robots: { index: false } };
+
+export default async function FacturaPublica({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) notFound();
+  const f = await q1<{ id: number; codigo: string | null; estado: string; receptor: { nombre?: string; nif?: string }; concepto: string | null; fecha_expedicion: string | null; vencimiento: string | null; base: string; iva_pct: string; iva: string; total: string; huella: string | null }>(
+    'SELECT * FROM facturas WHERE token_publico = $1', [token]);
+  if (!f) notFound();
+  const lineas = await q<{ concepto: string; cantidad: string; precio: string }>('SELECT concepto, cantidad, precio FROM factura_lineas WHERE factura_id = $1 ORDER BY orden', [f.id]);
+  const proforma = f.estado === 'proforma';
+
+  return (
+    <main>
+      <article className="vidrio documento">
+        <header style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <p className="rotulo">{proforma ? 'Factura proforma' : `Factura ${f.codigo}`}</p>
+            <h1 style={{ fontSize: 28, marginTop: 8 }}>{process.env.ARES_RAZON_SOCIAL ?? 'A.R.E.S. S.L.U.'}</h1>
+            <p className="tenue" style={{ fontSize: 13 }}>{process.env.ARES_NIF ? `NIF ${process.env.ARES_NIF} · ` : ''}{process.env.ARES_DOMICILIO ?? 'Palma (Illes Balears)'}</p>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <p><b>{f.receptor?.nombre ?? ''}</b></p>
+            <p className="mono tenue">{f.receptor?.nif ?? ''}</p>
+            {f.fecha_expedicion && <p className="tenue">Fecha {new Date(f.fecha_expedicion).toLocaleDateString('es-ES')}</p>}
+            {f.vencimiento && <p className="tenue">Vence {new Date(f.vencimiento).toLocaleDateString('es-ES')}</p>}
+          </div>
+        </header>
+        {proforma && <p className="aviso">Documento proforma: no es una factura. La factura definitiva se emite con número de serie cuando corresponde.</p>}
+        <table className="tabla">
+          <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
+          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}</td><td className="num">{num(l.cantidad)}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(num(l.cantidad) * num(l.precio))}</td></tr>)}</tbody>
+        </table>
+        <div className="totales">
+          <span>Base imponible</span><span>{euros(f.base)}</span>
+          <span>IVA {num(f.iva_pct)} %</span><span>{euros(f.iva)}</span>
+          <span>Total</span><b>{euros(f.total)}</b>
+        </div>
+        {f.huella && <p className="mono tenue" style={{ fontSize: 11, wordBreak: 'break-all' }}>Huella del registro: {f.huella}</p>}
+      </article>
+    </main>
+  );
+}

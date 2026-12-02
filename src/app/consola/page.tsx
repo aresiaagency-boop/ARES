@@ -27,7 +27,7 @@ export default async function MissionControl() {
     (SELECT count(*)::int FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}') AS t_pend,
     (SELECT coalesce(sum(total_mensual),0)::float FROM presupuestos WHERE estado IN ('aprobado','enviado','pendiente_aprobacion')) AS mrr_pipe,
     (SELECT count(*)::int FROM oportunidades WHERE estado IN ('propuesta','producir')) AS oportunidades,
-    (SELECT coalesce(sum(importe),0)::float FROM pagos WHERE estado = 'pagado' AND pagado >= date_trunc('month', now())) AS cobrado_mes`);
+    (SELECT coalesce(sum(importe),0)::float FROM pagos WHERE estado = 'pagado' AND NOT duplicado AND pagado >= date_trunc('month', now())) AS cobrado_mes`);
 
   const porAgente = await q<{ agente: string; n: number; ultima: string | null; errores: number }>(
     `SELECT agente, count(*)::int AS n, max(creada) AS ultima, count(*) FILTER (WHERE estado = 'error')::int AS errores FROM tareas_agente WHERE creada > now() - interval '7 days' GROUP BY agente`);

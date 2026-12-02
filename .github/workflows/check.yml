@@ -35,3 +35,30 @@ jobs:
           name: eval
           path: eval/resultados/ultimo.json
           if-no-files-found: ignore
+
+  # PostgreSQL real con postgres.js (el cliente de producción): lo que PGlite no detecta, como jsonb guardado como cadena.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ares
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/ares
+      DATABASE_SSL: 'off'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/migrar.mjs
+      - run: node scripts/migrar.mjs
+      - run: node scripts/prueba-postgres.mjs

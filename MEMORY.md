@@ -2,7 +2,7 @@
 
 ## Hechos verificados (1-dic-2026)
 - El repo `aresiaagency-boop/ares` estaba vacío: esta es la primera versión.
-- `npm run check` pasa: generados al día, typecheck, 6 flujos n8n válidos, 293 comprobaciones de eval, build de Next.js 16.4.6.
+- `npm run check` pasa: generados al día, typecheck, 6 flujos n8n válidos, 294 comprobaciones de eval, build de Next.js 16.4.6.
 - Huella Veri*Factu: `src/lib/facturas.ts` reproduce exactamente el ejemplo oficial de la AEAT (`3C464DAF…12F60`).
 - La consola funciona en modo demo (PGlite) y se capturó en escritorio y tablet; el portal y su chat, también en móvil.
 - Higgsfield: el modelo de la API es `bytedance/seedance-2.5/text-to-video` (480p/720p, 4–30 s). El SDK `@higgsfield/client/v2` solo deja de sondear con `completed`, `failed` o `nsfw`: una cancelación acaba en `TimeoutError` (lo tratamos como no éxito).
@@ -39,9 +39,14 @@
 - `toLocaleString('es-ES')` no separa miles en números de 4 cifras (1197 €): es la norma de la RAE; las evals lo esperan así.
 - Verifier 2-dic: NO APTO por (1) cambiar `n8n/fuente/logica.mjs` sin `npm run n8n:generar` (el CI lo detecta y `npm run check` no lo hacía: ahora sí, con `npm run generados`); (2) JSON-LD con un precio escrito a mano; (3) una regla de precios publicada que el propio cálculo contradecía; (4) /p y /f cobrables a la vez por el mismo trabajo y un botón que anunciaba menos de lo que cobraba Stripe. Lección: todo texto con cifras sale del cálculo y una eval comprueba que lo publicado es cierto.
 - Verifier 2 (2-dic): NO APTO. (1) Dos clics a la vez abrían dos sesiones de Stripe y el segundo marcaba «fallido» el pago del primero, que luego se cobraba sin registro. Arreglo: índice único parcial (007) + `INSERT … ON CONFLICT DO NOTHING`, 409 con `reintentar` mientras otra petición abre el pago, y `marcarPagado` acepta pagos fallidos/caducados (si Stripe dice pagado, es dinero real; el cerrojo de `presupuestos.pagado` decide si es duplicado). (2) Las tareas de cobros no las veía nadie y la cola de n8n las mandaba a `/webhook/undefined`. Arreglo: nacen `espera_aprobacion` con `entrada.cobro = true`, se ven en Cobros («Para ti») y en Mission Control, se cierran con `tarea.hecha`, y la cola de n8n solo despacha a los 6 agentes.
+- Verifier 3 (2-dic): NO APTO. Con postgres.js 4.2 (producción), `$n::jsonb` con `JSON.stringify` guarda una cadena JSON; PGlite guarda un objeto. Las tareas de cobro (`entrada @> '{"cobro": true}'`) no se veían, el webhook de un presupuesto con cuota daba 500 (`lineas.filter`) y la factura no encontraba el NIF del receptor. Arreglo: `$n::text::jsonb` en toda la app, eval que lo exige, 008 que repara filas, `npm run prueba:postgres` y trabajo de CI con PostgreSQL 16. Además postgres.js da int8 como texto: `types: { bigint: postgres.BigInt }` y `normalizar()` lo deja en número, igual que PGlite.
+- Lo que va a producción se prueba contra PostgreSQL real: `bash scripts/postgres-local.sh arrancar` (PostgreSQL 16 en `/usr/lib/postgresql/16/bin`, usuario postgres, puerto 54329, migraciones + `db/demo.sql`) y `parar`.
+- Una migración que crea un índice único parcial tiene que contemplar todas las combinaciones de estados abiertos (un «procesando» antiguo con un «pendiente» nuevo), o tumba el build (`migrar` corre en cada build).
+- Un cobro duplicado se marca (`pagos.duplicado`, 009): no suma en lo cobrado y su reembolso, su suscripción y sus cuotas no piden rectificativa ni desactivar al cliente.
+- `pkill -f /ruta/sim.py` dentro de `sh -c` mata también ese shell: mejor `pkill -f 'si[m].py'`. `scripts/capturas.py` escribe en `./capturas` relativo al directorio actual.
 - Una tarea solo sirve si alguien la ve: toda tarea para el owner necesita su sitio en la consola.
 - En modo `subscription` Checkout no trae `payment_intent`: el del primer cobro está en la factura inicial (`invoicePayments.list`, también en `invoice.paid` con `subscription_create`).
-- - `display: grid` en un `<td>` convierte cada hijo (texto, chip, div) en celda de la rejilla: para tablas apiladas en móvil, rótulo absoluto con `::before` y el contenido en flujo normal.
+- `display: grid` en un `<td>` convierte cada hijo (texto, chip, div) en celda de la rejilla: para tablas apiladas en móvil, rótulo absoluto con `::before` y el contenido en flujo normal.
 - El proveedor de clave del owner es `owner` (`/api/auth/callback/owner` con csrfToken). El checkout admite 8 peticiones/min por IP (`x-forwarded-for`): un E2E necesita IPs distintas.
 - `$!` tras `nohup` da el PID del envoltorio, no el del simulador: pararlo con `pkill -f stripe-simulado.py`.
 - El SDK de Stripe escribe `<claude-code-hint>` en stderr solo si existe la variable CLAUDECODE (no en Vercel).

@@ -39,9 +39,9 @@ export default async function FacturaPublica({ params }: { params: Promise<{ tok
           </div>
         </header>
         {proforma && <p className="aviso">Documento proforma: no es una factura. La factura definitiva se emite con número de serie cuando corresponde.</p>}
-        <table className="tabla">
+        <table className="tabla tabla--apilable">
           <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
-          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}</td><td className="num">{num(l.cantidad)}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
+          <tbody>{lineas.map((l, i) => <tr key={i}><td data-campo="Concepto">{l.concepto}</td><td data-campo="Cantidad" className="num">{num(l.cantidad)}</td><td data-campo="Precio" className="num">{euros(l.precio)}</td><td data-campo="Importe" className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
         </table>
         <div className="totales">
           <span>Base imponible</span><span>{euros(f.base)}</span>

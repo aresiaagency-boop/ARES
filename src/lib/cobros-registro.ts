@@ -87,7 +87,7 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
   // Los índices únicos de la 007 dejan un solo pago abierto por presupuesto o factura: si otro clic se adelantó,
   // no se abre una segunda sesión de Stripe, se reutiliza la suya.
   const pago = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, presupuesto_id, factura_id, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb) ON CONFLICT DO NOTHING RETURNING id`,
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text::jsonb) ON CONFLICT DO NOTHING RETURNING id`,
     [origen, referencia, presupuestoId, facturaId, contactoId, e.email ?? null, imp.mensual > 0 ? 'subscription' : 'payment', imp.ahora / 100, imp.mensual ? imp.mensual / 100 : null, ivaPct, JSON.stringify(lineas)]);
   if (!pago) return (await pagoAbierto(presupuestoId, facturaId, imp.ahora)) ?? ABRIENDO;
   const params = parametrosCheckout({ origen, referencia, titulo, lineas, ivaPct, email: e.email, pagoId: pago!.id, urlOk: `${origenApp()}/pago/ok`, urlCancelar: volverSeguro(e.volver, volver) });
@@ -107,7 +107,7 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
 /** Si ya hay un cobro en marcha para lo mismo, se reutiliza su sesión de Stripe (o se avisa) en vez de abrir otra:
  *  dos pestañas o dos enlaces no pueden acabar en dos cargos. */
 async function pagoAbierto(presupuestoId: number | null, facturaId: number | null, ahora: number): Promise<Resultado | null> {
-  const previos = await q<{ id: number; estado: string; stripe_sesion: string | null; reciente: boolean }>(`SELECT id, estado, stripe_sesion, creado > now() - interval '2 minutes' AS reciente FROM pagos
+  const previos = await q<{ id: number; estado: string; stripe_sesion: string | null; reciente: boolean }>(`SELECT id, estado, stripe_sesion, creado > now() - interval '90 seconds' AS reciente FROM pagos
     WHERE estado IN ('pendiente','procesando') AND (presupuesto_id = $1 OR factura_id = $2) ORDER BY id DESC`, [presupuestoId, facturaId]);
   for (const g of previos) {
     if (g.estado === 'procesando') return { ok: false, error: 'Tu pago se está confirmando (adeudo o transferencia). Te avisamos en cuanto llegue.', status: 409 };
@@ -186,13 +186,20 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
       }
       const s = subId ? await q1<{ referencia: string; contacto_id: number | null; email: string | null; lineas: LineaCobro[]; importe_mensual: string; iva_pct: string | null }>(
         'SELECT s.*, g.iva_pct FROM suscripciones s LEFT JOIN pagos g ON g.id = s.pago_id WHERE s.stripe_suscripcion = $1', [subId]) : null;
-      if (!s) return 'cuota sin suscripción local';
+      if (!s) {
+        // Nunca en silencio: o es la suscripción de un cobro duplicado que sigue viva, o algo que el owner debe mirar.
+        const dup = subId ? await q1<{ referencia: string }>('SELECT referencia FROM pagos WHERE stripe_suscripcion = $1 AND duplicado LIMIT 1', [subId]) : null;
+        await tarea('cobros', dup
+          ? `Se ha cobrado una cuota de la suscripción duplicada ${subId} (${dup.referencia}): cancélala en Stripe y reembolsa esta cuota (${inv.id}).`
+          : `Cuota cobrada de una suscripción sin registro aquí (${subId ?? 'sin id'}, ${inv.id}): revísala en Stripe.`, { factura_stripe: inv.id, suscripcion: subId });
+        return dup ? 'cuota de suscripción duplicada: tarea para el owner' : 'cuota sin suscripción local: tarea para el owner';
+      }
       const ya = await q1<{ id: number }>('SELECT id FROM pagos WHERE stripe_factura = $1', [inv.id]);
       if (ya) return 'cuota ya registrada';
       const iva = num(s.iva_pct ?? 21);
       const pi = await piDeFactura(inv.id);
       const p = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas, estado, stripe_suscripcion, stripe_factura, stripe_pago, livemode, pagado)
-        VALUES ('cuota', $1, $2, $3, 'subscription', $4, $5, $6, $7::jsonb, 'pagado', $8, $9, $10, $11, now()) RETURNING id`,
+        VALUES ('cuota', $1, $2, $3, 'subscription', $4, $5, $6, $7::text::jsonb, 'pagado', $8, $9, $10, $11, now()) RETURNING id`,
         [s.referencia, s.contacto_id, s.email, inv.amount_paid / 100, num(s.importe_mensual), iva, JSON.stringify(s.lineas), subId, inv.id, pi, inv.livemode]);
       const factura = await proforma({ contactoId: s.contacto_id, receptor: { nombre: inv.customer_name ?? '', nif: inv.customer_tax_ids?.[0]?.value ?? '', email: inv.customer_email ?? s.email ?? '' }, concepto: `Cuota mensual · ${s.referencia}`, lineas: s.lineas, ivaPct: iva, nota: `Cuota cobrada con Stripe (${inv.id}).` });
       await q('UPDATE pagos SET factura_id = $2 WHERE id = $1', [p!.id, factura]);
@@ -211,15 +218,24 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
     }
     case 'customer.subscription.deleted': {
       const sub = ev.data.object as Stripe.Subscription;
-      await q(`UPDATE suscripciones SET estado = 'cancelada', cancelada = now() WHERE stripe_suscripcion = $1`, [sub.id]);
+      const local = await q(`UPDATE suscripciones SET estado = 'cancelada', cancelada = now() WHERE stripe_suscripcion = $1 AND estado <> 'cancelada' RETURNING id`, [sub.id]);
+      // La suscripción de un cobro duplicado no tiene registro aquí: cancelarla no es dar de baja al cliente.
+      if (!local.length) {
+        await auditar('stripe', 'suscripcion_cancelada_sin_registro', sub.id, {}, 'cobros');
+        return 'suscripción sin registro local (duplicada): nada que desactivar';
+      }
       await tarea('cobros', `Suscripción cancelada (${sub.id}): desactiva el servicio y cierra el ciclo con el cliente.`, { suscripcion: sub.id });
       return 'suscripción cancelada';
     }
     case 'charge.refunded': {
       const ch = ev.data.object as Stripe.Charge;
       const pi = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
-      if (pi && ch.refunded) await q(`UPDATE pagos SET estado = 'reembolsado' WHERE stripe_pago = $1`, [pi]);
-      await tarea('facturas', `Reembolso en Stripe (${ch.id}): si la factura ya estaba emitida, emite la rectificativa.`, { cargo: ch.id });
+      const r = pi && ch.refunded ? await q<{ duplicado: boolean; referencia: string }>(`UPDATE pagos SET estado = 'reembolsado' WHERE stripe_pago = $1 RETURNING duplicado, referencia`, [pi]) : [];
+      if (r.length && r.every((x) => x.duplicado)) {
+        await auditar('stripe', 'duplicado_reembolsado', pi ?? ch.id, { referencia: r[0].referencia }, 'cobros');
+        return 'reembolso del cobro duplicado registrado';
+      }
+      await tarea('facturas', `Reembolso en Stripe (${ch.id}${r[0] ? `, ${r[0].referencia}` : ''}): si su factura ya estaba emitida, emite la rectificativa; si era proforma, anúlala.`, { cargo: ch.id });
       return 'reembolso registrado';
     }
     default:
@@ -253,9 +269,11 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
 
   const receptor = { nombre: nombre ?? '', nif: nif ?? '', email: email ?? '', domicilio: dir };
   let facturaId = pago.factura_id;
+  let nombreTrabajo = pago.referencia;
   if (pago.origen === 'producto') {
     facturaId = await proforma({ contactoId: contacto, receptor, concepto: pago.referencia, lineas: pago.lineas, ivaPct: num(pago.iva_pct), nota: `Pagada con Stripe (${s.id}).` });
     const producto = (await q1<{ nombre: string }>('SELECT nombre FROM catalogo WHERE codigo = $1', [pago.referencia]))?.nombre ?? pago.referencia;
+    nombreTrabajo = producto;
     await tarea('crm', `Activar ${producto} para ${nombre ?? email ?? 'el cliente'}: ya ha pagado.`, { pago_id: pago.id, contacto_id: contacto });
   } else if (pago.origen === 'presupuesto') {
     const primero = await q1<{ id: number }>('UPDATE presupuestos SET pagado = now() WHERE id = $1 AND pagado IS NULL RETURNING id', [pago.presupuesto_id]);
@@ -272,11 +290,11 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
   }
   if (facturaId) await q('UPDATE pagos SET factura_id = $2 WHERE id = $1', [pago.id, facturaId]);
   const pendienteDeEmitir = facturaId ? (await q1<{ estado: string }>('SELECT estado FROM facturas WHERE id = $1', [facturaId]))?.estado === 'proforma' : false;
-  if (pendienteDeEmitir && pago.origen !== 'factura') await tarea('facturas', `Emitir la factura de ${pago.referencia} (pagada con Stripe).`, { pago_id: pago.id, factura_id: facturaId });
+  if (pendienteDeEmitir && pago.origen !== 'factura') await tarea('facturas', `Emitir la factura de ${nombreTrabajo} (pagada con Stripe).`, { pago_id: pago.id, factura_id: facturaId });
 
   if (subId) {
     const recurrentes = pago.lineas.filter((l) => l.recurrente);
-    await q(`INSERT INTO suscripciones (stripe_suscripcion, pago_id, referencia, contacto_id, email, importe_mensual, lineas) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+    await q(`INSERT INTO suscripciones (stripe_suscripcion, pago_id, referencia, contacto_id, email, importe_mensual, lineas) VALUES ($1, $2, $3, $4, $5, $6, $7::text::jsonb)
       ON CONFLICT (stripe_suscripcion) DO NOTHING`, [subId, pago.id, pago.referencia, contacto, email, num(pago.importe_mensual), JSON.stringify(recurrentes)]);
   }
   await auditar('stripe', 'cobro', `pago:${pago.id}`, { origen: pago.origen, referencia: pago.referencia }, 'cobros');
@@ -286,7 +304,7 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
 /** Un segundo cobro por algo ya pagado (dos pestañas a la vez, o /p y /f antes de este arreglo). No se reembolsa solo:
  *  reembolsos y cancelaciones los hace el owner en Stripe, así que se le deja la tarea con todo lo necesario. */
 async function duplicado(pago: Pago, pi: string | null, sesion: string, subId: string | null): Promise<string> {
-  await q(`UPDATE pagos SET stripe_pago = coalesce(stripe_pago, $2), stripe_suscripcion = coalesce(stripe_suscripcion, $3) WHERE id = $1`, [pago.id, pi, subId]);
+  await q(`UPDATE pagos SET duplicado = true, stripe_pago = coalesce(stripe_pago, $2), stripe_suscripcion = coalesce(stripe_suscripcion, $3) WHERE id = $1`, [pago.id, pi, subId]);
   const cargo = pi ? `el pago ${pi}` : `el cargo de la sesión ${sesion}`;
   await tarea('cobros', `Cobro duplicado de ${pago.referencia}: ya estaba pagado. Reembolsa ${cargo} en Stripe${subId ? ` y cancela la suscripción ${subId}` : ''}.`, { pago_id: pago.id, pago_stripe: pi, sesion, suscripcion: subId });
   await auditar('stripe', 'cobro_duplicado', `pago:${pago.id}`, { referencia: pago.referencia, pago_stripe: pi, sesion }, 'cobros');
@@ -297,7 +315,7 @@ async function duplicado(pago: Pago, pi: string | null, sesion: string, subId: s
 async function proforma(e: { contactoId: number | null; receptor: Record<string, string>; concepto: string; lineas: LineaCobro[]; ivaPct: number; nota: string }): Promise<number> {
   const imp = importesCobro(e.lineas, e.ivaPct);
   const f = await q1<{ id: number }>(`INSERT INTO facturas (estado, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas)
-    VALUES ('proforma', $1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    VALUES ('proforma', $1, $2::text::jsonb, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
     [e.contactoId, JSON.stringify(e.receptor), e.concepto, imp.base / 100, e.ivaPct, imp.iva / 100, imp.ahora / 100, token(), e.nota]);
   for (const [i, l] of e.lineas.entries()) {
     await q('INSERT INTO factura_lineas (factura_id, concepto, cantidad, precio, orden) VALUES ($1, $2, $3, $4, $5)', [f!.id, l.recurrente ? `${l.concepto} (mes en curso)` : l.concepto, l.cantidad, l.precio, i + 1]);
@@ -308,5 +326,5 @@ async function proforma(e: { contactoId: number | null; receptor: Record<string,
 /** Lo que un cobro deja al owner (emitir, activar, reembolsar, avisar). Nace «espera_aprobacion»: no entra en la cola
  *  de n8n (ningún agente puede reembolsar ni emitir) y se ve en Cobros y en Mission Control hasta que el owner la cierra. */
 async function tarea(agente: string, orden: string, entrada: Record<string, unknown>) {
-  await q(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'web', 'espera_aprobacion', $3::jsonb)`, [agente, orden, JSON.stringify({ ...entrada, cobro: true })]);
+  await q(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'web', 'espera_aprobacion', $3::text::jsonb)`, [agente, orden, JSON.stringify({ ...entrada, cobro: true })]);
 }

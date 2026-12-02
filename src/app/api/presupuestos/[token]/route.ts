@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const aceptado = await q1<{ id: number }>(`UPDATE presupuestos SET estado = 'aceptado', respondido = now() WHERE id = $1 AND estado IN ('aprobado','enviado') RETURNING id`, [p.id]);
   if (!aceptado) return json({ ok: false, error: 'Este presupuesto ya se ha respondido.' }, 409);
   const f = await q1<{ id: number }>(`INSERT INTO facturas (estado, presupuesto_id, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas)
-    VALUES ('proforma', $1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    VALUES ('proforma', $1, $2, $3::text::jsonb, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
     [p.id, p.contacto_id, JSON.stringify(receptor), `${p.titulo} (${p.numero})`, t.baseUnica, iva, t.ivaUnico, t.totalUnico, randomBytes(18).toString('base64url'), 'Proforma generada al aceptar el presupuesto. Incluye el primer mes de las cuotas.']);
   for (const [i, l] of lineas.entries()) {
     await q('INSERT INTO factura_lineas (factura_id, concepto, cantidad, precio, orden) VALUES ($1, $2, $3, $4, $5)', [f!.id, l.recurrente ? `${l.concepto} (primer mes)` : l.concepto, num(l.cantidad), num(l.precio), i + 1]);

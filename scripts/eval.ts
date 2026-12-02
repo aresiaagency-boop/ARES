@@ -109,6 +109,20 @@ anotar('precios', 'el HTML del portal no escribe precios a mano', !/[0-9](&nbsp;
 const resBurofast = respuestaLocal('¿Cuánto cuesta la nacionalidad?', false).texto;
 anotar('precios', 'ARES dice las tarifas de BUROFAST calculadas', ['cita', 'renovacion', 'nacionalidad'].every((k) => resBurofast.includes(`${CALCULOS.burofast.tarifas!.find((t) => t.clave === k)!.euros} €`)), resBurofast);
 
+// ---------- postgres.js (producción) guarda «$n::jsonb» con JSON.stringify como cadena: la app pasa por ::text ----------
+{
+  const malos: string[] = [];
+  const recorrer = (dir: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const ruta = `${dir}/${f.name}`;
+      if (f.isDirectory()) recorrer(ruta);
+      else if (/\.(ts|tsx)$/.test(f.name) && /\$\d+::jsonb\b/.test(readFileSync(ruta, 'utf8'))) malos.push(ruta);
+    }
+  };
+  recorrer('src');
+  anotar('cobros', 'ningún parámetro $n::jsonb sin ::text en src/ (postgres.js lo guardaría como cadena)', malos.length === 0, malos.join(', '));
+}
+
 // ---------- Un solo cobro abierto por trabajo (migración 007): lo que usa abrirCobro con ON CONFLICT DO NOTHING ----------
 {
   const pid = (await db.query<{ id: number }>(`INSERT INTO presupuestos (titulo, estado) VALUES ('eval 007', 'aceptado') RETURNING id`)).rows[0].id;

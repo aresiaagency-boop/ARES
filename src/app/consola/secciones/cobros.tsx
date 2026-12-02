@@ -4,16 +4,16 @@ import { cuentaDeLiquidacion, enlaceDashboard, modoStripe, stripeListo, ventaAbi
 import InfoPunto from '@/components/InfoPunto';
 import BotonAccion from '@/components/BotonAccion';
 
-type FilaPago = { id: number; origen: string; referencia: string; nombre: string | null; email: string | null; importe: string; importe_mensual: string | null; estado: string; stripe_pago: string | null; stripe_suscripcion: string | null; factura_id: number | null; creado: string; pagado: string | null; livemode: boolean | null };
+type FilaPago = { id: number; origen: string; referencia: string; nombre: string | null; email: string | null; importe: string; importe_mensual: string | null; estado: string; stripe_pago: string | null; stripe_suscripcion: string | null; factura_id: number | null; creado: string; pagado: string | null; livemode: boolean | null; duplicado: boolean };
 const ETIQUETA: Record<string, string> = { producto: 'Producto', presupuesto: 'Presupuesto', factura: 'Factura', cuota: 'Cuota' };
 const TONO: Record<string, string> = { pagado: 'ok', procesando: 'pend', pendiente: 'pend', fallido: 'mal', reembolsado: 'mal', caducado: '' };
 
 export default async function SeccionCobros() {
   const [pagos, subs, k, cuenta, tareas] = await Promise.all([
-    q<FilaPago>('SELECT p.id, p.origen, coalesce(c.nombre, p.referencia) AS referencia, p.nombre, p.email, p.importe, p.importe_mensual, p.estado, p.stripe_pago, p.stripe_suscripcion, p.factura_id, p.creado, p.pagado, p.livemode FROM pagos p LEFT JOIN catalogo c ON c.codigo = p.referencia ORDER BY p.creado DESC LIMIT 40'),
+    q<FilaPago>('SELECT p.id, p.origen, coalesce(c.nombre, p.referencia) AS referencia, p.nombre, p.email, p.importe, p.importe_mensual, p.estado, p.stripe_pago, p.stripe_suscripcion, p.factura_id, p.creado, p.pagado, p.livemode, p.duplicado FROM pagos p LEFT JOIN catalogo c ON c.codigo = p.referencia ORDER BY p.creado DESC LIMIT 40'),
     q<{ stripe_suscripcion: string; referencia: string; email: string | null; importe_mensual: string; estado: string; creada: string }>('SELECT s.stripe_suscripcion, coalesce(c.nombre, s.referencia) AS referencia, s.email, s.importe_mensual, s.estado, s.creada FROM suscripciones s LEFT JOIN catalogo c ON c.codigo = s.referencia ORDER BY s.creada DESC LIMIT 40'),
     q1<{ mes: string; mrr: string; pendientes: number; fallidos: number }>(`SELECT
-      coalesce((SELECT sum(importe) FROM pagos WHERE estado = 'pagado' AND pagado >= date_trunc('month', now())), 0) AS mes,
+      coalesce((SELECT sum(importe) FROM pagos WHERE estado = 'pagado' AND NOT duplicado AND pagado >= date_trunc('month', now())), 0) AS mes,
       coalesce((SELECT sum(importe_mensual) FROM suscripciones WHERE estado = 'activa'), 0) AS mrr,
       (SELECT count(*)::int FROM pagos WHERE estado IN ('pendiente','procesando') AND creado > now() - interval '2 days') AS pendientes,
       (SELECT count(*)::int FROM pagos WHERE estado = 'fallido' AND creado > now() - interval '30 days') AS fallidos`),
@@ -82,7 +82,7 @@ export default async function SeccionCobros() {
                 <td data-campo="Qué"><b>{ETIQUETA[p.origen] ?? p.origen}</b> · {p.referencia}{p.livemode === false && <span className="chip" style={{ marginLeft: 6 }}>prueba</span>}</td>
                 <td data-campo="Cliente" style={{ fontSize: 13.5 }}>{p.nombre ?? p.email ?? '—'}</td>
                 <td data-campo="Importe" className="num">{euros(p.importe)}{p.importe_mensual && <div className="tenue">luego {euros(p.importe_mensual)}/mes</div>}</td>
-                <td data-campo="Estado"><span className={`chip ${TONO[p.estado] ?? ''}`}>{p.estado}</span></td>
+                <td data-campo="Estado"><span className={`chip ${TONO[p.estado] ?? ''}`}>{p.estado}</span>{p.duplicado && <span className="chip mal" style={{ marginLeft: 6 }} title="El mismo trabajo ya estaba pagado: reembólsalo en Stripe">duplicado</span>}</td>
                 <td data-campo="Stripe">{p.stripe_pago ? <a href={enlaceDashboard('payments', p.stripe_pago)} target="_blank" rel="noopener">pago</a> : p.stripe_suscripcion ? <a href={enlaceDashboard('subscriptions', p.stripe_suscripcion)} target="_blank" rel="noopener">suscripción</a> : '—'}</td>
               </tr>
             ))}</tbody>

@@ -24,7 +24,8 @@
     "seedance": "tsx index.ts",
     "marca": "python3 scripts/logo-oro.py",
     "precios": "tsx scripts/calcular-precios.ts",
-    "generados": "node scripts/generados.mjs"
+    "generados": "node scripts/generados.mjs",
+    "prueba:postgres": "DATABASE_URL=$(bash scripts/postgres-local.sh arrancar) DATABASE_SSL=off node scripts/prueba-postgres.mjs; r=$?; bash scripts/postgres-local.sh parar; exit $r"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

@@ -22,6 +22,8 @@ export async function POST(req: Request) {
     const nota = await procesarEvento(evento);
     return Response.json({ recibido: true, nota });
   } catch (e) {
+    // Al log del servidor también (sin datos del cliente ni claves): un 500 aquí hace que Stripe reintente.
+    console.error(`[stripe] error procesando ${evento.type} ${evento.id}: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
     await q('DELETE FROM stripe_eventos WHERE id = $1', [evento.id]);
     await auditar('sistema', 'error_webhook', `stripe:${evento.id}`, { tipo: evento.type, mensaje: (e instanceof Error ? e.message : String(e)).slice(0, 300) }, 'cobros');
     return new Response('Error al procesar el evento.', { status: 500 });

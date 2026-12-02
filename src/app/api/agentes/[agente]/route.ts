@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ agente:
   if (!p.success) return json({ ok: false, error: 'Escribe una orden de entre 2 y 2.000 caracteres.' }, 400);
 
   const tarea = await q1<{ id: number }>(
-    `INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'consola', 'en_curso', $3::jsonb) RETURNING id`,
+    `INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'consola', 'en_curso', $3::text::jsonb) RETURNING id`,
     [a.id, p.data.orden, JSON.stringify({ owner: owner.email })],
   );
   await auditar(`owner:${owner.email}`, 'ordenar', `agente:${a.id}`, { tarea: tarea?.id }, a.id);
@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ agente:
   if (!n8nListo()) {
     if (a.id === 'ares') {
       const local = respuestaLocal(p.data.orden, true);
-      await q(`UPDATE tareas_agente SET estado = 'hecha', salida = $2::jsonb, modelo = 'respaldo-local', terminada = now() WHERE id = $1`, [tarea?.id, JSON.stringify(local)]);
+      await q(`UPDATE tareas_agente SET estado = 'hecha', salida = $2::text::jsonb, modelo = 'respaldo-local', terminada = now() WHERE id = $1`, [tarea?.id, JSON.stringify(local)]);
       return json({ ok: true, respuesta: `[Respaldo local · n8n sin conectar] Enrutado a: ${local.ruta.agente} (${local.ruta.intencion}).\n\n${local.texto}` });
     }
     await q(`UPDATE tareas_agente SET estado = 'pendiente' WHERE id = $1`, [tarea?.id]);
@@ -46,7 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ agente:
   }
 
   const r = await llamarN8n(a.webhook, { accion: 'orden', orden: p.data.orden, origen: 'consola', tarea_id: tarea?.id, owner: owner.email }, 55_000);
-  await q(`UPDATE tareas_agente SET estado = $2, salida = $3::jsonb, ms = $4, terminada = now() WHERE id = $1`, [
+  await q(`UPDATE tareas_agente SET estado = $2, salida = $3::text::jsonb, ms = $4, terminada = now() WHERE id = $1`, [
     tarea?.id, r.ok ? 'hecha' : 'error', JSON.stringify(r.ok ? r.datos : { error: r.error }), r.ms,
   ]);
   if (!r.ok) return json({ ok: false, error: `El agente no respondió (${r.error}). La tarea #${tarea?.id} queda registrada con error.` }, 502);

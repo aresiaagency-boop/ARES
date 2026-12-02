@@ -25,6 +25,8 @@ function cliente(): postgres.Sql {
       max: 5,
       idle_timeout: 20,
       prepare: false,
+      // int8 (bigserial, count) como BigInt y normalizar() lo pasa a número: igual que en PGlite (postgres.js lo da como texto).
+      types: { bigint: postgres.BigInt },
     });
   }
   return g.__aresSql;
@@ -63,7 +65,7 @@ export async function q1<T extends Fila = Fila>(sql: string, params: unknown[] =
 }
 
 export async function auditar(actor: string, accion: string, objeto: string | null, detalle: Record<string, unknown> = {}, agente?: string) {
-  await q('INSERT INTO auditoria (actor, agente, accion, objeto, detalle) VALUES ($1, $2, $3, $4, $5::jsonb)', [actor, agente ?? null, accion, objeto, JSON.stringify(detalle)]);
+  await q('INSERT INTO auditoria (actor, agente, accion, objeto, detalle) VALUES ($1, $2, $3, $4, $5::text::jsonb)', [actor, agente ?? null, accion, objeto, JSON.stringify(detalle)]);
 }
 
 export async function baseViva(): Promise<boolean> {

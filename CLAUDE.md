@@ -23,6 +23,7 @@ npm run dev               # local (modo demo si no hay DATABASE_URL)
 npm run check             # generados al día + typecheck + validar n8n + evals + build  ← obligatorio antes de cada commit
 npm run generados         # regenera n8n, precios, portal y semilla y falla si algo estaba desfasado (lo mismo que el CI)
 npm run eval              # 248+ comprobaciones: lib y nodos Code de n8n deben calcular lo mismo
+npm run prueba:postgres   # PostgreSQL real con postgres.js (producción): lo que PGlite no detecta. También en el CI
 npm run n8n:generar       # regenera /n8n/*.json desde /n8n/fuente (nunca edites los JSON a mano)
 npm run n8n:validar       # estructura, conexiones, subnodos de IA, respuestas de webhook, secretos
 npm run semilla           # regenera db/migrations/003_estudio_mercado.sql desde src/lib/estudio-datos.ts
@@ -49,7 +50,7 @@ npm run precios           # recalcula los precios → portal/precios.json, db/mi
 - **Los importes los calcula el código** (céntimos enteros, `src/lib/importes.ts`), nunca un modelo ni el navegador: el checkout recibe solo QUÉ se paga.
 - **Los precios salen de `src/lib/precios.ts`** (también las tarifas por trámite de BUROFAST): cada supuesto con su fuente o marcado como supuesto. No se escribe un precio a mano en el portal (`{{PRECIO:x}}`, `{{TARIFA:x:clave}}`), el catálogo ni los agentes. Lo que se publica sobre la regla es `REGLA_PRECIO` y las evals comprueban que es cierto.
 - La lógica de los nodos Code de n8n vive en `n8n/fuente/logica.mjs` y debe coincidir con `src/lib/*` (lo comprueban las evals).
-- SQL siempre parametrizado (`q(sql, [params])`). Migraciones idempotentes y numeradas.
+- SQL siempre parametrizado (`q(sql, [params])`). Un objeto va como `$n::text::jsonb` con `JSON.stringify` (con `$n::jsonb`, postgres.js lo guarda como cadena; PGlite no). Migraciones idempotentes y numeradas.
 - Server Components por defecto; `'use client'` solo para interacción.
 
 ## Archivos prohibidos

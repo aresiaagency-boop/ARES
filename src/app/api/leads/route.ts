@@ -52,7 +52,7 @@ export async function POST(req: Request) {
         [d.nombre, d.empresa, d.email ?? '', d.telefono, d.sector, nota.temperatura, nota.puntuacion, interesMatch ?? null, `Formulario web: ${nota.motivos.join(', ')}`, d.acepta_comercial]);
 
   await q(`INSERT INTO interacciones (contacto_id, canal, direccion, resumen, agente) VALUES ($1, 'web', 'entrante', $2, 'crm')`, [c!.id, d.mensaje.slice(0, 500)]);
-  const tarea = await q1<{ id: number }>(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ('crm', 'Nuevo lead desde el portal', 'web', $2, $1::jsonb) RETURNING id`,
+  const tarea = await q1<{ id: number }>(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ('crm', 'Nuevo lead desde el portal', 'web', $2, $1::text::jsonb) RETURNING id`,
     [JSON.stringify({ contacto_id: c!.id }), n8nListo() ? 'en_curso' : 'pendiente']);
   await auditar('sistema', 'lead_web', `contacto:${c!.id}`, { temperatura: nota.temperatura }, 'crm');
   if (n8nListo()) {

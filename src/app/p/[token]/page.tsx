@@ -30,9 +30,9 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
             <p className="tenue">Para {[p.nombre, p.empresa].filter(Boolean).join(' · ') || 'cliente'} · válido hasta el {valido.toLocaleDateString('es-ES')}</p></div>
           <span className={`chip ${p.estado === 'aceptado' ? 'ok' : p.estado === 'rechazado' || p.estado === 'caducado' ? 'mal' : 'oro'}`}>{p.estado}</span>
         </header>
-        <table className="tabla">
+        <table className="tabla tabla--apilable">
           <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
-          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}{l.recurrente && !/mensual/i.test(l.concepto) ? ' · mensual' : ''}</td><td className="num">{num(l.cantidad)} {l.unidad}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
+          <tbody>{lineas.map((l, i) => <tr key={i}><td data-campo="Concepto">{l.concepto}{l.recurrente && !/mensual/i.test(l.concepto) ? ' · mensual' : ''}</td><td data-campo="Cantidad" className="num">{num(l.cantidad)} {l.unidad}</td><td data-campo="Precio" className="num">{euros(l.precio)}</td><td data-campo="Importe" className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
         </table>
         <div className="totales">
           <span>Base pago único</span><span>{euros(p.base_unica)}</span>

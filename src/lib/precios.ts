@@ -6,8 +6,9 @@
 //      (margen bruto ≥ 66 %); lo que factura un tercero por uso (mensajes de WhatsApp, minutos de voz) se repercute
 //      al coste; cada hora de soporte cuenta a la tarifa de A.R.E.S. (100 €/h); y se suma la comisión de Stripe.
 //   2. Valor: las horas que el cliente deja de dedicar, a su coste laboral real (INE), más lo que deja de perder.
-//      A.R.E.S. cobra como mucho la quinta parte: el cliente se queda con el resto.
-//   3. Escalera: el precio es el escalón más cercano a max(suelo, valor/5) que no queda por debajo del suelo.
+//   3. Escalera: el precio es el escalón más cercano a max(suelo, valor/5) que no queda más de un 2 % por debajo
+//      del suelo. Cuando el suelo manda, el precio pasa de la quinta parte del valor: por eso lo publicado
+//      (REGLA_PRECIO) solo promete lo que las evals comprueban: cubre el coste real y devuelve más de lo que cuesta.
 // Cada supuesto lleva su fuente o la marca «supuesto». Cambia un supuesto y `npm run precios` recalcula todo.
 
 export type IdFuente = keyof typeof FUENTES;
@@ -15,10 +16,10 @@ export const FUENTES = {
   ineHora: { texto: 'INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €', url: 'https://www.ine.es/dyngs/Prensa/ETCL2T26.htm' },
   ineHosteleria: { texto: 'INE, Encuesta Anual de Coste Laboral 2025: hostelería, 23.690,02 € por trabajador y año', url: 'https://ine.es/dyngs/Prensa/EACL2025.htm' },
   claude: { texto: 'Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20', url: 'https://platform.claude.com/docs/en/about-claude/pricing' },
-  fable: { texto: 'Fable 5.1 a 10/50 USD por millón de tokens; se aplica a Fable 5.2 como supuesto', url: 'https://mixed-news.com/en/?p=35958' },
+  fable: { texto: 'Fable 5.2 a 8/40 USD por millón de tokens (página de precios de Claude, nov-2026)', url: 'https://www.cloudzero.com/blog/claude-mythos-pricing/' },
   whatsapp: { texto: 'Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €', url: 'https://meetergo.com/es/blog/whatsapp-business-precio' },
   stripe: { texto: 'Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente', url: 'https://stripe.com/es/pricing' },
-  higgsfield: { texto: 'Higgsfield: Seedance 2.5, 8 s a 720p = 56 créditos (presupuesto del 2-dic-2026); 500 créditos = 29,41 €', url: 'https://higgsfield.ai' },
+  higgsfield: { texto: 'Higgsfield: Seedance 2.5, 8 s a 720p = 56 créditos; plan Plus 49 $/mes por 1.000 créditos. Calculamos el crédito a 0,059 € (paquete de 500 por 29,41 €), más caro que en el plan', url: 'https://higgsfield.ai/blog/seedance-2-5-pricing-2026' },
   voz: { texto: 'Agente de voz todo incluido: 0,30–0,33 € por minuto (telefonía, transcripción, modelo y voz)', url: 'https://www.cloudtalk.io/es/blog/precios-de-vapi-ai/' },
   vps: { texto: 'Hostinger KVM 2 (2 vCPU, 8 GB): 7,79 €/mes en promoción', url: 'https://www.hostinger.com/at/Preise/vps-hosting' },
   noShows: { texto: 'TheFork 2025: 3,3 % de reservas fantasma; 78,30 € perdidos por mesa (2,9 comensales × 27 €)', url: 'https://www.esdiario.com/economia/260708/192740/coste-reservas-fantasma-restaurantes.html' },
@@ -37,7 +38,7 @@ export const FUENTES = {
 /** Parámetros comunes. Los marcados «supuesto» no tienen fuente pública: son decisiones prudentes de A.R.E.S. */
 export const P = {
   eurPorUsd: 0.9, // supuesto prudente: redondea al alza el coste en euros de la IA
-  usdPorMTok: { haiku: [0.1, 0.5], sonnet: [2, 10], opus: [4, 20], fable: [10, 50] } as Record<Modelo, [number, number]>,
+  usdPorMTok: { haiku: [0.1, 0.5], sonnet: [2, 10], opus: [4, 20], fable: [8, 40] } as Record<Modelo, [number, number]>,
   whatsapp: { utilidad: 0.0166, marketing: 0.0509 },
   vozEurMinuto: 0.3,
   stripe: { porcentaje: 0.015 + 0.007, fijo: 0.25 },
@@ -55,6 +56,8 @@ export const P = {
 export type Modelo = 'haiku' | 'sonnet' | 'opus' | 'fable';
 type Uso = { modelo: Modelo; veces: number; entrada: number; salida: number; para: string };
 type Tarea = { tarea: string; veces: number; minutos: number };
+
+export type Tarifa = { clave: string; concepto: string; euros: number; nota?: string; año?: boolean; desde?: boolean; empresas?: boolean; mercado?: [number, number] };
 
 export type Producto = {
   codigo: string;
@@ -74,7 +77,9 @@ export type Producto = {
   mercado: IdFuente[];
   fuentes: IdFuente[];
   /** Solo para modo 'tramite' (BUROFAST): precios fijados en su propia app, con IVA. */
-  tarifas?: { concepto: string; euros: number; mercado?: [number, number] }[];
+  /** Tarifas por trámite (BUROFAST): `clave` para el portal ({{TARIFA:codigo:clave}}), `nota` corta, `año` si es anual,
+   *  `desde` si es un mínimo, `empresas` si es la oferta para empresas (no entra en el «desde» del particular). */
+  tarifas?: Tarifa[];
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -120,13 +125,18 @@ export const PRODUCTOS: Producto[] = [
     codigo: 'burofast', nombre: 'BUROFAST', modo: 'tramite',
     cliente: 'Persona que tramita su residencia, su trabajo o su nacionalidad',
     usos: [], soporteHoras: 0, ahorro: [], costeHora: 'general',
+    // Tarifas de lanzamiento de la propia app BUROFAST (IVA incluido; tasas, traducciones y legalizaciones aparte).
     tarifas: [
-      { concepto: 'Gestión de cita (Puedo esperar)', euros: 39 },
-      { concepto: 'Gestión de cita (Urgente)', euros: 99 },
-      { concepto: 'Renovación de residencia', euros: 190 },
-      { concepto: 'Nacionalidad española', euros: 350, mercado: [400, 800] },
-      { concepto: 'Primera residencia o reagrupación', euros: 450, mercado: [500, 900] },
-      { concepto: 'Autónomo extranjero', euros: 590 },
+      { clave: 'cita', concepto: 'Gestión de cita previa', nota: 'Puedo esperar', euros: 39 },
+      { clave: 'cita-urgente', concepto: 'Gestión de cita previa', nota: 'Urgente, garantía de 30 días', euros: 99 },
+      { clave: 'llegada', concepto: 'Llegada a España', euros: 149 },
+      { clave: 'renovacion', concepto: 'Renovación de residencia', euros: 190 },
+      { clave: 'via-ordinaria', concepto: 'Paso a vía ordinaria o estudiante', euros: 290 },
+      { clave: 'nacionalidad', concepto: 'Nacionalidad española', euros: 350, mercado: [400, 800] },
+      { clave: 'primera', concepto: 'Primera residencia o reagrupación familiar', euros: 450, mercado: [500, 900] },
+      { clave: 'autonomo', concepto: 'Autónomo extranjero', euros: 590 },
+      { clave: 'guardian', concepto: 'Guardián de plazos y renovaciones', euros: 49, año: true },
+      { clave: 'integral', concepto: 'Servicio integral para empresas', euros: 990, desde: true, empresas: true },
     ],
     mercado: ['extranjeria'], fuentes: ['extranjeria'],
   },
@@ -206,7 +216,9 @@ export type Calculo = {
   objetivo: number; precio: number; alta: number | null; retorno: number; porDia: number;
   /** % del precio que queda tras pagar IA, vídeo, servidores, mensajes, voz y Stripe (antes del trabajo de soporte). */
   margen: number;
-  tarifas?: { concepto: string; euros: number; ahorroFrente?: number }[];
+  /** Lo que cuesta de verdad servir al cliente: proveedores al coste + horas de soporte (sin el margen del suelo). */
+  coste: number;
+  tarifas?: (Tarifa & { ahorroFrente?: number })[];
 };
 
 export function costeIA(usos: Uso[]): number {
@@ -225,12 +237,12 @@ export function calcular(p: Producto): Calculo {
   const base = { codigo: p.codigo, nombre: p.nombre, modo: p.modo, cliente: p.cliente };
   if (p.modo === 'tramite') {
     const tarifas = (p.tarifas ?? []).map((t) => ({
-      concepto: t.concepto, euros: t.euros,
+      ...t,
       ...(t.mercado ? { ahorroFrente: Math.round((1 - t.euros / ((t.mercado[0] + t.mercado[1]) / 2)) * 100) } : {}),
     }));
-    const desde = Math.min(...tarifas.map((t) => t.euros));
+    const desde = Math.min(...tarifas.filter((t) => !t.empresas && !t.año).map((t) => t.euros));
     return { ...base, costeIA: 0, costeVideo: 0, costeInfra: 0, costeCanal: 0, soporte: 0, comisionStripe: 0, suelo: 0, horasAhorradas: 0,
-      costeHora: 0, valorTiempo: 0, valorProtegido: 0, valor: 0, objetivo: desde, precio: desde, alta: null, retorno: 0, porDia: 0, margen: 0, tarifas };
+      costeHora: 0, valorTiempo: 0, valorProtegido: 0, valor: 0, objetivo: desde, precio: desde, alta: null, retorno: 0, porDia: 0, margen: 0, coste: 0, tarifas };
   }
   const ia = costeIA(p.usos);
   const video = r2((p.videos ?? 0) * P.higgsfield.creditosVideo8s * P.higgsfield.eurPorCredito * P.higgsfield.repeticion);
@@ -255,10 +267,20 @@ export function calcular(p: Producto): Calculo {
     retorno: Math.round((valor / precio) * 10) / 10,
     porDia: p.modo === 'mensual' ? r2(precio / 30) : 0,
     margen: Math.round(((precio - proveedores) / precio) * 100),
+    coste: r2(proveedores + soporte),
   };
 }
+
+/** Lo que se publica sobre la regla (fichas, catálogo y ARES). Debe ser cierto con las cifras de CALCULOS: lo comprueban las evals. */
+export const REGLA_PRECIO = 'Cada precio cubre lo que cuesta servirte (proveedores y horas de soporte), queda por debajo de lo que te devuelve y se lleva al escalón de tarifa más cercano.';
 
 export const CALCULOS: Record<string, Calculo> = Object.fromEntries(PRODUCTOS.map((p) => [p.codigo, calcular(p)]));
 export const precioDe = (codigo: string) => CALCULOS[codigo]?.precio ?? null;
 export const altaDe = (codigo: string) => CALCULOS[codigo]?.alta ?? null;
 export const productoDe = (codigo: string) => PRODUCTOS.find((p) => p.codigo === codigo);
+export const tarifaDe = (codigo: string, clave: string) => CALCULOS[codigo]?.tarifas?.find((t) => t.clave === clave)?.euros ?? null;
+
+/** Una tarifa en texto: «Nacionalidad española 350 €», «Guardián de plazos y renovaciones 49 €/año», «… desde 990 €». */
+export const textoTarifa = (t: Tarifa) => `${t.concepto}${t.nota ? ` (${t.nota})` : ''} ${t.desde ? 'desde ' : ''}${t.euros.toLocaleString('es-ES')} €${t.año ? '/año' : ''}`;
+/** Todas las tarifas de un producto por trámite, para el catálogo de los agentes y ARES. */
+export const textoTarifas = (codigo: string) => (CALCULOS[codigo]?.tarifas ?? []).map(textoTarifa).join('; ');

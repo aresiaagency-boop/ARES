@@ -102,7 +102,9 @@
 .ares .ar-porque__fuentes a{color:inherit;text-decoration:underline;text-decoration-color:rgba(242,201,104,.4);text-underline-offset:2px}
 .ares .ar-porque__fuentes a:hover{color:var(--oro)}
 .ares .ar-porque--planes{margin-top:24px}
-.ares .ar-porque__tabla{overflow-x:auto}
+.ares .ar-porque__tabla{overflow-x:auto;background:linear-gradient(270deg,rgba(57,255,154,.16),transparent 24px) right/24px 100% no-repeat}
+.ares .ar-porque__desliza{display:none;font:500 11px var(--mono);letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+@media (max-width:720px){.ares .ar-porque__desliza{display:block}}
 .ares .ar-porque table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
 .ares .ar-porque th,.ares .ar-porque td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
 .ares .ar-porque thead th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}

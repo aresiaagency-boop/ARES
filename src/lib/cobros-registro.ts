@@ -8,6 +8,32 @@ import { origenApp, stripe } from './stripe';
 type Resultado = { ok: true; url: string } | { ok: false; error: string; status: number };
 const token = () => randomBytes(18).toString('base64url');
 
+/** Solo se vuelve a una página de la propia app: compara el origen completo, no un prefijo del texto. */
+function volverSeguro(v: string | undefined, porDefecto: string): string {
+  if (!v) return porDefecto;
+  try {
+    const u = new URL(v);
+    return u.origin === new URL(origenApp()).origin ? u.toString() : porDefecto;
+  } catch {
+    return porDefecto;
+  }
+}
+
+type LineaPresupuesto = { concepto: string; cantidad: string; precio: string; recurrente: boolean };
+const aCobro = (ls: LineaPresupuesto[]): LineaCobro[] => ls.map((l) => ({ concepto: l.concepto, cantidad: num(l.cantidad), precio: num(l.precio), recurrente: l.recurrente }));
+
+/** Lo que se cobra hoy por un presupuesto (alta + primer mes) y su cuota, en céntimos, y si ya está pagado
+ *  por cualquier camino: su enlace /p, su factura /f o un pago confirmado. Lo usan /p, /f y abrirCobro. */
+export async function situacionPresupuesto(id: number): Promise<{ pagado: boolean; ahora: number; mensual: number }> {
+  const p = await q1<{ pagado: string | null; iva_pct: string; cobrada: boolean; pago: boolean }>(`SELECT p.pagado, p.iva_pct,
+      EXISTS (SELECT 1 FROM facturas f WHERE f.presupuesto_id = p.id AND f.estado = 'cobrada') AS cobrada,
+      EXISTS (SELECT 1 FROM pagos g WHERE g.presupuesto_id = p.id AND g.estado = 'pagado') AS pago
+    FROM presupuestos p WHERE p.id = $1`, [id]);
+  const ls = await q<LineaPresupuesto>('SELECT concepto, cantidad, precio, recurrente FROM presupuesto_lineas WHERE presupuesto_id = $1 ORDER BY orden', [id]);
+  const imp = importesCobro(aCobro(ls), num(p?.iva_pct ?? 21));
+  return { pagado: !!(p?.pagado || p?.cobrada || p?.pago), ahora: imp.ahora, mensual: imp.mensual };
+}
+
 /** Prepara el cobro de un producto, un presupuesto aceptado o una factura emitida y abre la sesión de Stripe. */
 export async function abrirCobro(e: { producto?: string; presupuesto?: string; factura?: string; email?: string | null; volver?: string }): Promise<Resultado> {
   let origen: Origen, referencia: string, titulo: string, lineas: LineaCobro[], ivaPct = 21;
@@ -25,17 +51,23 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
       'SELECT id, numero, titulo, estado, pagado, iva_pct, contacto_id FROM presupuestos WHERE token_publico = $1', [e.presupuesto]);
     if (!p) return { ok: false, error: 'Presupuesto no encontrado.', status: 404 };
     if (p.estado !== 'aceptado') return { ok: false, error: 'Primero acepta el presupuesto.', status: 409 };
-    if (p.pagado) return { ok: false, error: 'Este presupuesto ya está pagado.', status: 409 };
-    const ls = await q<{ concepto: string; cantidad: string; precio: string; recurrente: boolean }>('SELECT concepto, cantidad, precio, recurrente FROM presupuesto_lineas WHERE presupuesto_id = $1 ORDER BY orden', [p.id]);
+    if ((await situacionPresupuesto(p.id)).pagado) return { ok: false, error: 'Este presupuesto ya está pagado.', status: 409 };
+    const ls = await q<LineaPresupuesto>('SELECT concepto, cantidad, precio, recurrente FROM presupuesto_lineas WHERE presupuesto_id = $1 ORDER BY orden', [p.id]);
     origen = 'presupuesto'; referencia = p.numero; titulo = `${p.titulo} (${p.numero})`; ivaPct = num(p.iva_pct);
-    lineas = ls.map((l) => ({ concepto: l.concepto, cantidad: num(l.cantidad), precio: num(l.precio), recurrente: l.recurrente }));
+    lineas = aCobro(ls);
     presupuestoId = p.id; contactoId = p.contacto_id;
     volver = `${origenApp()}/p/${e.presupuesto}`;
   } else if (e.factura) {
-    const f = await q1<{ id: number; codigo: string | null; estado: string; concepto: string | null; iva_pct: string; contacto_id: number | null }>(
-      'SELECT id, codigo, estado, concepto, iva_pct, contacto_id FROM facturas WHERE token_publico = $1', [e.factura]);
+    const f = await q1<{ id: number; codigo: string | null; estado: string; concepto: string | null; iva_pct: string; contacto_id: number | null; presupuesto_id: number | null }>(
+      'SELECT id, codigo, estado, concepto, iva_pct, contacto_id, presupuesto_id FROM facturas WHERE token_publico = $1', [e.factura]);
     if (!f) return { ok: false, error: 'Factura no encontrada.', status: 404 };
     if (!['emitida', 'enviada'].includes(f.estado)) return { ok: false, error: f.estado === 'cobrada' ? 'Esta factura ya está cobrada.' : 'Esta factura aún no se puede pagar.', status: 409 };
+    if (f.presupuesto_id) {
+      // La factura de un presupuesto aceptado cubre lo mismo que su enlace /p: se paga por ese único camino
+      // (un solo cobro, que además pone en marcha la cuota). Así no hay dos pagos por el mismo trabajo.
+      const pt = await q1<{ token_publico: string; estado: string }>('SELECT token_publico, estado FROM presupuestos WHERE id = $1', [f.presupuesto_id]);
+      if (pt?.estado === 'aceptado') return abrirCobro({ presupuesto: pt.token_publico, email: e.email, volver: volverSeguro(e.volver, `${origenApp()}/f/${e.factura}`) });
+    }
     const ls = await q<{ concepto: string; cantidad: string; precio: string }>('SELECT concepto, cantidad, precio FROM factura_lineas WHERE factura_id = $1 ORDER BY orden', [f.id]);
     origen = 'factura'; referencia = f.codigo!; titulo = `Factura ${f.codigo}`; ivaPct = num(f.iva_pct);
     lineas = ls.map((l) => ({ concepto: l.concepto, cantidad: num(l.cantidad), precio: num(l.precio), recurrente: false }));
@@ -47,10 +79,14 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
 
   const imp = importesCobro(lineas, ivaPct);
   if (imp.ahora <= 0) return { ok: false, error: 'No hay nada que cobrar.', status: 409 };
+  if (presupuestoId || facturaId) {
+    const abierto = await pagoAbierto(presupuestoId, facturaId, imp.ahora);
+    if (abierto) return abierto;
+  }
   const pago = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, presupuesto_id, factura_id, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb) RETURNING id`,
     [origen, referencia, presupuestoId, facturaId, contactoId, e.email ?? null, imp.mensual > 0 ? 'subscription' : 'payment', imp.ahora / 100, imp.mensual ? imp.mensual / 100 : null, ivaPct, JSON.stringify(lineas)]);
-  const params = parametrosCheckout({ origen, referencia, titulo, lineas, ivaPct, email: e.email, pagoId: pago!.id, urlOk: `${origenApp()}/pago/ok`, urlCancelar: e.volver && e.volver.startsWith(origenApp()) ? e.volver : volver });
+  const params = parametrosCheckout({ origen, referencia, titulo, lineas, ivaPct, email: e.email, pagoId: pago!.id, urlOk: `${origenApp()}/pago/ok`, urlCancelar: volverSeguro(e.volver, volver) });
   try {
     const sesion = await stripe().checkout.sessions.create(params as Stripe.Checkout.SessionCreateParams, { idempotencyKey: `ares-pago-${pago!.id}` });
     await q('UPDATE pagos SET stripe_sesion = $2, livemode = $3 WHERE id = $1', [pago!.id, sesion.id, sesion.livemode]);
@@ -64,12 +100,43 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
   }
 }
 
+/** Si ya hay un cobro en marcha para lo mismo, se reutiliza su sesión de Stripe (o se avisa) en vez de abrir otra:
+ *  dos pestañas o dos enlaces no pueden acabar en dos cargos. */
+async function pagoAbierto(presupuestoId: number | null, facturaId: number | null, ahora: number): Promise<Resultado | null> {
+  const previos = await q<{ id: number; estado: string; stripe_sesion: string | null }>(`SELECT id, estado, stripe_sesion FROM pagos
+    WHERE estado IN ('pendiente','procesando') AND (presupuesto_id = $1 OR factura_id = $2) ORDER BY id DESC`, [presupuestoId, facturaId]);
+  for (const g of previos) {
+    if (g.estado === 'procesando') return { ok: false, error: 'Tu pago se está confirmando (adeudo o transferencia). Te avisamos en cuanto llegue.', status: 409 };
+    if (!g.stripe_sesion) { await q(`UPDATE pagos SET estado = 'fallido' WHERE id = $1 AND estado = 'pendiente'`, [g.id]); continue; }
+    let s: Stripe.Checkout.Session;
+    try {
+      s = await stripe().checkout.sessions.retrieve(g.stripe_sesion);
+    } catch {
+      return { ok: false, error: 'No podemos comprobar tu pago anterior ahora mismo. Inténtalo en unos minutos.', status: 502 };
+    }
+    if (s.status === 'complete') return { ok: false, error: 'Tu pago se está confirmando. En unos segundos verás el presupuesto como pagado.', status: 409 };
+    if (s.status === 'open' && s.url && (s.amount_total == null || s.amount_total === ahora)) return { ok: true, url: s.url };
+    if (s.status === 'open') await stripe().checkout.sessions.expire(s.id).catch(() => undefined);
+    await q(`UPDATE pagos SET estado = 'caducado' WHERE id = $1 AND estado = 'pendiente'`, [g.id]);
+  }
+  return null;
+}
+
+/** Los cargos de las cuotas los crea Stripe Billing sin nuestra metadata: un reembolso es nuestro si su PaymentIntent
+ *  es de un pago registrado aquí (la cuenta de Stripe es compartida, así que nunca se adivina). */
+async function cargoNuestro(ev: Stripe.Event): Promise<boolean> {
+  if (ev.type !== 'charge.refunded') return false;
+  const ch = ev.data.object as Stripe.Charge;
+  const pi = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
+  return !!pi && !!(await q1('SELECT 1 FROM pagos WHERE stripe_pago = $1', [pi]));
+}
+
 type Pago = { id: number; origen: Origen | 'cuota'; referencia: string; presupuesto_id: number | null; factura_id: number | null; contacto_id: number | null; estado: string; lineas: LineaCobro[]; iva_pct: string; importe_mensual: string | null; modo: string };
 
 /** Procesa un evento verificado. Devuelve una nota para el registro; los efectos son idempotentes. */
 export async function procesarEvento(ev: Stripe.Event): Promise<string> {
   const obj = ev.data.object as unknown as Record<string, unknown>;
-  if (!esDeAres(obj as Parameters<typeof esDeAres>[0])) return 'ignorado: no es de A.R.E.S.';
+  if (!esDeAres(obj as Parameters<typeof esDeAres>[0]) && !(await cargoNuestro(ev))) return 'ignorado: no es de A.R.E.S.';
   switch (ev.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
@@ -95,14 +162,20 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
       if (inv.billing_reason === 'subscription_create') return 'primera cuota: la registra checkout.session.completed';
       const sub = inv.parent?.subscription_details?.subscription;
       const subId = typeof sub === 'string' ? sub : sub?.id;
-      const s = subId ? await q1<{ referencia: string; contacto_id: number | null; email: string | null; lineas: LineaCobro[]; importe_mensual: string }>('SELECT * FROM suscripciones WHERE stripe_suscripcion = $1', [subId]) : null;
+      const s = subId ? await q1<{ referencia: string; contacto_id: number | null; email: string | null; lineas: LineaCobro[]; importe_mensual: string; iva_pct: string | null }>(
+        'SELECT s.*, g.iva_pct FROM suscripciones s LEFT JOIN pagos g ON g.id = s.pago_id WHERE s.stripe_suscripcion = $1', [subId]) : null;
       if (!s) return 'cuota sin suscripción local';
       const ya = await q1<{ id: number }>('SELECT id FROM pagos WHERE stripe_factura = $1', [inv.id]);
       if (ya) return 'cuota ya registrada';
-      const p = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, contacto_id, email, modo, importe, importe_mensual, lineas, estado, stripe_suscripcion, stripe_factura, livemode, pagado)
-        VALUES ('cuota', $1, $2, $3, 'subscription', $4, $5, $6::jsonb, 'pagado', $7, $8, $9, now()) RETURNING id`,
-        [s.referencia, s.contacto_id, s.email, inv.amount_paid / 100, num(s.importe_mensual), JSON.stringify(s.lineas), subId, inv.id, inv.livemode]);
-      const factura = await proforma({ contactoId: s.contacto_id, receptor: { nombre: inv.customer_name ?? '', nif: inv.customer_tax_ids?.[0]?.value ?? '', email: inv.customer_email ?? s.email ?? '' }, concepto: `Cuota mensual · ${s.referencia}`, lineas: s.lineas, nota: `Cuota cobrada con Stripe (${inv.id}).` });
+      const iva = num(s.iva_pct ?? 21);
+      const pi = await stripe().invoicePayments.list({ invoice: inv.id, limit: 1 }).then((r) => {
+        const x = r.data[0]?.payment?.payment_intent;
+        return typeof x === 'string' ? x : x?.id ?? null;
+      }).catch(() => null);
+      const p = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas, estado, stripe_suscripcion, stripe_factura, stripe_pago, livemode, pagado)
+        VALUES ('cuota', $1, $2, $3, 'subscription', $4, $5, $6, $7::jsonb, 'pagado', $8, $9, $10, $11, now()) RETURNING id`,
+        [s.referencia, s.contacto_id, s.email, inv.amount_paid / 100, num(s.importe_mensual), iva, JSON.stringify(s.lineas), subId, inv.id, pi, inv.livemode]);
+      const factura = await proforma({ contactoId: s.contacto_id, receptor: { nombre: inv.customer_name ?? '', nif: inv.customer_tax_ids?.[0]?.value ?? '', email: inv.customer_email ?? s.email ?? '' }, concepto: `Cuota mensual · ${s.referencia}`, lineas: s.lineas, ivaPct: iva, nota: `Cuota cobrada con Stripe (${inv.id}).` });
       await q('UPDATE pagos SET factura_id = $2 WHERE id = $1', [p!.id, factura]);
       await q(`UPDATE suscripciones SET estado = 'activa' WHERE stripe_suscripcion = $1`, [subId]);
       await tarea('facturas', `Emitir la factura de la cuota de ${s.referencia} (cobrada con Stripe).`, { pago_id: p!.id, factura_id: factura });
@@ -158,18 +231,25 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
   const receptor = { nombre: nombre ?? '', nif: nif ?? '', email: email ?? '', domicilio: dir };
   let facturaId = pago.factura_id;
   if (pago.origen === 'producto') {
-    facturaId = await proforma({ contactoId: contacto, receptor, concepto: pago.referencia, lineas: pago.lineas, nota: `Pagada con Stripe (${s.id}).` });
+    facturaId = await proforma({ contactoId: contacto, receptor, concepto: pago.referencia, lineas: pago.lineas, ivaPct: num(pago.iva_pct), nota: `Pagada con Stripe (${s.id}).` });
     const producto = (await q1<{ nombre: string }>('SELECT nombre FROM catalogo WHERE codigo = $1', [pago.referencia]))?.nombre ?? pago.referencia;
     await tarea('crm', `Activar ${producto} para ${nombre ?? email ?? 'el cliente'}: ya ha pagado.`, { pago_id: pago.id, contacto_id: contacto });
   } else if (pago.origen === 'presupuesto') {
-    await q('UPDATE presupuestos SET pagado = now() WHERE id = $1', [pago.presupuesto_id]);
-    facturaId = (await q1<{ id: number }>(`SELECT id FROM facturas WHERE presupuesto_id = $1 AND estado = 'proforma' ORDER BY id DESC LIMIT 1`, [pago.presupuesto_id]))?.id ?? null;
+    const primero = await q1<{ id: number }>('UPDATE presupuestos SET pagado = now() WHERE id = $1 AND pagado IS NULL RETURNING id', [pago.presupuesto_id]);
+    if (!primero) return duplicado(pago, piId ?? s.id, subId);
+    // Su factura (la proforma que nació al aceptar): si el owner ya la emitió, queda cobrada; si no, nacerá cobrada al emitirla.
+    const f = await q1<{ id: number; estado: string }>(`SELECT id, estado FROM facturas WHERE presupuesto_id = $1 AND estado IN ('proforma','emitida','enviada','cobrada') ORDER BY id DESC LIMIT 1`, [pago.presupuesto_id]);
+    facturaId = f?.id ?? null;
+    if (f && ['emitida', 'enviada'].includes(f.estado)) await q(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada')`, [f.id]);
     await tarea('crm', `Poner en marcha ${pago.referencia}: el cliente ha pagado.`, { pago_id: pago.id, presupuesto_id: pago.presupuesto_id });
   } else if (pago.origen === 'factura') {
-    await q(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada')`, [pago.factura_id]);
+    const cobrada = await q1<{ presupuesto_id: number | null }>(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada') RETURNING presupuesto_id`, [pago.factura_id]);
+    if (!cobrada) return duplicado(pago, piId ?? s.id, subId);
+    if (cobrada.presupuesto_id) await q('UPDATE presupuestos SET pagado = coalesce(pagado, now()) WHERE id = $1', [cobrada.presupuesto_id]);
   }
   if (facturaId) await q('UPDATE pagos SET factura_id = $2 WHERE id = $1', [pago.id, facturaId]);
-  if (facturaId && pago.origen !== 'factura') await tarea('facturas', `Emitir la factura de ${pago.referencia} (pagada con Stripe).`, { pago_id: pago.id, factura_id: facturaId });
+  const pendienteDeEmitir = facturaId ? (await q1<{ estado: string }>('SELECT estado FROM facturas WHERE id = $1', [facturaId]))?.estado === 'proforma' : false;
+  if (pendienteDeEmitir && pago.origen !== 'factura') await tarea('facturas', `Emitir la factura de ${pago.referencia} (pagada con Stripe).`, { pago_id: pago.id, factura_id: facturaId });
 
   if (subId) {
     const recurrentes = pago.lineas.filter((l) => l.recurrente);
@@ -180,12 +260,21 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
   return 'pagado';
 }
 
+/** Un segundo cobro por algo ya pagado (dos pestañas a la vez, o /p y /f antes de este arreglo). No se reembolsa solo:
+ *  reembolsos y cancelaciones los hace el owner en Stripe, así que se le deja la tarea con todo lo necesario. */
+async function duplicado(pago: Pago, cargo: string, subId: string | null): Promise<string> {
+  await q(`UPDATE pagos SET stripe_pago = coalesce(stripe_pago, $2), stripe_suscripcion = coalesce(stripe_suscripcion, $3) WHERE id = $1`, [pago.id, cargo, subId]);
+  await tarea('cobros', `Cobro duplicado de ${pago.referencia}: ya estaba pagado. Reembolsa ${cargo} en Stripe${subId ? ` y cancela la suscripción ${subId}` : ''}.`, { pago_id: pago.id, cargo, suscripcion: subId });
+  await auditar('stripe', 'cobro_duplicado', `pago:${pago.id}`, { referencia: pago.referencia, cargo }, 'cobros');
+  return 'duplicado: tarea de reembolso para el owner';
+}
+
 /** Proforma (no es factura fiscal): el owner la revisa y la emite con Veri*Factu desde la consola. */
-async function proforma(e: { contactoId: number | null; receptor: Record<string, string>; concepto: string; lineas: LineaCobro[]; nota: string }): Promise<number> {
-  const imp = importesCobro(e.lineas);
+async function proforma(e: { contactoId: number | null; receptor: Record<string, string>; concepto: string; lineas: LineaCobro[]; ivaPct: number; nota: string }): Promise<number> {
+  const imp = importesCobro(e.lineas, e.ivaPct);
   const f = await q1<{ id: number }>(`INSERT INTO facturas (estado, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas)
-    VALUES ('proforma', $1, $2::jsonb, $3, $4, 21, $5, $6, $7, $8) RETURNING id`,
-    [e.contactoId, JSON.stringify(e.receptor), e.concepto, imp.base / 100, imp.iva / 100, imp.ahora / 100, token(), e.nota]);
+    VALUES ('proforma', $1, $2::jsonb, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [e.contactoId, JSON.stringify(e.receptor), e.concepto, imp.base / 100, e.ivaPct, imp.iva / 100, imp.ahora / 100, token(), e.nota]);
   for (const [i, l] of e.lineas.entries()) {
     await q('INSERT INTO factura_lineas (factura_id, concepto, cantidad, precio, orden) VALUES ($1, $2, $3, $4, $5)', [f!.id, l.recurrente ? `${l.concepto} (mes en curso)` : l.concepto, l.cantidad, l.precio, i + 1]);
   }

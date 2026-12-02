@@ -59,16 +59,16 @@ export default async function SeccionCobros() {
       <section className="vidrio panel">
         <header><h2>Pagos</h2>{stripeListo() && <a className="btn btn-linea btn-mini" href={enlaceDashboard('payments')} target="_blank" rel="noopener">Abrir en Stripe</a>}</header>
         {pagos.length === 0 ? <p className="tenue">Todavía no hay pagos. Aparecerán aquí en cuanto un cliente pague un producto, un presupuesto o una factura.</p> : (
-          <table className="tabla">
+          <table className="tabla tabla--apilable">
             <thead><tr><th>Fecha</th><th>Qué</th><th>Cliente</th><th className="num">Importe</th><th>Estado</th><th>Stripe</th></tr></thead>
             <tbody>{pagos.map((p) => (
               <tr key={p.id}>
-                <td className="mono" style={{ fontSize: 12.5 }}>{new Date(p.pagado ?? p.creado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                <td><b>{ETIQUETA[p.origen] ?? p.origen}</b> · {p.referencia}{p.livemode === false && <span className="chip" style={{ marginLeft: 6 }}>prueba</span>}</td>
-                <td style={{ fontSize: 13.5 }}>{p.nombre ?? p.email ?? '—'}</td>
-                <td className="num">{euros(p.importe)}{p.importe_mensual && <div className="tenue">luego {euros(p.importe_mensual)}/mes</div>}</td>
-                <td><span className={`chip ${TONO[p.estado] ?? ''}`}>{p.estado}</span></td>
-                <td>{p.stripe_pago ? <a href={enlaceDashboard('payments', p.stripe_pago)} target="_blank" rel="noopener">pago</a> : p.stripe_suscripcion ? <a href={enlaceDashboard('subscriptions', p.stripe_suscripcion)} target="_blank" rel="noopener">suscripción</a> : '—'}</td>
+                <td data-campo="Fecha" className="mono" style={{ fontSize: 12.5 }}>{new Date(p.pagado ?? p.creado).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td data-campo="Qué"><b>{ETIQUETA[p.origen] ?? p.origen}</b> · {p.referencia}{p.livemode === false && <span className="chip" style={{ marginLeft: 6 }}>prueba</span>}</td>
+                <td data-campo="Cliente" style={{ fontSize: 13.5 }}>{p.nombre ?? p.email ?? '—'}</td>
+                <td data-campo="Importe" className="num">{euros(p.importe)}{p.importe_mensual && <div className="tenue">luego {euros(p.importe_mensual)}/mes</div>}</td>
+                <td data-campo="Estado"><span className={`chip ${TONO[p.estado] ?? ''}`}>{p.estado}</span></td>
+                <td data-campo="Stripe">{p.stripe_pago ? <a href={enlaceDashboard('payments', p.stripe_pago)} target="_blank" rel="noopener">pago</a> : p.stripe_suscripcion ? <a href={enlaceDashboard('subscriptions', p.stripe_suscripcion)} target="_blank" rel="noopener">suscripción</a> : '—'}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -78,15 +78,15 @@ export default async function SeccionCobros() {
       <section className="vidrio panel">
         <header><h2>Suscripciones</h2></header>
         {subs.length === 0 ? <p className="tenue">Sin suscripciones todavía. Cada agente o plan contratado en línea crea una que Stripe cobra sola cada mes.</p> : (
-          <table className="tabla">
+          <table className="tabla tabla--apilable">
             <thead><tr><th>Desde</th><th>Producto</th><th>Cliente</th><th className="num">Cuota</th><th>Estado</th></tr></thead>
             <tbody>{subs.map((s) => (
               <tr key={s.stripe_suscripcion}>
-                <td className="mono" style={{ fontSize: 12.5 }}>{new Date(s.creada).toLocaleDateString('es-ES')}</td>
-                <td><a href={enlaceDashboard('subscriptions', s.stripe_suscripcion)} target="_blank" rel="noopener">{s.referencia}</a></td>
-                <td style={{ fontSize: 13.5 }}>{s.email ?? '—'}</td>
-                <td className="num">{euros(s.importe_mensual)}</td>
-                <td><span className={`chip ${s.estado === 'activa' ? 'ok' : s.estado === 'impagada' ? 'mal' : ''}`}>{s.estado}</span></td>
+                <td data-campo="Desde" className="mono" style={{ fontSize: 12.5 }}>{new Date(s.creada).toLocaleDateString('es-ES')}</td>
+                <td data-campo="Producto"><a href={enlaceDashboard('subscriptions', s.stripe_suscripcion)} target="_blank" rel="noopener">{s.referencia}</a></td>
+                <td data-campo="Cliente" style={{ fontSize: 13.5 }}>{s.email ?? '—'}</td>
+                <td data-campo="Cuota" className="num">{euros(s.importe_mensual)}</td>
+                <td data-campo="Estado"><span className={`chip ${s.estado === 'activa' ? 'ok' : s.estado === 'impagada' ? 'mal' : ''}`}>{s.estado}</span></td>
               </tr>
             ))}</tbody>
           </table>

@@ -2,6 +2,10 @@
 // Fuente única: de aquí salen db/migrations/003_estudio_mercado.sql (scripts/generar-semilla-estudio.ts),
 // la ficha docs/estudio-mercado.md y las evaluaciones. Si cambias algo, regenera la semilla.
 import { demandaDesdeVolumen, momentumDesde, puntuar, type Factores } from './estudio';
+import { precioDe } from './precios';
+
+// Los precios que aparecen en segmentos y guiones salen de src/lib/precios.ts (nunca escritos a mano).
+const mes = (codigo: string) => `${(precioDe(codigo) ?? 0).toLocaleString('es-ES')} €/mes`;
 
 export type Segmento = {
   codigo: string; nombre: string; descripcion: string; sector: string; region: string; idioma: string;
@@ -17,7 +21,7 @@ export const SEGMENTOS: Segmento[] = [
     dolor: 'Mesas perdidas por WhatsApp sin contestar fuera de horario; preguntas de alérgenos en varios idiomas; poco personal en temporada; IVA y trimestre sin ordenar.',
     deseo: 'Llenar mesas sin vivir pegado al móvil y llegar al trimestre con las cuentas en orden.',
     objeciones: '«La IA se inventa los alérgenos», «mis clientes quieren trato humano», «otra cuota más».',
-    producto_ares: 'FLYDISH Maître (101 €/mes + IVA)', canales: ['instagram', 'tiktok', 'whatsapp'],
+    producto_ares: `FLYDISH Maître (${mes('flydish')} + IVA)`, canales: ['instagram', 'tiktok', 'whatsapp'],
     horario_publicacion: 'Hipótesis a validar con métricas propias: 16:00–17:30 (pausa entre servicios) y 23:30–00:30 (tras el cierre).',
     hashtags: ['#restaurantesmallorca', '#restaurantespalma', '#hosteleria', '#gestionderestaurantes', '#iaparanegocios', '#reservas'],
     ganchos: ['Son las 23:12 y tu WhatsApp acaba de reservar una mesa para 4', 'Te preguntan por alérgenos en inglés. Contesta la ficha de tu cocina', 'Cada WhatsApp sin contestar es una mesa que se va al de al lado'],
@@ -31,7 +35,7 @@ export const SEGMENTOS: Segmento[] = [
     dolor: 'Leads de Alemania y Reino Unido que escriben de madrugada y no reciben respuesta; visitas en persona que no acaban en oferta; fichas en tres idiomas.',
     deseo: 'Contestar en 60 segundos en el idioma del comprador y llevar a la visita solo a quien ya quiere el inmueble.',
     objeciones: '«Mi cliente de alto nivel quiere un agente humano», «los portales ya me dan leads».',
-    producto_ares: 'HEFESTO Immobilien (101 €/mes + IVA) con visita VR 3D', canales: ['instagram', 'facebook', 'youtube-shorts', 'linkedin'],
+    producto_ares: `HEFESTO Immobilien (${mes('hefesto')} + IVA) con visita VR 3D`, canales: ['instagram', 'facebook', 'youtube-shorts', 'linkedin'],
     horario_publicacion: 'Hipótesis: 08:00–09:30 y 20:00–22:00 (hora peninsular; comprador DE/UK fuera de su jornada).',
     hashtags: ['#inmobiliariamallorca', '#mallorcaimmobilien', '#realestatemallorca', '#agenteinmobiliario', '#tourvirtual', '#palmademallorca'],
     ganchos: ['Un comprador de Múnich pregunta por tu piso a las 2:40. ¿Quién le contesta?', 'Esta visita la hizo desde Alemania, con gafas VR, antes de coger el avión', 'Tu competencia contesta en 60 segundos. En alemán.'],
@@ -189,7 +193,7 @@ export const PIEZAS: PiezaSemilla[] = [
       { t: '0–3 s', plano: 'Sala cerrando, sillas sobre las mesas; el móvil se ilumina en la barra.', voz: 'Son las 23:12 y tu WhatsApp acaba de reservar una mesa para 4.', texto: '23:12 · Cocina cerrada' },
       { t: '3–8 s', plano: 'Primer plano del chat: preguntan por opciones sin gluten.', voz: 'Ha mirado la ficha de alérgenos de tu cocina. No se ha inventado nada.', texto: 'Sin gluten · 4 personas · 21:30' },
       { t: '8–12 s', plano: 'El dueño apaga las luces y sonríe al ver «Reserva creada».', voz: 'Ha avisado a cocina y te lo deja apuntado.', texto: 'Reserva creada ✓' },
-      { t: '12–15 s', plano: 'Cierre con rótulo y llamada a la acción.', voz: 'Escribe MESA y te lo enseño con tu carta.', texto: 'FLYDISH · 101 €/mes · Contenido generado con IA' },
+      { t: '12–15 s', plano: 'Cierre con rótulo y llamada a la acción.', voz: 'Escribe MESA y te lo enseño con tu carta.', texto: `FLYDISH · ${mes('flydish')} · Contenido generado con IA` },
     ],
     prompt_video: 'Vertical 9:16 cinematic shot, a small Mediterranean restaurant in Palma de Mallorca at closing time, warm tungsten light, chairs stacked on wooden tables, a smartphone lying on a marble bar counter lights up with incoming chat bubbles, slow push-in to the phone screen showing a friendly messaging conversation, a chef in the background wiping the pass and smiling, shallow depth of field, soft film grain, ambient restaurant sounds and a gentle notification chime. No logos, no readable brand names.',
     parametros: { duration: 8, resolution: '720p', aspect_ratio: '9:16', generate_audio: true },

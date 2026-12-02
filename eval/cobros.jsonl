@@ -1,7 +1,7 @@
 {"caso":"FLYDISH en línea: cuota + alta en el primer cobro","producto":"flydish","modo":"subscription","importes":[17787,22990]}
 {"caso":"ÁGORA en línea","producto":"agora","modo":"subscription","importes":[72237,71390]}
 {"caso":"Plan Enterprise en línea","producto":"enterprise","modo":"subscription","importes":[144837,119790]}
-{"caso":"BUROINSTANT: pago único","producto":"buroinstant","modo":"payment","importes":[11737]}
+{"caso":"BUROINSTANT: gratis en la beta, no se cobra en línea","producto":"buroinstant","error":true}
 {"caso":"BUROFAST se contrata en su app","producto":"burofast","error":true}
 {"caso":"Las horas no se venden en línea","producto":"hora-ares","error":true}
 {"caso":"Un servicio a medida sin precio no se vende en línea","producto":"estudio-4k","error":true}

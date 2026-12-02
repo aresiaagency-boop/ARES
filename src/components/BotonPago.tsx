@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 // Abre el pago de Stripe. Solo envía QUÉ se paga (el token); el importe lo calcula el servidor.
-export default function BotonPago({ tipo, token, texto }: { tipo: 'presupuesto' | 'factura'; token: string; texto: string }) {
+export default function BotonPago({ tipo, token, texto, detalle }: { tipo: 'presupuesto' | 'factura'; token: string; texto: string; detalle?: string }) {
   const [estado, setEstado] = useState<'listo' | 'abriendo' | 'error'>('listo');
   const [error, setError] = useState('');
   async function pagar() {
@@ -23,6 +23,7 @@ export default function BotonPago({ tipo, token, texto }: { tipo: 'presupuesto' 
       <button type="button" className="btn btn-plasma" onClick={pagar} disabled={estado === 'abriendo'} aria-busy={estado === 'abriendo'}>
         {estado === 'abriendo' ? 'Abriendo el pago seguro…' : texto}
       </button>
+      {detalle && <p style={{ fontSize: 13.5 }}>{detalle}</p>}
       <p className="tenue" style={{ fontSize: 12.5 }}>Pago seguro con Stripe: tarjeta o el método que elijas. La factura con Veri*Factu te llega de A.R.E.S.</p>
       {error && <p className="aviso" role="alert">{error}</p>}
     </div>

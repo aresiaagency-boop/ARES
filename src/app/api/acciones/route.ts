@@ -88,7 +88,10 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
         [id, serie, numero, codigo, fecha, h, previa?.huella ?? null, ts, token()]);
       if (!r.length) return { ok: false, error: 'Otra acción emitió esta factura a la vez.', status: 409 };
       // Si ya se cobró con Stripe, la factura nace cobrada.
-      const pagada = await q1<{ pagado: string }>(`SELECT pagado FROM pagos WHERE factura_id = $1 AND estado = 'pagado' ORDER BY pagado DESC LIMIT 1`, [id]);
+      // También si se pagó por el enlace de su presupuesto (es el mismo trabajo y el mismo importe).
+      const pagada = await q1<{ pagado: string }>(`SELECT coalesce(
+          (SELECT pagado FROM pagos WHERE factura_id = $1 AND estado = 'pagado' ORDER BY pagado DESC LIMIT 1),
+          (SELECT p.pagado FROM facturas f JOIN presupuestos p ON p.id = f.presupuesto_id WHERE f.id = $1)) AS pagado`, [id]).then((x) => (x?.pagado ? x : null));
       if (pagada) await q(`UPDATE facturas SET estado = 'cobrada', cobrada = $2 WHERE id = $1 AND estado = 'emitida'`, [id, pagada.pagado]);
       if (n8nListo()) await llamarN8n('ares-facturas', { accion: 'emitida', factura_id: id }, 10_000);
       return { ok: true, aviso: `Emitida ${codigo}${pagada ? ' y marcada como cobrada (pagada con Stripe)' : ''}.` };

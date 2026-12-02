@@ -18,12 +18,13 @@
     "n8n:generar": "node n8n/fuente/generar.mjs",
     "n8n:validar": "node scripts/validar-n8n.mjs",
     "eval": "tsx scripts/eval.ts",
-    "check": "npm run typecheck && npm run n8n:validar && npm run eval && next build",
+    "check": "npm run generados && npm run typecheck && npm run n8n:validar && npm run eval && next build",
     "capturas": "python3 scripts/capturas.py",
     "env:local": "node scripts/env-local.mjs",
     "seedance": "tsx index.ts",
     "marca": "python3 scripts/logo-oro.py",
-    "precios": "tsx scripts/calcular-precios.ts"
+    "precios": "tsx scripts/calcular-precios.ts",
+    "generados": "node scripts/generados.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",
@@ -34,7 +35,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "stripe": "^23.2.0",
+    "stripe": "23.2.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

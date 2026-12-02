@@ -7,14 +7,19 @@ export type LineaCobro = { concepto: string; cantidad: number; precio: number; r
 export type FilaCatalogo = { codigo: string; nombre: string; tipo: string; precio_mensual: string | number | null; alta_unica: string | number | null; precio_unidad: string | number | null; activo?: boolean };
 export type Origen = 'producto' | 'presupuesto' | 'factura';
 
-// Lo que no se cobra desde A.R.E.S.: BUROFAST cobra en su app (con revisión legal) y las horas se presupuestan.
-const NO_VENDIBLES = new Set(['burofast']);
+// Lo que no se cobra desde A.R.E.S.: BUROFAST cobra en su app (con revisión legal), BUROINSTANT es gratis mientras
+// dure la beta (su precio solo entra en presupuestos) y las horas se presupuestan.
+const NO_VENDIBLES = new Map([
+  ['burofast', 'Este servicio se contrata en su propia aplicación.'],
+  ['buroinstant', 'BUROINSTANT es gratis durante la beta: empieza directamente en su aplicación.'],
+]);
 const n = (v: string | number | null | undefined) => (v == null || v === '' ? null : Number(v));
 
 /** Líneas de un producto del catálogo, o el motivo por el que no se vende en línea. */
 export function lineasDeProducto(c: FilaCatalogo | undefined): { lineas: LineaCobro[] } | { error: string } {
   if (!c || c.activo === false) return { error: 'Ese producto no está en el catálogo.' };
-  if (NO_VENDIBLES.has(c.codigo)) return { error: 'Este servicio se contrata en su propia aplicación.' };
+  const motivo = NO_VENDIBLES.get(c.codigo);
+  if (motivo) return { error: motivo };
   if (c.tipo === 'hora') return { error: 'Las horas se presupuestan: pide un presupuesto.' };
   const mensual = n(c.precio_mensual), alta = n(c.alta_unica), unidad = n(c.precio_unidad);
   if (mensual != null && mensual > 0) {

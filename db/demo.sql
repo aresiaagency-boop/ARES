@@ -18,19 +18,19 @@ INSERT INTO mensajes (conversacion_id, rol, texto, intencion, agente_destino, cr
  ((SELECT id FROM conversaciones WHERE externo_id='sesion-demo-1'), 'agente', 'Hola, soy ARES, la inteligencia artificial de A.R.E.S. Creamos agentes que atienden a tus clientes por WhatsApp, voz o web y resuelven: reservan, agendan y preparan documentos. ¿A qué se dedica tu negocio?', 'consulta', 'ares', now() - interval '5 hours');
 
 INSERT INTO presupuestos (numero, contacto_id, titulo, brief, estado, base_unica, base_mensual, iva_pct, total_unico, total_mensual, razonamiento, token_publico, creado_por, creado) VALUES
- ('P-2026-0001', (SELECT id FROM contactos WHERE email='jonas@ejemplo-demo.de'), 'HEFESTO para agencia con compradores alemanes', 'Agencia de 6 agentes, vende a alemanes, quiere visitas VR.', 'pendiente_aprobacion', 800, 101, 21, 968, 122.21,
+ ('P-2026-0001', (SELECT id FROM contactos WHERE email='jonas@ejemplo-demo.de'), 'HEFESTO para agencia con compradores alemanes', 'Agencia de 6 agentes, vende a alemanes, quiere visitas VR.', 'pendiente_aprobacion', 800, 197, 21, 968, 238.37,
   'HEFESTO cubre la atención en DE en 60 s y la visita VR. 8 h de implantación (100 €/h) para cargar cartera e integrar su CRM.', 'demo-p-0001', 'agente', now() - interval '1 day');
 
 INSERT INTO presupuesto_lineas (presupuesto_id, codigo, concepto, cantidad, unidad, precio, recurrente, orden) VALUES
- ((SELECT id FROM presupuestos WHERE numero='P-2026-0001'), 'hefesto', 'HEFESTO Immobilien — cuota mensual', 1, 'mes', 101, true, 1),
+ ((SELECT id FROM presupuestos WHERE numero='P-2026-0001'), 'hefesto', 'HEFESTO Immobilien — cuota mensual', 1, 'mes', 197, true, 1),
  ((SELECT id FROM presupuestos WHERE numero='P-2026-0001'), 'hora-ares', 'Implantación: carga de cartera, tour VR y CRM', 8, 'h', 100, false, 2);
 
 INSERT INTO facturas (serie, tipo, estado, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas, creada) VALUES
  ('A', 'F1', 'proforma', (SELECT id FROM contactos WHERE email='laura@ejemplo-demo.es'), '{"nombre":"Restaurante Ejemplo Portixol (demo)","nif":"","email":"laura@ejemplo-demo.es"}'::jsonb,
-  'FLYDISH Maître — primer mes', 101, 21, 21.21, 122.21, 'demo-f-0001', 'Proforma: A.R.E.S. S.L.U. aún sin NIF configurado.', now() - interval '2 hours');
+  'FLYDISH Maître — primer mes', 147, 21, 30.87, 177.87, 'demo-f-0001', 'Proforma: A.R.E.S. S.L.U. aún sin NIF configurado.', now() - interval '2 hours');
 
 INSERT INTO factura_lineas (factura_id, concepto, cantidad, precio, orden) VALUES
- ((SELECT id FROM facturas WHERE token_publico='demo-f-0001'), 'FLYDISH Maître — cuota mensual', 1, 101, 1);
+ ((SELECT id FROM facturas WHERE token_publico='demo-f-0001'), 'FLYDISH Maître — cuota mensual', 1, 147, 1);
 
 INSERT INTO correos (mensaje_id, de, asunto, resumen, categoria, prioridad, contacto_id, borrador_respuesta, estado, recibido) VALUES
  ('demo-gmail-1', 'marta@ejemplo-demo.es', 'Información recepcionista de voz', 'Clínica dental pregunta si la recepcionista funciona con su agenda actual y si cumple RGPD.', 'lead', 'alta', (SELECT id FROM contactos WHERE email='marta@ejemplo-demo.es'),

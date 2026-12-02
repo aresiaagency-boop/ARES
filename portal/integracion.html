@@ -52,12 +52,14 @@
             <p>Tu ruta, tus papeles y tu precio en 3 minutos y sin registrarte. Un responsable legal revisa la ruta y confirma el presupuesto antes de cobrar nada; pagas la mitad al encargar y el resto al presentar.</p>
           </div>
           <ul class="ar-ventajas ar-tarifas">
-            <li><span>Gestión de cita previa</span><b>39 € <small>Puedo esperar</small> · 99 € <small>Urgente</small></b></li>
-            <li><span>Renovación de residencia</span><b>190 €</b></li>
-            <li><span>Nacionalidad española</span><b>350 €</b></li>
-            <li><span>Primera residencia o reagrupación familiar</span><b>450 €</b></li>
-            <li><span>Autónomo extranjero</span><b>590 €</b></li>
-            <li><span>Guardián de plazos y renovaciones</span><b>49 € <small>/año</small></b></li>
+            <li><span>Gestión de cita previa</span><b>{{TARIFA:burofast:cita}}&nbsp;€ <small>Puedo esperar</small> · {{TARIFA:burofast:cita-urgente}}&nbsp;€ <small>Urgente</small></b></li>
+            <li><span>Llegada a España</span><b>{{TARIFA:burofast:llegada}}&nbsp;€</b></li>
+            <li><span>Renovación de residencia</span><b>{{TARIFA:burofast:renovacion}}&nbsp;€</b></li>
+            <li><span>Paso a vía ordinaria o estudiante</span><b>{{TARIFA:burofast:via-ordinaria}}&nbsp;€</b></li>
+            <li><span>Nacionalidad española</span><b>{{TARIFA:burofast:nacionalidad}}&nbsp;€</b></li>
+            <li><span>Primera residencia o reagrupación familiar</span><b>{{TARIFA:burofast:primera}}&nbsp;€</b></li>
+            <li><span>Autónomo extranjero</span><b>{{TARIFA:burofast:autonomo}}&nbsp;€</b></li>
+            <li><span>Guardián de plazos y renovaciones</span><b>{{TARIFA:burofast:guardian}}&nbsp;€ <small>/año</small></b></li>
             <li><span>Protección internacional</span><b>Gratis <small>siempre con una persona</small></b></li>
           </ul>
           <div class="ar-chips"><span class="ar-chip">6 idiomas</span><span class="ar-chip">Sin bots de cita</span><span class="ar-chip">Datos cifrados</span></div>
@@ -68,11 +70,11 @@
             <div class="ar-acceso"><b>Habla con HESTIA</b><span>En la app y por WhatsApp. Se presenta siempre como IA.</span></div>
             <div class="ar-acceso"><b>Dirección</b><span>Expedientes, citas y cobros con aprobación legal.</span></div>
           </div>
-          <div class="ar-precio"><strong><small>desde</small> {{PRECIO:burofast}} €</strong><span>IVA incluido · tasas aparte</span></div>
+          <div class="ar-precio"><strong><small>desde</small> {{PRECIO:burofast}}&nbsp;€</strong><span>IVA incluido · tasas aparte</span></div>
           {{PORQUE:burofast}}
           <div class="ar-acciones">
             <a class="ar-btn ar-btn--plasma" href="https://burofast.vercel.app/es" target="_blank" rel="noopener">Empezar mi camino</a>
-            <a class="ar-btn ar-btn--linea" data-compra="burofast" data-nombre="BUROFAST para mi empresa" data-precio="servicio integral desde 990 € IVA incluido" href="#contacto">Para empresas</a>
+            <a class="ar-btn ar-btn--linea" data-compra="burofast" data-nombre="BUROFAST para mi empresa" data-precio="servicio integral desde {{TARIFA:burofast:integral}} € IVA incluido" href="#contacto">Para empresas</a>
           </div>
           <p class="ar-letra">La cita oficial es gratis: se cobra la gestión. «Urgente» acelera nuestro trabajo, no la cola oficial, y si en 30 días no hay cita devolvemos la diferencia. No somos la Administración: no garantizamos resultado ni plazos.</p>
         </div>

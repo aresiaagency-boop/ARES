@@ -23,7 +23,11 @@ const js = readFileSync('portal/integracion.js', 'utf8');
 const PRECIOS = JSON.parse(readFileSync('portal/precios.json', 'utf8'));
 const mil = (n) => Number(n).toLocaleString('es-ES');
 function rellenar(t) {
-  return t.replaceAll('{{LOGO_ORO}}', ORO.cabecera).replace(/\{\{(PRECIO|ALTA|PORQUE):([a-z0-9-]+)\}\}/g, (_, campo, codigo) => {
+  return t.replaceAll('{{LOGO_ORO}}', ORO.cabecera).replace(/\{\{TARIFA:([a-z0-9-]+):([a-z0-9-]+)\}\}/g, (_, codigo, clave) => {
+    const e = PRECIOS[codigo]?.tarifas?.[clave];
+    if (e == null) throw new Error(`Sin tarifa «${clave}» de «${codigo}» en portal/precios.json`);
+    return mil(e);
+  }).replace(/\{\{(PRECIO|ALTA|PORQUE):([a-z0-9-]+)\}\}/g, (_, campo, codigo) => {
     const p = PRECIOS[codigo];
     if (!p) throw new Error(`Sin precio calculado para «${codigo}»`);
     return campo === 'PRECIO' ? mil(p.precio) : campo === 'ALTA' ? mil(p.alta) : p.porque;
@@ -75,7 +79,7 @@ function construir(apiBase) {
   h = cambiar(h, '<p>Los nombres FLYDISH, HEFESTO, BUROINSTANT, HERMES, ATHENA, APOLO, ZEUS, CRONOS y AR€S identifican productos del ecosistema A.R.E.S.</p>',
     '<p>Los nombres FLYDISH, HEFESTO, BUROINSTANT, BUROFAST, HESTIA, ÁGORA HISPANA, PEPE, ATLAS, HERMES, ATHENA, APOLO, ZEUS, CRONOS y AR€S identifican productos del ecosistema A.R.E.S. R4 Rehabilitación de Estructuras es una marca de su titular.</p>', 'marcas');
   h = cambiar(h, '{ "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },',
-    '{ "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },\n    { "@type": "Offer", "name": "BUROFAST", "price": "39", "priceCurrency": "EUR", "url": "https://burofast.vercel.app/es" },\n    { "@type": "Offer", "name": "ÁGORA HISPANA", "price": "597", "priceCurrency": "EUR", "url": "https://agorahispanapp.vercel.app/" },\n    { "@type": "Offer", "name": "Plataforma R4", "price": "897", "priceCurrency": "EUR", "url": "https://r4-eight-rosy.vercel.app/" },', 'jsonld');
+    `{ "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },\n    { "@type": "Offer", "name": "BUROFAST", "price": "${PRECIOS.burofast.precio}", "priceCurrency": "EUR", "url": "https://burofast.vercel.app/es" },\n    { "@type": "Offer", "name": "ÁGORA HISPANA", "price": "${PRECIOS.agora.precio}", "priceCurrency": "EUR", "url": "https://agorahispanapp.vercel.app/" },\n    { "@type": "Offer", "name": "Plataforma R4", "price": "${PRECIOS.r4.precio}", "priceCurrency": "EUR", "url": "https://r4-eight-rosy.vercel.app/" },`, 'jsonld');
   // 7. Precios calculados y su porqué, dentro de cada aplicación y de los planes.
   const pr = (c) => PRECIOS[c];
   for (const [codigo, nombre] of [['flydish', 'FLYDISH Maître'], ['hefesto', 'HEFESTO Immobilien']]) {

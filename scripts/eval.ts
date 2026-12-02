@@ -4,14 +4,14 @@
 // Uso: npm run eval            (resultados en eval/resultados/ultimo.json)
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { clasificarLocal, respuestaLocal } from '../src/lib/orquestador';
+import { clasificarLocal, detectarIdioma, respuestaLocal } from '../src/lib/orquestador';
 import { puntuarLead, type DatosLead } from '../src/lib/crm';
 import { totales } from '../src/lib/importes';
 import { nifValido, huella, puedeEmitir, codigoFactura, type DatosHuella } from '../src/lib/facturas';
 import { validarHashtags, pruebaPrevia, puntuar, demandaDesdeVolumen, momentumDesde, type PiezaParaPrueba, type Factores } from '../src/lib/estudio';
 import { OPORTUNIDADES, PIEZAS, puntuacionDe } from '../src/lib/estudio-datos';
 import * as N8N from '../n8n/fuente/logica.mjs';
-import { CALCULOS, P as PARAMS, PRODUCTOS } from '../src/lib/precios';
+import { CALCULOS, P as PARAMS, PRODUCTOS, REGLA_PRECIO, textoTarifa } from '../src/lib/precios';
 import { esDeAres, importesCobro, lineasDeProducto, modoClave, parametrosCheckout, type FilaCatalogo, type LineaCobro } from '../src/lib/cobros';
 
 type R = { conjunto: string; caso: string; ok: boolean; detalle?: string };
@@ -41,6 +41,10 @@ for (const [texto, idioma, frase] of [['Hola, ¿qué hacéis?', 'es', 'inteligen
   anotar('orquestador', `se presenta como IA (${idioma})`, r.texto.includes(frase), r.texto);
 }
 anotar('orquestador', 'no se presenta dos veces', !respuestaLocal('Hola', false).texto.includes('soy ARES'));
+for (const [texto, idioma] of [['unsubscribe', 'en'], ['STOP', 'es'], ['abmelden', 'de']] as const) {
+  const r = respuestaLocal(texto, false);
+  anotar('orquestador', `la baja «${texto}» se confirma en su idioma (${idioma})`, r.ruta.intencion === 'baja' && detectarIdioma(texto) === idioma, `${detectarIdioma(texto)} · ${r.texto}`);
+}
 for (const c of leer<{ texto: string; contiene: string[]; noContiene?: string[] }>('productos.jsonl')) {
   const r = respuestaLocal(c.texto, false).texto;
   const falta = c.contiene.filter((x) => !r.includes(x)), sobra = (c.noContiene ?? []).filter((x) => r.includes(x));
@@ -71,15 +75,39 @@ for (const p of PRODUCTOS.filter((x) => x.modo !== 'tramite')) {
   const enCatalogo = c.modo === 'unico' ? Number(fila?.precio_unidad) : Number(fila?.precio_mensual);
   anotar('precios', `${p.codigo}: no baja del suelo`, c.precio >= c.suelo * (1 - PARAMS.toleranciaSuelo), `precio ${c.precio} < suelo ${c.suelo}`);
   anotar('precios', `${p.codigo}: está en la escalera`, PARAMS.escalera.includes(c.precio), `${c.precio}`);
-  anotar('precios', `${p.codigo}: el cliente recupera más de lo que paga`, c.retorno > 1, `retorno ${c.retorno}`);
+  anotar('precios', `${p.codigo}: el cliente recupera más de lo que paga`, c.retorno > 1 && c.valor > c.precio, `retorno ${c.retorno}`);
+  anotar('precios', `${p.codigo}: cubre lo que cuesta servir (proveedores + soporte)`, c.precio > c.coste, `precio ${c.precio} ≤ coste ${c.coste}`);
   anotar('precios', `${p.codigo}: alta = horas × tarifa − 10`, c.alta === (p.altaHoras ? p.altaHoras * PARAMS.tarifaHora - 10 : null), `${c.alta}`);
   anotar('precios', `${p.codigo}: el catálogo cobra lo calculado`, enCatalogo === c.precio && (c.alta == null || Number(fila?.alta_unica) === c.alta), `catálogo ${enCatalogo}/${fila?.alta_unica} ≠ ${c.precio}/${c.alta}`);
   anotar('precios', `${p.codigo}: el portal enseña el precio y su porqué`, portalHtml.includes(`${c.precio.toLocaleString('es-ES')} €`) && portalHtml.includes(`data-compra="${p.codigo}"`) || p.codigo === 'buroinstant', 'falta en public/portal.html');
   if (p.modo === 'mensual' && !['flydish', 'hefesto', 'agora', 'r4'].includes(p.codigo) || ['flydish', 'agora', 'r4'].includes(p.codigo))
     anotar('precios', `${p.codigo}: ARES dice el mismo precio`, textoPrecios.includes(`${c.precio.toLocaleString('es-ES')} €`), textoPrecios);
 }
+anotar('precios', 'el Estudio Viral y la demo usan los precios calculados', !/\b101 €/.test(readFileSync('db/migrations/003_estudio_mercado.sql', 'utf8')) && readFileSync('db/migrations/003_estudio_mercado.sql', 'utf8').includes(`FLYDISH · ${CALCULOS.flydish.precio} €/mes`), 'quedan 101 € en la 003');
 anotar('precios', 'el portal ya no anuncia precios antiguos', !/data-precio="(101|897) €\/mes/.test(portalHtml) && !portalHtml.includes('conversaciones ilimitadas'), 'quedan precios antiguos');
 anotar('precios', 'BUROFAST no entra en el catálogo con precio', catalogo.find((x) => x.codigo === 'burofast')?.precio_mensual == null && catalogo.find((x) => x.codigo === 'burofast')?.precio_unidad == null);
+// Lo publicado sobre la regla tiene que ser lo que el cálculo cumple (fichas, catálogo de los agentes y ARES).
+const migracion005 = readFileSync('db/migrations/005_precios_calculados.sql', 'utf8');
+const preciosPortal = JSON.parse(readFileSync('portal/precios.json', 'utf8')) as Record<string, { precio?: number; porque?: string }>;
+const fichas = Object.values(preciosPortal).map((x) => x.porque ?? '').join('\n');
+anotar('precios', 'la regla publicada es la que se comprueba', [fichas, migracion005, textoPrecios].every((t) => !/quinta parte|como mucho el 20/.test(t)) && textoPrecios.includes(REGLA_PRECIO) && migracion005.includes(REGLA_PRECIO.replace(/'/g, "''")), 'regla distinta o promesa del 20 %');
+// Datos estructurados (JSON-LD) del portal: cada oferta con precio dice el precio calculado.
+const ofertas = [...portalHtml.matchAll(/\{ "@type": "Offer", "name": "([^"]+)", "price": "(\d+)"/g)].map((m) => ({ nombre: m[1], precio: Number(m[2]) }));
+const CODIGO_OFERTA: Record<string, string> = { 'FLYDISH Maître': 'flydish', 'HEFESTO Immobilien': 'hefesto', BUROFAST: 'burofast', 'ÁGORA HISPANA': 'agora', 'Plataforma R4': 'r4' };
+for (const o of ofertas.filter((x) => x.nombre !== 'BUROINSTANT')) {
+  const cod = CODIGO_OFERTA[o.nombre];
+  anotar('precios', `JSON-LD: ${o.nombre} con el precio calculado`, !!cod && o.precio === CALCULOS[cod]?.precio, `${o.precio} ≠ ${cod ? CALCULOS[cod]?.precio : 'sin código'}`);
+}
+anotar('precios', 'JSON-LD: están las 5 ofertas con precio', ofertas.length >= 6, `${ofertas.length}`);
+// BUROFAST: sus tarifas viven en src/lib/precios.ts y de ahí salen el portal, el catálogo de los agentes y ARES.
+const descBurofast = String(catalogo.find((x) => x.codigo === 'burofast') ? (await db.query<{ descripcion: string }>(`SELECT descripcion FROM catalogo WHERE codigo = 'burofast'`)).rows[0].descripcion : '');
+for (const t of CALCULOS.burofast.tarifas ?? []) {
+  anotar('precios', `BUROFAST ${t.clave}: la misma tarifa en el portal y en el catálogo`, portalHtml.includes(`${t.euros.toLocaleString('es-ES')}&nbsp;€`) || portalHtml.includes(`${t.euros.toLocaleString('es-ES')} € IVA incluido`), `${t.euros} € no está en el portal`);
+  anotar('precios', `BUROFAST ${t.clave}: en el catálogo de los agentes`, descBurofast.includes(textoTarifa(t)), descBurofast.slice(0, 120));
+}
+anotar('precios', 'el HTML del portal no escribe precios a mano', !/[0-9](&nbsp;| )?€/.test(readFileSync('portal/integracion.html', 'utf8').replace(/\{\{[^}]+\}\}/g, '')), 'hay un precio escrito en portal/integracion.html');
+const resBurofast = respuestaLocal('¿Cuánto cuesta la nacionalidad?', false).texto;
+anotar('precios', 'ARES dice las tarifas de BUROFAST calculadas', ['cita', 'renovacion', 'nacionalidad'].every((k) => resBurofast.includes(`${CALCULOS.burofast.tarifas!.find((t) => t.clave === k)!.euros} €`)), resBurofast);
 
 // ---------- Cobros con Stripe: importes del servidor, nunca del navegador ----------
 for (const c of leer<{ caso: string; producto?: string; lineas?: LineaCobro[]; modo?: string; importes?: number[]; proforma?: number; error?: boolean; metadata?: Record<string, string>; parent?: unknown; deAres?: boolean; clave?: string; modo_clave?: string | null }>('cobros.jsonl')) {

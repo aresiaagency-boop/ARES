@@ -7,7 +7,7 @@ export type Intencion =
 
 export type Ruta = { intencion: Intencion; agente: 'ares' | 'crm' | 'presupuestos' | 'facturas' | 'hermes' | 'estudio-viral' | 'humano' };
 
-import { altaDe, precioDe } from './precios';
+import { altaDe, precioDe, REGLA_PRECIO, tarifaDe } from './precios';
 
 // Precios calculados en src/lib/precios.ts (los mismos del portal y del catálogo).
 const eur = (n: number | null) => `${(n ?? 0).toLocaleString('es-ES')} €`;
@@ -15,7 +15,7 @@ const TEXTO_PRECIOS = `Precios (IVA aparte): FLYDISH ${eur(precioDe('flydish'))}
   + `ÁGORA HISPANA ${eur(precioDe('agora'))}/mes y la plataforma R4 ${eur(precioDe('r4'))}/mes, cada uno con su alta. `
   + `Planes a medida: Essential ${eur(precioDe('essential'))}/mes + ${eur(altaDe('essential'))} de alta; Growth ${eur(precioDe('growth'))}/mes + ${eur(altaDe('growth'))}; `
   + `Enterprise ${eur(precioDe('enterprise'))}/mes + ${eur(altaDe('enterprise'))}. BUROINSTANT es gratis en la beta y BUROFAST cobra por trámite, IVA incluido. `
-  + 'Cada precio está calculado: cobramos como mucho la quinta parte de lo que te devuelve. Sin permanencia. ¿Te preparo un presupuesto cerrado para tu negocio?';
+  + `${REGLA_PRECIO} Sin permanencia. ¿Te preparo un presupuesto cerrado para tu negocio?`;
 
 const quitarTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -59,8 +59,8 @@ export const PRESENTACION: Record<string, string> = {
 
 export function detectarIdioma(texto: string): 'es' | 'en' | 'de' {
   const t = quitarTildes(texto);
-  if (/\b(hallo|ich|und|nicht|bitte|danke|wohnung|kostet|guten)\b/.test(t)) return 'de';
-  if (/\b(the|and|please|thanks|hello|how much|can you|i want|booking)\b/.test(t)) return 'en';
+  if (/\b(hallo|ich|und|nicht|bitte|danke|wohnung|kostet|guten|abmelden|mensch)\b/.test(t)) return 'de';
+  if (/\b(the|and|please|thanks|hello|how much|can you|i want|booking|unsubscribe|stop messaging|stop writing|real person)\b/.test(t)) return 'en';
   return 'es';
 }
 
@@ -106,7 +106,7 @@ const RESPALDO_EXTRANJERO: Record<'en' | 'de', Record<'baja' | 'humano' | 'otro'
 // Productos del ecosistema: misma información que el portal y el catálogo (004 y 005).
 const PRODUCTOS: [RegExp, string][] = [
   [/\b(burofast|hestia|extranjeria|nie|tie|arraigo|nacionalidad|reagrupacion|tarjeta de residencia|permiso de residencia|visado)\b/,
-    'Para extranjería está BUROFAST: HESTIA te dice tu ruta, tus papeles y tu precio en 3 minutos, en seis idiomas, en https://burofast.vercel.app/es. Precios con IVA incluido y tasas aparte: citas desde 39 €, renovación 190 €, nacionalidad 350 €. Un responsable legal confirma tu ruta antes de cobrar nada.'],
+    `Para extranjería está BUROFAST: HESTIA te dice tu ruta, tus papeles y tu precio en 3 minutos, en seis idiomas, en https://burofast.vercel.app/es. Precios con IVA incluido y tasas aparte: citas desde ${eur(tarifaDe('burofast', 'cita'))}, renovación ${eur(tarifaDe('burofast', 'renovacion'))}, nacionalidad ${eur(tarifaDe('burofast', 'nacionalidad'))}. Un responsable legal confirma tu ruta antes de cobrar nada.`],
   [/\b(agora|pepe|asociacion|asociaciones|federacion|comunidad|afiliados)\b/,
     `ÁGORA HISPANA es nuestra plataforma para comunidades y asociaciones: PEPE atiende por WhatsApp, cada afiliado tiene su espacio y la dirección aprueba cada alta, y el Estudio Viral produce el contenido. Con tu marca: ${eur(precioDe('agora'))}/mes + ${eur(altaDe('agora'))} de alta (IVA aparte). ¿Cuántas personas tiene tu comunidad?`],
   [/\b(r4|obra|obras|constructora|construccion|rehabilitacion|reformas)\b/,

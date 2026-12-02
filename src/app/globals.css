@@ -243,6 +243,15 @@ video { width: 100%; border-radius: 14px; border: 1px solid var(--line-2); backg
   .cabecera > *, .acciones { min-width: 0; max-width: 100%; } .chip { white-space: normal; max-width: 100%; }
 }
 @media (max-width: 560px) { .r4, .r6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a { padding: 9px 10px; } .nav a small { display: none; } .lateral { gap: 12px; padding: 16px 12px; } .fases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Tablas de la consola que en móvil se leen como fichas: cada celda lleva su rótulo (data-campo) y no se esconde nada a la derecha. */
+@media (max-width: 600px) {
+  .tabla.tabla--apilable, .tabla--apilable tbody, .tabla--apilable tr, .tabla--apilable td { display: block; width: 100%; overflow: visible; }
+  .tabla--apilable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabla--apilable tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tabla--apilable td { position: relative; padding: 3px 0 3px 7.5em; border: 0; text-align: left; min-height: 1.6em; overflow-wrap: anywhere; }
+  .tabla--apilable td.num { text-align: left; }
+  .tabla--apilable td::before { content: attr(data-campo); position: absolute; left: 0; top: 6px; width: 7em; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .fondo::before, .fondo::after { transform: none; } }
 /* sin desenfoque de fondo (navegadores antiguos): el cristal se vuelve más opaco para que el texto siga legible */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .vidrio { background: linear-gradient(155deg, rgba(14, 44, 28, .96), rgba(3, 14, 9, .98)); } }

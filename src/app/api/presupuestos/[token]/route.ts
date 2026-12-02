@@ -24,7 +24,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (caducado) { await q(`UPDATE presupuestos SET estado = 'caducado' WHERE id = $1`, [p.id]); return json({ ok: false, error: 'El presupuesto ha caducado. Escríbenos y te lo renovamos.' }, 410); }
 
   if (b.data.decision === 'rechazar') {
-    await q(`UPDATE presupuestos SET estado = 'rechazado', respondido = now() WHERE id = $1`, [p.id]);
+    const r = await q1<{ id: number }>(`UPDATE presupuestos SET estado = 'rechazado', respondido = now() WHERE id = $1 AND estado IN ('aprobado','enviado') RETURNING id`, [p.id]);
+    if (!r) return json({ ok: false, error: 'Este presupuesto ya se ha respondido.' }, 409);
     await auditar('cliente', 'rechazar', `presupuesto:${p.numero}`, {}, 'presupuestos');
     if (n8nListo()) await llamarN8n('ares-crm', { accion: 'presupuesto_rechazado', presupuesto_id: p.id }, 8_000);
     return json({ ok: true, respuesta: 'Gracias por responder. Si quieres ajustar algo, escríbenos por WhatsApp.' });
@@ -36,7 +37,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const contacto = p.contacto_id ? await q1<{ nombre: string | null; empresa: string | null; email: string | null }>('SELECT nombre, empresa, email FROM contactos WHERE id = $1', [p.contacto_id]) : null;
   const receptor = { nombre: b.data.razon_social || contacto?.empresa || contacto?.nombre || '', nif: (b.data.nif ?? '').toUpperCase(), email: contacto?.email ?? '' };
 
-  await q(`UPDATE presupuestos SET estado = 'aceptado', respondido = now() WHERE id = $1`, [p.id]);
+  // El cambio de estado es el cerrojo: dos clics a la vez no pueden crear dos proformas.
+  const aceptado = await q1<{ id: number }>(`UPDATE presupuestos SET estado = 'aceptado', respondido = now() WHERE id = $1 AND estado IN ('aprobado','enviado') RETURNING id`, [p.id]);
+  if (!aceptado) return json({ ok: false, error: 'Este presupuesto ya se ha respondido.' }, 409);
   const f = await q1<{ id: number }>(`INSERT INTO facturas (estado, presupuesto_id, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas)
     VALUES ('proforma', $1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
     [p.id, p.contacto_id, JSON.stringify(receptor), `${p.titulo} (${p.numero})`, t.baseUnica, iva, t.ivaUnico, t.totalUnico, randomBytes(18).toString('base64url'), 'Proforma generada al aceptar el presupuesto. Incluye el primer mes de las cuotas.']);

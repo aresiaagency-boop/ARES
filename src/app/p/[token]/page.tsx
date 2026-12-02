@@ -5,6 +5,7 @@ import Decision from './decision';
 import Emblema from '@/components/Emblema';
 import BotonPago from '@/components/BotonPago';
 import { ventaAbierta } from '@/lib/stripe';
+import { situacionPresupuesto } from '@/lib/cobros-registro';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Presupuesto', robots: { index: false } };
@@ -17,6 +18,9 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
   if (!p) notFound();
   const lineas = await q<{ concepto: string; cantidad: string; unidad: string; precio: string; recurrente: boolean }>('SELECT concepto, cantidad, unidad, precio, recurrente FROM presupuesto_lineas WHERE presupuesto_id = $1 ORDER BY orden', [p.id]);
   const valido = new Date(new Date(p.creado).getTime() + p.validez_dias * 86_400_000);
+  // Lo que Stripe cobrará hoy (alta + primer mes, un solo redondeo de IVA) y si ya se pagó por /p o por su factura.
+  const cobro = await situacionPresupuesto(p.id);
+  const pagado = p.pagado ? new Date(p.pagado) : cobro.pagado ? 'factura' : null;
 
   return (
     <main>
@@ -39,8 +43,11 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
         {p.razonamiento && <p style={{ fontSize: 14.5 }}><b>Por qué esta propuesta:</b> {p.razonamiento}</p>}
         <p className="tenue" style={{ fontSize: 13 }}>Pago mensual sin permanencia. Si no te convence en los primeros 30 días, te devolvemos el 50 %. Datos tratados con contrato de encargado del tratamiento (RGPD).</p>
         {['aprobado', 'enviado'].includes(p.estado) && <Decision token={token} />}
-        {p.estado === 'aceptado' && !p.pagado && ventaAbierta() && <BotonPago tipo="presupuesto" token={token} texto={`Pagar ${euros(num(p.total_unico))} y activar`} />}
-        {p.pagado && <p className="chip ok" style={{ justifySelf: 'start' }}>Pagado el {new Date(p.pagado).toLocaleDateString('es-ES')}</p>}
+        {p.estado === 'aceptado' && !pagado && ventaAbierta() && (
+          <BotonPago tipo="presupuesto" token={token} texto={`Pagar ${euros(cobro.ahora / 100)} y activar`}
+            detalle={cobro.mensual ? `Hoy pagas el pago único y el primer mes (${euros(cobro.ahora / 100)}, IVA incluido). Después, ${euros(cobro.mensual / 100)} al mes hasta que lo canceles.` : undefined} />
+        )}
+        {pagado && <p className="chip ok" style={{ justifySelf: 'start' }}>{pagado instanceof Date ? `Pagado el ${pagado.toLocaleDateString('es-ES')}` : 'Pagado con su factura'}</p>}
       </article>
     </main>
   );

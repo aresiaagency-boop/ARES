@@ -19,7 +19,17 @@ const base = readFileSync('portal/base.html', 'utf8').replace(/\r\n/g, '\n'); //
 const css = readFileSync('portal/integracion.css', 'utf8');
 const piezas = readFileSync('portal/integracion.html', 'utf8');
 const js = readFileSync('portal/integracion.js', 'utf8');
-const trozo = (n) => { const m = piezas.match(new RegExp(`<!--${n}-->([\\s\\S]*?)<!--/${n}-->`)); if (!m) throw new Error(`Falta ${n}`); return m[1].replaceAll('{{LOGO_ORO}}', ORO.cabecera); };
+// Precios calculados (npm run precios → portal/precios.json, desde src/lib/precios.ts).
+const PRECIOS = JSON.parse(readFileSync('portal/precios.json', 'utf8'));
+const mil = (n) => Number(n).toLocaleString('es-ES');
+function rellenar(t) {
+  return t.replaceAll('{{LOGO_ORO}}', ORO.cabecera).replace(/\{\{(PRECIO|ALTA|PORQUE):([a-z0-9-]+)\}\}/g, (_, campo, codigo) => {
+    const p = PRECIOS[codigo];
+    if (!p) throw new Error(`Sin precio calculado para «${codigo}»`);
+    return campo === 'PRECIO' ? mil(p.precio) : campo === 'ALTA' ? mil(p.alta) : p.porque;
+  });
+}
+const trozo = (n) => { const m = piezas.match(new RegExp(`<!--${n}-->([\\s\\S]*?)<!--/${n}-->`)); if (!m) throw new Error(`Falta ${n}`); return rellenar(m[1]); };
 
 function cambiar(texto, ancla, nuevo, nombre) {
   const n = texto.split(ancla).length - 1;
@@ -51,7 +61,7 @@ function construir(apiBase) {
   h = cambiar(h, '</footer>\n\n</div>\n<script>', `</footer>\n${trozo('CHAT')}\n</div>\n<script>`, 'chat');
   // 5. Acceso del equipo a la consola, en el pie.
   h = cambiar(h, '<span>© 2026 A.R.E.S. IA Agency · Palma de Mallorca</span>', `<span>© 2026 A.R.E.S. IA Agency · Palma de Mallorca</span>\n      <a class="ar-acceso-equipo" href="${apiBase}/consola">Acceso del equipo</a>`, 'acceso');
-  // 6. Productos del ecosistema: BUROFAST, ÁGORA HISPANA y la plataforma R4 (precios = db/migrations/004_productos_ecosistema.sql).
+  // 6. Productos del ecosistema: BUROFAST, ÁGORA HISPANA y la plataforma R4.
   h = cambiar(h, '<span>3 agentes en producción</span>', '<span>6 aplicaciones vivas</span>', 'contador');
   h = cambiar(h, '<h2>Tres aplicaciones vivas que ya funcionan</h2>', '<h2>Seis aplicaciones vivas que ya funcionan</h2>', 'titulo-agentes');
   h = cambiar(h, 'Cada una resuelve el trabajo de un sector concreto y se adapta a tu negocio.</p>', 'Cada una resuelve el trabajo de un sector concreto y se adapta a tu negocio: restauración, inmobiliaria, creación de empresas, extranjería, comunidades y construcción.</p>', 'intro-agentes');
@@ -66,13 +76,42 @@ function construir(apiBase) {
     '<p>Los nombres FLYDISH, HEFESTO, BUROINSTANT, BUROFAST, HESTIA, ÁGORA HISPANA, PEPE, ATLAS, HERMES, ATHENA, APOLO, ZEUS, CRONOS y AR€S identifican productos del ecosistema A.R.E.S. R4 Rehabilitación de Estructuras es una marca de su titular.</p>', 'marcas');
   h = cambiar(h, '{ "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },',
     '{ "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },\n    { "@type": "Offer", "name": "BUROFAST", "price": "39", "priceCurrency": "EUR", "url": "https://burofast.vercel.app/es" },\n    { "@type": "Offer", "name": "ÁGORA HISPANA", "price": "597", "priceCurrency": "EUR", "url": "https://agorahispanapp.vercel.app/" },\n    { "@type": "Offer", "name": "Plataforma R4", "price": "897", "priceCurrency": "EUR", "url": "https://r4-eight-rosy.vercel.app/" },', 'jsonld');
-  // 7. Emblema en oro: logo de cabecera y pie, y los favicon que el bloque pone en la página que lo aloja.
+  // 7. Precios calculados y su porqué, dentro de cada aplicación y de los planes.
+  const pr = (c) => PRECIOS[c];
+  for (const [codigo, nombre] of [['flydish', 'FLYDISH Maître'], ['hefesto', 'HEFESTO Immobilien']]) {
+    h = cambiar(h, `<div class="ar-precio"><strong>101 €</strong><span>/mes + IVA</span></div>
+          <div class="ar-acciones">
+            <a class="ar-btn ar-btn--plasma" data-compra="${codigo}" data-nombre="${nombre}" data-precio="101 €/mes + IVA"`,
+      `<div class="ar-precio"><strong>${mil(pr(codigo).precio)} €</strong><span>/mes + IVA · alta ${mil(pr(codigo).alta)} €</span></div>
+          ${pr(codigo).porque}
+          <div class="ar-acciones">
+            <a class="ar-btn ar-btn--plasma" data-compra="${codigo}" data-nombre="${nombre}" data-precio="${mil(pr(codigo).precio)} €/mes + ${mil(pr(codigo).alta)} € de alta, IVA aparte"`, `precio-${codigo}`);
+    h = cambiar(h, `{ "@type": "Offer", "name": "${nombre}", "price": "101",`, `{ "@type": "Offer", "name": "${nombre}", "price": "${pr(codigo).precio}",`, `jsonld-${codigo}`);
+  }
+  h = cambiar(h, '<div class="ar-precio ar-precio--beta"><strong>Gratis</strong><span>durante la beta</span></div>',
+    `<div class="ar-precio ar-precio--beta"><strong>Gratis</strong><span>durante la beta · después ${mil(pr('buroinstant').precio)} € + IVA por empresa</span></div>\n          ${pr('buroinstant').porque}`, 'precio-buroinstant');
+  const planes = { essential: ['297', '290', '48–72 h · hasta 200 conversaciones al mes'], growth: ['597', '490', '7–14 días · hasta 800 conversaciones al mes'], enterprise: ['897', '990', '21–30 días · conversaciones ilimitadas'] };
+  for (const [codigo, [mes, alta, resto]] of Object.entries(planes)) {
+    const nuevoResto = codigo === 'enterprise' ? '21–30 días · hasta 2.000 conversaciones al mes' : resto;
+    h = cambiar(h, `<p class="ar-cifra">${mes} € <small>/mes + IVA</small></p>
+        <p class="ar-alta">Alta única ${alta} € · activación en ${resto}</p>`,
+      `<p class="ar-cifra">${mil(pr(codigo).precio)} € <small>/mes + IVA</small></p>
+        <p class="ar-alta">Alta única ${mil(pr(codigo).alta)} € · activación en ${nuevoResto}</p>`, `plan-${codigo}`);
+    h = cambiar(h, `data-compra="${codigo}" data-nombre="el plan ${codigo[0].toUpperCase() + codigo.slice(1)}" data-precio="${mes} €/mes + ${alta} € de alta, IVA aparte"`,
+      `data-compra="${codigo}" data-nombre="el plan ${codigo[0].toUpperCase() + codigo.slice(1)}" data-precio="${mil(pr(codigo).precio)} €/mes + ${mil(pr(codigo).alta)} € de alta, IVA aparte"`, `boton-${codigo}`);
+  }
+  h = cambiar(h, '    </div>\n    <p class="ar-letra">Pago mensual y sin permanencia. Pago anual con un 15 % de descuento',
+    `    </div>\n    ${PRECIOS.planes.porque}\n    <p class="ar-letra">Pago mensual y sin permanencia. Pago anual con un 15 % de descuento`, 'porque-planes');
+  // BUROFAST ya es un producto en marcha: HERMES deja de anunciarse como despacho de extranjería y pasa a ser el agente de correo.
+  h = cambiar(h, '<span class="ar-estado ar-estado--pedido">Bajo pedido</span><h3>HERMES</h3><p>Despacho virtual de extranjería: diagnostica el caso y lo pasa a un profesional colegiado.</p>',
+    '<span class="ar-estado ar-estado--pedido">En la consola</span><h3>HERMES</h3><p>Tu correo de Gmail: lee, clasifica y redacta cada respuesta. Tú apruebas cada envío.</p>', 'hermes-correo');
+  // 8. Emblema en oro: logo de cabecera y pie, y los favicon que el bloque pone en la página que lo aloja.
   h = cambiarDatos(h, '<a class="ar-brand" href="#inicio" aria-label="A.R.E.S., inicio">\n      <img src="', ORO.cabecera, 'logo-cabecera');
   h = cambiarDatos(h, '<div class="ar-pie-fila">\n      <a class="ar-brand" href="#inicio"><img src="', ORO.cabecera, 'logo-pie');
   h = cambiarDatos(h, '["icon", "image/png", "32x32", "', ORO.icono32, 'favicon-32');
   h = cambiarDatos(h, '["icon", "image/webp", "192x192", "', ORO.icono192, 'favicon-192');
   h = cambiarDatos(h, '["apple-touch-icon", "image/png", "180x180", "', ORO.apple, 'apple-touch');
-  // 8. Lógica de integración, dentro del IIFE principal (usa raiz).
+  // 9. Lógica de integración, dentro del IIFE principal (usa raiz).
   h = cambiar(h, '    mostrar(0, true);\n  }\n})();\n</script>', `    mostrar(0, true);\n  }\n\n${js}})();\n</script>`, 'js');
   return h;
 }

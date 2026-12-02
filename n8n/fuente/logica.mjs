@@ -82,6 +82,8 @@ for (const l of (p.lineas || [])) {
   } else if (c.precio_mensual != null) {
     lineas.push({ codigo: c.codigo, concepto: l.concepto || (c.nombre + ' — cuota mensual'), cantidad, unidad: 'mes', precio: Number(c.precio_mensual), recurrente: true });
     if (c.alta_unica != null && Number(c.alta_unica) > 0) lineas.push({ codigo: c.codigo, concepto: 'Alta única · ' + c.nombre, cantidad: 1, unidad: 'ud', precio: Number(c.alta_unica), recurrente: false });
+  } else if (c.precio_unidad != null) {
+    lineas.push({ codigo: c.codigo, concepto: l.concepto || c.nombre, cantidad, unidad: c.unidad || 'ud', precio: Number(c.precio_unidad), recurrente: false });
   } else {
     descartadas.push(String(l.codigo) + ' (servicio a medida: se presupuesta en horas)');
   }

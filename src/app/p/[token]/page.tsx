@@ -3,6 +3,8 @@ import { q, q1, num } from '@/lib/db';
 import { euros, importeMostrado } from '@/lib/importes';
 import Decision from './decision';
 import Emblema from '@/components/Emblema';
+import BotonPago from '@/components/BotonPago';
+import { ventaAbierta } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Presupuesto', robots: { index: false } };
@@ -10,7 +12,7 @@ export const metadata = { title: 'Presupuesto', robots: { index: false } };
 export default async function PresupuestoPublico({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) notFound();
-  const p = await q1<{ id: number; numero: string | null; titulo: string; estado: string; base_unica: string; base_mensual: string; iva_pct: string; total_unico: string; total_mensual: string; razonamiento: string | null; creado: string; validez_dias: number; nombre: string | null; empresa: string | null }>(
+  const p = await q1<{ id: number; numero: string | null; titulo: string; estado: string; pagado: string | null; base_unica: string; base_mensual: string; iva_pct: string; total_unico: string; total_mensual: string; razonamiento: string | null; creado: string; validez_dias: number; nombre: string | null; empresa: string | null }>(
     `SELECT p.*, k.nombre, k.empresa FROM presupuestos p LEFT JOIN contactos k ON k.id = p.contacto_id WHERE p.token_publico = $1 AND p.estado <> 'pendiente_aprobacion' AND p.estado <> 'borrador'`, [token]);
   if (!p) notFound();
   const lineas = await q<{ concepto: string; cantidad: string; unidad: string; precio: string; recurrente: boolean }>('SELECT concepto, cantidad, unidad, precio, recurrente FROM presupuesto_lineas WHERE presupuesto_id = $1 ORDER BY orden', [p.id]);
@@ -37,6 +39,8 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
         {p.razonamiento && <p style={{ fontSize: 14.5 }}><b>Por qué esta propuesta:</b> {p.razonamiento}</p>}
         <p className="tenue" style={{ fontSize: 13 }}>Pago mensual sin permanencia. Si no te convence en los primeros 30 días, te devolvemos el 50 %. Datos tratados con contrato de encargado del tratamiento (RGPD).</p>
         {['aprobado', 'enviado'].includes(p.estado) && <Decision token={token} />}
+        {p.estado === 'aceptado' && !p.pagado && ventaAbierta() && <BotonPago tipo="presupuesto" token={token} texto={`Pagar ${euros(num(p.total_unico))} y activar`} />}
+        {p.pagado && <p className="chip ok" style={{ justifySelf: 'start' }}>Pagado el {new Date(p.pagado).toLocaleDateString('es-ES')}</p>}
       </article>
     </main>
   );

@@ -16,7 +16,7 @@ EMAIL = os.environ.get("OWNER_EMAILS", "").split(",")[0].strip()
 CLAVE = os.environ.get("OWNER_PASSWORD", "")
 SALIDA = Path("capturas")
 SALIDA.mkdir(exist_ok=True)
-SECCIONES = ["", "ares", "hermes", "crm", "presupuestos", "facturas", "estudio-viral", "conexiones"]
+SECCIONES = ["", "ares", "hermes", "crm", "presupuestos", "facturas", "estudio-viral", "cobros", "conexiones"]
 TAMANOS = {"escritorio": (1440, 900), "tablet": (834, 1112), "movil": (390, 844)}
 errores = []
 

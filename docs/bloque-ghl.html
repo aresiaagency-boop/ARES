@@ -451,6 +451,36 @@
 .ares .ar-chat__marca{display:flex;align-items:center;gap:10px}
 .ares .ar-chat__marca img{width:36px;height:36px;filter:drop-shadow(0 0 8px rgba(242,201,104,.45))}
 @media (prefers-reduced-motion:reduce){.ares .ar-chat-boton img{animation:none}}
+
+/* ---------- «Por qué este precio»: el cálculo dentro de cada aplicación ---------- */
+.ares .ar-porque{border:1px solid rgba(242,201,104,.28);border-radius:16px;background:linear-gradient(180deg,rgba(242,201,104,.08),rgba(3,14,9,.86) 38%);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,240,200,.14),0 18px 50px -30px rgba(0,0,0,.9);overflow:hidden}
+.ares .ar-porque>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:12px 16px;font-size:14px}
+.ares .ar-porque>summary::-webkit-details-marker{display:none}
+.ares .ar-porque>summary span{font:500 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--oro)}
+.ares .ar-porque>summary span::after{content:" +";color:var(--muted)}
+.ares .ar-porque[open]>summary span::after{content:" −"}
+.ares .ar-porque>summary b{color:var(--plasma-hi);font-weight:600}
+.ares .ar-porque>summary:focus-visible{outline:2px solid var(--plasma);outline-offset:-2px;border-radius:16px}
+.ares .ar-porque__cuerpo{padding:2px 16px 16px;display:grid;gap:12px;font-size:13.5px;color:#CFE9DC}
+.ares .ar-porque__caso{margin:0;color:var(--muted)}
+.ares .ar-porque dl{margin:0;display:grid;gap:10px}
+.ares .ar-porque dl>div{display:grid;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ares .ar-porque dl>div:last-child{border-bottom:0;padding-bottom:0}
+.ares .ar-porque dt{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ares .ar-porque dd{margin:0;line-height:1.5}
+.ares .ar-porque dd b{color:var(--oro)}
+.ares .ar-porque dd small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ares .ar-porque__fuentes{margin:0;font-size:11.5px;color:var(--muted);line-height:1.55}
+.ares .ar-porque__fuentes a{color:inherit;text-decoration:underline;text-decoration-color:rgba(242,201,104,.4);text-underline-offset:2px}
+.ares .ar-porque__fuentes a:hover{color:var(--oro)}
+.ares .ar-porque--planes{margin-top:24px}
+.ares .ar-porque__tabla{overflow-x:auto}
+.ares .ar-porque table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.ares .ar-porque th,.ares .ar-porque td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ares .ar-porque thead th{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ares .ar-porque tbody th{color:var(--text);font-family:var(--display);font-size:15px}
+.ares .ar-porque td b{color:var(--oro);font-size:16px}
+.ares .ar-porque td small{display:block;color:var(--muted)}
 </style>
 <div class="ares" id="ares-portal" data-api="https://aresiasystem.vercel.app">
 <div class="ar-fondo" aria-hidden="true"><canvas id="ar-lluvia"></canvas><canvas id="ar-red"></canvas></div>
@@ -576,9 +606,10 @@
             <div class="ar-acceso"><b>Voy a comer</b><span>WhatsApp del restaurante: carta, especialidades y atención humana.</span></div>
             <div class="ar-acceso"><b>Dirección del ecosistema</b><span>Altas, aprobación de restaurantes, incidencias y auditoría.</span></div>
           </div>
-          <div class="ar-precio"><strong>101 €</strong><span>/mes + IVA</span></div>
+          <div class="ar-precio"><strong>147 €</strong><span>/mes + IVA · alta 190 €</span></div>
+          <details class="ar-porque"><summary><span>Por qué 147 €</span><b>te devuelve ≈ 736 € al mes</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Caso de cálculo: restaurante de Palma con unas 500 reservas al mes.</p><dl><div><dt>Tiempo que recuperas</dt><dd>30 h al mes × 13,77 €/h = <b>413 €</b><small>atender reservas, cambios y preguntas por WhatsApp y teléfono (600 × 3 min)</small></dd></div><div><dt>Lo que dejas de perder</dt><dd><b>323 €</b> al mes<small>Recordatorio y reconfirmación de cada reserva: suponemos que evita 1 de cada 4 ausencias</small></dd></div><div><dt>Lo que cuesta servirte</dt><dd>IA 18,63 € · WhatsApp 8,30 € · servidores 5 € · Stripe 3,48 € · 0,5 h de soporte<small>Suelo: 133 € (proveedores × 3, mensajes y voz al coste, soporte a 100 €/h)</small></dd></div><div><dt>Tu retorno</dt><dd><b>5 € por cada euro</b> · 4,90 € al día</dd></div><div><dt>Mercado</dt><dd>Software de reservas: resOS desde 45 €/mes; Zenchef 129 €/mes (tarifa de Francia); CoverManager bajo presupuesto; Agentes de WhatsApp para pymes: Respond.io 79–249 €/mes; agente a medida 5.000–12.000 € de implantación + 50–300 €/mes</dd></div></dl><p class="ar-porque__fuentes">Regla: A.R.E.S. cobra como mucho la quinta parte de lo que te devuelve y nunca por debajo de lo que cuesta servirte. Fuentes: <a href="https://ine.es/dyngs/Prensa/EACL2025.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Anual de Coste Laboral 2025: hostelería, 23.690,02 € por trabajador y año</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://meetergo.com/es/blog/whatsapp-business-precio" target="_blank" rel="noopener nofollow">Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €</a> · <a href="https://www.esdiario.com/economia/260708/192740/coste-reservas-fantasma-restaurantes.html" target="_blank" rel="noopener nofollow">TheFork 2025: 3,3 % de reservas fantasma; 78,30 € perdidos por mesa (2,9 comensales × 27 €)</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a> · Tarifa de A.R.E.S.: 100 € por hora de implantación o soporte (decisión del owner).</p></div></details>
           <div class="ar-acciones">
-            <a class="ar-btn ar-btn--plasma" data-compra="flydish" data-nombre="FLYDISH Maître" data-precio="101 €/mes + IVA" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--plasma" data-compra="flydish" data-nombre="FLYDISH Maître" data-precio="147 €/mes + 190 € de alta, IVA aparte" href="#contacto">Reservar</a>
             <a class="ar-btn ar-btn--linea" href="https://flydish.vercel.app/" target="_blank" rel="noopener">Abrir la app</a>
           </div>
         </div>
@@ -609,9 +640,10 @@
             <div class="ar-acceso"><b>Soy propietario</b><span>Valoración, publicación en 3 idiomas y aprobación de ofertas.</span></div>
             <div class="ar-acceso"><b>Agencia</b><span>El panel de mando: leads, firmas y aprobaciones.</span></div>
           </div>
-          <div class="ar-precio"><strong>101 €</strong><span>/mes + IVA</span></div>
+          <div class="ar-precio"><strong>197 €</strong><span>/mes + IVA · alta 390 €</span></div>
+          <details class="ar-porque"><summary><span>Por qué 197 €</span><b>te devuelve ≈ 751 € al mes</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Caso de cálculo: inmobiliaria de Palma con 2–3 agentes y unos 120 contactos al mes.</p><dl><div><dt>Tiempo que recuperas</dt><dd>28,7 h al mes × 26,18 €/h = <b>751 €</b><small>responder y cualificar cada contacto (120 × 8 min); agendar y confirmar visitas (40 × 10 min); redactar borradores de contrato (4 × 90 min)</small></dd></div><div><dt>Lo que cuesta servirte</dt><dd>IA 15,36 € · WhatsApp 3,32 € · servidores 6 € · Stripe 4,58 € · 1 h de soporte<small>Suelo: 172 € (proveedores × 3, mensajes y voz al coste, soporte a 100 €/h)</small></dd></div><div><dt>Tu retorno</dt><dd><b>3,8 € por cada euro</b> · 6,57 € al día</dd></div><div><dt>Mercado</dt><dd>CRM inmobiliarios en España: entrada de 29 a 50 €/mes (7 de 8 publican precio); Apimo: 89 €/mes CRM AI, 139 €/mes CRM AI+; Mobilia: 160,60 €/mes para siete usuarios</dd></div></dl><p class="ar-porque__fuentes">Regla: A.R.E.S. cobra como mucho la quinta parte de lo que te devuelve y nunca por debajo de lo que cuesta servirte. Fuentes: <a href="https://www.ine.es/dyngs/Prensa/ETCL2T26.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://meetergo.com/es/blog/whatsapp-business-precio" target="_blank" rel="noopener nofollow">Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a> · Tarifa de A.R.E.S.: 100 € por hora de implantación o soporte (decisión del owner).</p></div></details>
           <div class="ar-acciones">
-            <a class="ar-btn ar-btn--plasma" data-compra="hefesto" data-nombre="HEFESTO Immobilien" data-precio="101 €/mes + IVA" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--plasma" data-compra="hefesto" data-nombre="HEFESTO Immobilien" data-precio="197 €/mes + 390 € de alta, IVA aparte" href="#contacto">Reservar</a>
             <a class="ar-btn ar-btn--linea" href="https://hefesto-immobilien.vercel.app/" target="_blank" rel="noopener">Abrir la app</a>
           </div>
         </div>
@@ -638,7 +670,8 @@
             <div class="ar-acceso"><b>Itinerario y carpetas</b><span>Cada trámite con su estado, sus papeles y su sede oficial.</span></div>
             <div class="ar-acceso"><b>Archivo y calendario</b><span>Documentos cifrados y vencimientos fiscales.</span></div>
           </div>
-          <div class="ar-precio ar-precio--beta"><strong>Gratis</strong><span>durante la beta</span></div>
+          <div class="ar-precio ar-precio--beta"><strong>Gratis</strong><span>durante la beta · después 97 € + IVA por empresa</span></div>
+          <details class="ar-porque"><summary><span>Por qué 97 €</span><b>te devuelve ≈ 367 € por empresa</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Caso de cálculo: emprendedor que crea su S.L. o se da de alta como autónomo.</p><dl><div><dt>Tiempo que recuperas</dt><dd>14 h por empresa × 26,18 €/h = <b>367 €</b><small>averiguar forma jurídica, IAE/CNAE, trámites y obligaciones (1 × 600 min); preparar documentos y calendario fiscal del primer año (1 × 240 min)</small></dd></div><div><dt>Lo que cuesta servirte</dt><dd>IA 1,57 € · servidores 2 € · Stripe 2,38 € · 0,5 h de soporte<small>Suelo: 63 € (proveedores × 3, mensajes y voz al coste, soporte a 100 €/h)</small></dd></div><div><dt>Tu retorno</dt><dd><b>3,8 € por cada euro</b></dd></div><div><dt>Mercado</dt><dd>Constituir una S.L.: honorarios de gestoría de 150 a 300 €; gestorías online desde 200 €</dd></div></dl><p class="ar-porque__fuentes">Regla: A.R.E.S. cobra como mucho la quinta parte de lo que te devuelve y nunca por debajo de lo que cuesta servirte. Fuentes: <a href="https://www.ine.es/dyngs/Prensa/ETCL2T26.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://www.billeo.es/blog/cuanto-cuesta-crear-una-empresa-en-espana" target="_blank" rel="noopener nofollow">Constituir una S.L.: honorarios de gestoría de 150 a 300 €; gestorías online desde 200 €</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a> · Tarifa de A.R.E.S.: 100 € por hora de implantación o soporte (decisión del owner).</p></div></details>
           <div class="ar-acciones">
             <a class="ar-btn ar-btn--plasma" href="https://buroinstant.vercel.app/app" target="_blank" rel="noopener">Entrar con Google</a>
           </div>
@@ -674,6 +707,7 @@
             <div class="ar-acceso"><b>Dirección</b><span>Expedientes, citas y cobros con aprobación legal.</span></div>
           </div>
           <div class="ar-precio"><strong><small>desde</small> 39 €</strong><span>IVA incluido · tasas aparte</span></div>
+          <details class="ar-porque"><summary><span>Por qué estos precios</span><b>hasta un 42 % por debajo de un despacho</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Precios con IVA incluido; tasas, traducciones y legalizaciones aparte. Un responsable legal confirma la ruta antes de cobrar.</p><dl><div><dt>Gestión de cita (Puedo esperar)</dt><dd>39 €</dd></div><div><dt>Gestión de cita (Urgente)</dt><dd>99 €</dd></div><div><dt>Renovación de residencia</dt><dd>190 €</dd></div><div><dt>Nacionalidad española</dt><dd>350 € · un 42 % por debajo de la media de un despacho</dd></div><div><dt>Primera residencia o reagrupación</dt><dd>450 € · un 36 % por debajo de la media de un despacho</dd></div><div><dt>Autónomo extranjero</dt><dd>590 €</dd></div></dl><p class="ar-porque__fuentes">Fuente: <a href="https://cohenyaguirre.es/honorarios-abogado-extranjeria-precios" target="_blank" rel="noopener nofollow">Despachos de extranjería 2026: arraigo 500–900 €, nacionalidad 400–800 € de honorarios</a></p></div></details>
           <div class="ar-acciones">
             <a class="ar-btn ar-btn--plasma" href="https://burofast.vercel.app/es" target="_blank" rel="noopener">Empezar mi camino</a>
             <a class="ar-btn ar-btn--linea" data-compra="burofast" data-nombre="BUROFAST para mi empresa" data-precio="servicio integral desde 990 € IVA incluido" href="#contacto">Para empresas</a>
@@ -707,12 +741,13 @@
             <div class="ar-acceso"><b>Afiliado</b><span>Su espacio: progreso, avisos y su canal con PEPE.</span></div>
             <div class="ar-acceso"><b>PEPE en WhatsApp</b><span>Informa y responde. Se presenta siempre como IA.</span></div>
           </div>
-          <div class="ar-precio"><strong>597 €</strong><span>/mes + IVA · alta 490 €</span></div>
+          <div class="ar-precio"><strong>597 €</strong><span>/mes + IVA · alta 590 €</span></div>
+          <details class="ar-porque"><summary><span>Por qué 597 €</span><b>te devuelve ≈ 2618 € al mes</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Caso de cálculo: asociación o comunidad de unos 500 miembros.</p><dl><div><dt>Tiempo que recuperas</dt><dd>100 h al mes × 26,18 €/h = <b>2618 €</b><small>atender a los miembros por WhatsApp y web (800 × 4 min); revisar y dar de alta afiliados (40 × 10 min); preparar y enviar boletines (4 × 120 min); idear, guionizar y montar vídeos cortos (8 × 240 min)</small></dd></div><div><dt>Lo que cuesta servirte</dt><dd>IA 28,40 € · vídeo 39,53 € · WhatsApp 50,90 € · servidores 10 € · Stripe 13,38 € · 3 h de soporte<small>Suelo: 599 € (proveedores × 3, mensajes y voz al coste, soporte a 100 €/h)</small></dd></div><div><dt>Tu retorno</dt><dd><b>4,4 € por cada euro</b> · 19,90 € al día</dd></div><div><dt>Mercado</dt><dd>Circle (plataforma de comunidad, sin IA ni WhatsApp): 89 $/mes Professional, 199 $/mes Business; Agentes de WhatsApp para pymes: Respond.io 79–249 €/mes; agente a medida 5.000–12.000 € de implantación + 50–300 €/mes</dd></div></dl><p class="ar-porque__fuentes">Regla: A.R.E.S. cobra como mucho la quinta parte de lo que te devuelve y nunca por debajo de lo que cuesta servirte. Fuentes: <a href="https://www.ine.es/dyngs/Prensa/ETCL2T26.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://mixed-news.com/en/?p=35958" target="_blank" rel="noopener nofollow">Fable 5.1 a 10/50 USD por millón de tokens; se aplica a Fable 5.2 como supuesto</a> · <a href="https://meetergo.com/es/blog/whatsapp-business-precio" target="_blank" rel="noopener nofollow">Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €</a> · <a href="https://higgsfield.ai" target="_blank" rel="noopener nofollow">Higgsfield: Seedance 2.5, 8 s a 720p = 56 créditos (presupuesto del 2-dic-2026); 500 créditos = 29,41 €</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a> · Tarifa de A.R.E.S.: 100 € por hora de implantación o soporte (decisión del owner).</p></div></details>
           <div class="ar-acciones">
-            <a class="ar-btn ar-btn--plasma" data-compra="agora" data-nombre="ÁGORA para mi comunidad" data-precio="597 €/mes + 490 € de alta, IVA aparte" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--plasma" data-compra="agora" data-nombre="ÁGORA para mi comunidad" data-precio="597 €/mes + 590 € de alta, IVA aparte" href="#contacto">Reservar</a>
             <a class="ar-btn ar-btn--linea" href="https://agorahispanapp.vercel.app/" target="_blank" rel="noopener">Ver la plataforma</a>
           </div>
-          <p class="ar-letra">Sobre el plan Growth: activación en 7–14 días y sin permanencia.</p>
+          <p class="ar-letra">Activación en 7–14 días y sin permanencia.</p>
         </div>
       </article>
 
@@ -741,12 +776,13 @@
             <div class="ar-acceso"><b>ATLAS en WhatsApp</b><span>La ficha de cada encargo, al momento. Se presenta como IA.</span></div>
             <div class="ar-acceso"><b>Dirección</b><span>Aprobaciones, accesos y auditoría.</span></div>
           </div>
-          <div class="ar-precio"><strong>897 €</strong><span>/mes + IVA · alta 990 €</span></div>
+          <div class="ar-precio"><strong>297 €</strong><span>/mes + IVA · alta 990 €</span></div>
+          <details class="ar-porque"><summary><span>Por qué 297 €</span><b>te devuelve ≈ 1187 € al mes</b></summary><div class="ar-porque__cuerpo"><p class="ar-porque__caso">Caso de cálculo: constructora o empresa de rehabilitación de unas 10 personas, con unos 300 correos de clientes al mes.</p><dl><div><dt>Tiempo que recuperas</dt><dd>45,3 h al mes × 26,18 €/h = <b>1187 €</b><small>leer correos de clientes, sacar los datos y pasarlos al responsable (300 × 6 min); agendar visitas técnicas (30 × 10 min); preparar y registrar facturas (40 × 8 min); seguir los presupuestos enviados (20 × 15 min)</small></dd></div><div><dt>Lo que cuesta servirte</dt><dd>IA 9,52 € · WhatsApp 4,98 € · servidores 10 € · Stripe 6,78 € · 2 h de soporte<small>Suelo: 270 € (proveedores × 3, mensajes y voz al coste, soporte a 100 €/h)</small></dd></div><div><dt>Tu retorno</dt><dd><b>4 € por cada euro</b> · 9,90 € al día</dd></div><div><dt>Mercado</dt><dd>Software de obra: Contractor Foreman desde 49 $/mes; la mayoría de ERP de construcción en España no publica precio; Agentes de WhatsApp para pymes: Respond.io 79–249 €/mes; agente a medida 5.000–12.000 € de implantación + 50–300 €/mes</dd></div></dl><p class="ar-porque__fuentes">Regla: A.R.E.S. cobra como mucho la quinta parte de lo que te devuelve y nunca por debajo de lo que cuesta servirte. Fuentes: <a href="https://www.ine.es/dyngs/Prensa/ETCL2T26.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://meetergo.com/es/blog/whatsapp-business-precio" target="_blank" rel="noopener nofollow">Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a> · Tarifa de A.R.E.S.: 100 € por hora de implantación o soporte (decisión del owner).</p></div></details>
           <div class="ar-acciones">
-            <a class="ar-btn ar-btn--plasma" data-compra="r4" data-nombre="la plataforma R4 para mi empresa" data-precio="897 €/mes + 990 € de alta, IVA aparte" href="#contacto">Reservar</a>
+            <a class="ar-btn ar-btn--plasma" data-compra="r4" data-nombre="la plataforma R4 para mi empresa" data-precio="297 €/mes + 990 € de alta, IVA aparte" href="#contacto">Reservar</a>
             <a class="ar-btn ar-btn--linea" href="https://r4-eight-rosy.vercel.app/#mission-control" target="_blank" rel="noopener">Ver la plataforma</a>
           </div>
-          <p class="ar-letra">Sobre el plan Enterprise: activación en 21–30 días con tu correo, tu marca y tus datos. La demo usa datos de ejemplo.</p>
+          <p class="ar-letra">Activación en 21–30 días con tu correo, tu marca y tus datos. La demo usa datos de ejemplo.</p>
         </div>
       </article>
 
@@ -818,7 +854,7 @@
       <article class="ar-vidrio ar-plan">
         <p class="ar-label">Para no perder ningún cliente</p>
         <h3>Essential</h3>
-        <p class="ar-cifra">297 € <small>/mes + IVA</small></p>
+        <p class="ar-cifra">247 € <small>/mes + IVA</small></p>
         <p class="ar-alta">Alta única 290 € · activación en 48–72 h · hasta 200 conversaciones al mes</p>
         <ul>
           <li>Un agente de voz 24/7</li>
@@ -827,7 +863,7 @@
           <li>Conexión con tu CRM</li>
           <li>Informe mensual y soporte por email</li>
         </ul>
-        <a class="ar-btn ar-btn--linea" data-compra="essential" data-nombre="el plan Essential" data-precio="297 €/mes + 290 € de alta, IVA aparte" href="#contacto">Reservar</a>
+        <a class="ar-btn ar-btn--linea" data-compra="essential" data-nombre="el plan Essential" data-precio="247 €/mes + 290 € de alta, IVA aparte" href="#contacto">Reservar</a>
       </article>
 
       <article class="ar-vidrio ar-plan ar-plan--destacado">
@@ -849,8 +885,8 @@
       <article class="ar-vidrio ar-plan">
         <p class="ar-label">Para operar en autónomo</p>
         <h3>Enterprise</h3>
-        <p class="ar-cifra">897 € <small>/mes + IVA</small></p>
-        <p class="ar-alta">Alta única 990 € · activación en 21–30 días · conversaciones ilimitadas</p>
+        <p class="ar-cifra">1197 € <small>/mes + IVA</small></p>
+        <p class="ar-alta">Alta única 990 € · activación en 21–30 días · hasta 2.000 conversaciones al mes</p>
         <ul>
           <li>Todo lo de Growth</li>
           <li>Varios agentes: atención, ventas y operaciones</li>
@@ -860,9 +896,10 @@
           <li>SLA: respuesta en menos de 1 h, resolución en menos de 24 h</li>
           <li>Gestor de cuenta dedicado</li>
         </ul>
-        <a class="ar-btn ar-btn--linea" data-compra="enterprise" data-nombre="el plan Enterprise" data-precio="897 €/mes + 990 € de alta, IVA aparte" href="#contacto">Reservar</a>
+        <a class="ar-btn ar-btn--linea" data-compra="enterprise" data-nombre="el plan Enterprise" data-precio="1197 €/mes + 990 € de alta, IVA aparte" href="#contacto">Reservar</a>
       </article>
     </div>
+    <details class="ar-porque ar-porque--planes"><summary><span>Cómo se calcula cada plan</span><b>coste real + horas de soporte + valor para ti</b></summary><div class="ar-porque__cuerpo"><div class="ar-porque__tabla"><table><thead><tr><th>Plan</th><th>Caso de cálculo</th><th>Lo que cuesta servirte</th><th>Tiempo que recuperas</th><th>Precio</th></tr></thead><tbody><tr><th>Essential</th><td>Pyme de servicios con hasta 200 conversaciones al mes (40 % por teléfono)</td><td>IA 3,76 € · voz y WhatsApp 73,66 € · servidores 5 € · Stripe 5,68 € · 1 h de soporte</td><td>13,3 h → 349 €</td><td><b>247 €</b><small>alta 290 €</small></td></tr><tr><th>Growth</th><td>Pyme con hasta 800 conversaciones al mes (30 % por teléfono) y seguimiento comercial</td><td>IA 17,50 € · voz y WhatsApp 229,28 € · servidores 10 € · Stripe 13,38 € · 2 h de soporte</td><td>63,3 h → 1658 €</td><td><b>597 €</b><small>alta 490 €</small></td></tr><tr><th>Enterprise</th><td>Empresa con hasta 2.000 conversaciones al mes (30 % por teléfono), varios agentes y back-office</td><td>IA 52,38 € · voz y WhatsApp 573,20 € · servidores 20 € · Stripe 26,58 € · 4 h de soporte</td><td>163,3 h → 4276 €</td><td><b>1197 €</b><small>alta 990 €</small></td></tr></tbody></table></div><p class="ar-porque__fuentes">La voz cuesta 0,30 € el minuto y los mensajes de WhatsApp los cobra Meta por envío: se repercuten al coste. El alta son las horas de implantación a 100 €/h. Fuentes: <a href="https://www.cloudtalk.io/es/blog/precios-de-vapi-ai/" target="_blank" rel="noopener nofollow">Agente de voz todo incluido: 0,30–0,33 € por minuto (telefonía, transcripción, modelo y voz)</a> · <a href="https://meetergo.com/es/blog/whatsapp-business-precio" target="_blank" rel="noopener nofollow">Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €</a> · <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener nofollow">Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20</a> · <a href="https://www.ine.es/dyngs/Prensa/ETCL2T26.htm" target="_blank" rel="noopener nofollow">INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €</a> · <a href="https://stripe.com/es/pricing" target="_blank" rel="noopener nofollow">Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente</a>.</p></div></details>
     <p class="ar-letra">Pago mensual y sin permanencia. Pago anual con un 15 % de descuento: pídelo por WhatsApp. Prueba de 7 días con las funciones de Growth, hasta 50 conversaciones. Si no te convence en los primeros 30 días, te devolvemos el 50 %.</p>
   </div>
 </section>
@@ -897,7 +934,7 @@
       <p>Cada uno nace de un sector con mucho trabajo repetitivo y reglas estrictas. Donde la ley exige un profesional, el agente prepara y el profesional firma.</p>
     </div>
     <div class="ar-rejilla">
-      <article class="ar-vidrio ar-mini"><span class="ar-estado ar-estado--pedido">Bajo pedido</span><h3>HERMES</h3><p>Despacho virtual de extranjería: diagnostica el caso y lo pasa a un profesional colegiado.</p></article>
+      <article class="ar-vidrio ar-mini"><span class="ar-estado ar-estado--pedido">En la consola</span><h3>HERMES</h3><p>Tu correo de Gmail: lee, clasifica y redacta cada respuesta. Tú apruebas cada envío.</p></article>
       <article class="ar-vidrio ar-mini"><span class="ar-estado">Próximamente</span><h3>ATHENA</h3><p>Asistente para despachos: consultas, agenda con el abogado y borradores para revisar.</p></article>
       <article class="ar-vidrio ar-mini"><span class="ar-estado">Próximamente</span><h3>APOLO</h3><p>Para clínicas: citas, recordatorios de medicación y seguimiento tras la consulta.</p></article>
       <article class="ar-vidrio ar-mini"><span class="ar-estado">T1 2027</span><h3>ZEUS</h3><p>Recoge tus facturas, prepara tus modelos de la AEAT y te recuerda cada plazo.</p></article>
@@ -1939,7 +1976,48 @@
           .then(function () { enviar.disabled = false; });
       });
     }
-  })();
+  
+    /* ---------- pago con Stripe ----------
+       El portal solo pregunta si la venta en línea está abierta y QUÉ se compra; el importe lo calcula el servidor.
+       Si la venta sigue cerrada o algo falla, el botón conserva la reserva por WhatsApp. */
+    var NO_EN_LINEA = { burofast: true };
+    var ventaAbierta = false;
+    fetch(api + "/api/pagos/estado", { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.activos) return;
+        ventaAbierta = true;
+        raiz.querySelectorAll("[data-compra]").forEach(function (b) {
+          if (NO_EN_LINEA[b.getAttribute("data-compra")]) return;
+          b.textContent = "Contratar";
+          b.removeAttribute("target");
+        });
+        var aviso = document.getElementById("ar-aviso-reserva");
+        if (aviso) aviso.remove();
+      })
+      .catch(function () {});
+    raiz.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-compra]");
+      if (!b || !ventaAbierta) return;
+      var producto = b.getAttribute("data-compra");
+      if (NO_EN_LINEA[producto]) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (b.getAttribute("aria-busy") === "true") return;
+      var texto = b.textContent;
+      var reserva = b.href;
+      b.setAttribute("aria-busy", "true");
+      b.textContent = "Abriendo el pago seguro…";
+      fetch(api + "/api/pagos/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ producto: producto }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          if (d && d.url) { window.location.assign(d.url); return; }
+          b.removeAttribute("aria-busy"); b.textContent = texto;
+          if (reserva) window.open(reserva, "_blank", "noopener");
+        })
+        .catch(function () { b.removeAttribute("aria-busy"); b.textContent = texto; if (reserva) window.open(reserva, "_blank", "noopener"); });
+    }, true);
+})();
 })();
 </script>
 <script type="application/ld+json">
@@ -1952,8 +2030,8 @@
   "telephone": "+34 661 030 625",
   "address": { "@type": "PostalAddress", "addressLocality": "Palma", "addressRegion": "Illes Balears", "addressCountry": "ES" },
   "makesOffer": [
-    { "@type": "Offer", "name": "FLYDISH Maître", "price": "101", "priceCurrency": "EUR", "url": "https://flydish.vercel.app/" },
-    { "@type": "Offer", "name": "HEFESTO Immobilien", "price": "101", "priceCurrency": "EUR", "url": "https://hefesto-immobilien.vercel.app/" },
+    { "@type": "Offer", "name": "FLYDISH Maître", "price": "147", "priceCurrency": "EUR", "url": "https://flydish.vercel.app/" },
+    { "@type": "Offer", "name": "HEFESTO Immobilien", "price": "197", "priceCurrency": "EUR", "url": "https://hefesto-immobilien.vercel.app/" },
     { "@type": "Offer", "name": "BUROINSTANT", "price": "0", "priceCurrency": "EUR", "url": "https://buroinstant.vercel.app/app" },
     { "@type": "Offer", "name": "BUROFAST", "price": "39", "priceCurrency": "EUR", "url": "https://burofast.vercel.app/es" },
     { "@type": "Offer", "name": "ÁGORA HISPANA", "price": "597", "priceCurrency": "EUR", "url": "https://agorahispanapp.vercel.app/" },

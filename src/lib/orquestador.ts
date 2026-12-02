@@ -7,6 +7,16 @@ export type Intencion =
 
 export type Ruta = { intencion: Intencion; agente: 'ares' | 'crm' | 'presupuestos' | 'facturas' | 'hermes' | 'estudio-viral' | 'humano' };
 
+import { altaDe, precioDe } from './precios';
+
+// Precios calculados en src/lib/precios.ts (los mismos del portal y del catálogo).
+const eur = (n: number | null) => `${(n ?? 0).toLocaleString('es-ES')} €`;
+const TEXTO_PRECIOS = `Precios (IVA aparte): FLYDISH ${eur(precioDe('flydish'))}/mes, HEFESTO ${eur(precioDe('hefesto'))}/mes, `
+  + `ÁGORA HISPANA ${eur(precioDe('agora'))}/mes y la plataforma R4 ${eur(precioDe('r4'))}/mes, cada uno con su alta. `
+  + `Planes a medida: Essential ${eur(precioDe('essential'))}/mes + ${eur(altaDe('essential'))} de alta; Growth ${eur(precioDe('growth'))}/mes + ${eur(altaDe('growth'))}; `
+  + `Enterprise ${eur(precioDe('enterprise'))}/mes + ${eur(altaDe('enterprise'))}. BUROINSTANT es gratis en la beta y BUROFAST cobra por trámite, IVA incluido. `
+  + 'Cada precio está calculado: cobramos como mucho la quinta parte de lo que te devuelve. Sin permanencia. ¿Te preparo un presupuesto cerrado para tu negocio?';
+
 const quitarTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const REGLAS: [Intencion, RegExp][] = [
@@ -67,7 +77,7 @@ export function respuestaLocal(texto: string, primerMensaje: boolean): { texto: 
     reserva_demo: 'Te reservo una demo de 20 minutos. ¿Qué día y franja te viene bien? Si me dices tu sector, la preparo con un caso como el tuyo.',
     contenido: 'Para vídeos, el Estudio 4K convierte tu idea en piezas con gancho para tus redes, y tú apruebas cada una antes de publicar. ¿De qué negocio se trata?',
     soporte: 'Siento la incidencia. La paso ahora a una persona del equipo; cuéntame qué agente es y qué ha pasado.',
-    precios: 'Precios publicados (IVA aparte): FLYDISH y HEFESTO, 101 €/mes; ÁGORA HISPANA, 597 €/mes + 490 € de alta; plataforma R4, 897 €/mes + 990 € de alta. Planes a medida: Essential 297 €/mes + 290 € de alta; Growth 597 €/mes + 490 €; Enterprise 897 €/mes + 990 €. BUROINSTANT es gratis en la beta y BUROFAST cobra por trámite, IVA incluido. Sin permanencia. ¿Te preparo un presupuesto cerrado para tu negocio?',
+    precios: TEXTO_PRECIOS,
     saludo: '¿En qué te ayudo? Puedo enseñarte FLYDISH (restaurantes), HEFESTO (inmobiliarias), BUROFAST (extranjería), ÁGORA HISPANA (comunidades), la plataforma R4 (construcción) o prepararte un presupuesto.',
     consulta: 'Te ayudo con eso. A.R.E.S. crea agentes que atienden a tus clientes por WhatsApp, voz o web y resuelven: reservan, agendan y preparan documentos. ¿A qué se dedica tu negocio?',
   };
@@ -93,12 +103,12 @@ const RESPALDO_EXTRANJERO: Record<'en' | 'de', Record<'baja' | 'humano' | 'otro'
   },
 };
 
-// Productos del ecosistema: misma información que el portal y el catálogo (db/migrations/004_productos_ecosistema.sql).
+// Productos del ecosistema: misma información que el portal y el catálogo (004 y 005).
 const PRODUCTOS: [RegExp, string][] = [
   [/\b(burofast|hestia|extranjeria|nie|tie|arraigo|nacionalidad|reagrupacion|tarjeta de residencia|permiso de residencia|visado)\b/,
     'Para extranjería está BUROFAST: HESTIA te dice tu ruta, tus papeles y tu precio en 3 minutos, en seis idiomas, en https://burofast.vercel.app/es. Precios con IVA incluido y tasas aparte: citas desde 39 €, renovación 190 €, nacionalidad 350 €. Un responsable legal confirma tu ruta antes de cobrar nada.'],
   [/\b(agora|pepe|asociacion|asociaciones|federacion|comunidad|afiliados)\b/,
-    'ÁGORA HISPANA es nuestra plataforma para comunidades y asociaciones: PEPE atiende por WhatsApp, cada afiliado tiene su espacio y la dirección aprueba cada alta, y el Estudio Viral produce el contenido. Con tu marca: 597 €/mes + 490 € de alta (IVA aparte). ¿Cuántas personas tiene tu comunidad?'],
+    `ÁGORA HISPANA es nuestra plataforma para comunidades y asociaciones: PEPE atiende por WhatsApp, cada afiliado tiene su espacio y la dirección aprueba cada alta, y el Estudio Viral produce el contenido. Con tu marca: ${eur(precioDe('agora'))}/mes + ${eur(altaDe('agora'))} de alta (IVA aparte). ¿Cuántas personas tiene tu comunidad?`],
   [/\b(r4|obra|obras|constructora|construccion|rehabilitacion|reformas)\b/,
-    'Para construcción y rehabilitación está la plataforma R4: ATLAS lee el correo de tus clientes, saca los datos de la obra y te los manda por WhatsApp, con CRM y facturas Veri*Factu en el mismo panel. 897 €/mes + 990 € de alta (IVA aparte). ¿Cuántas obras lleváis a la vez?'],
+    `Para construcción y rehabilitación está la plataforma R4: ATLAS lee el correo de tus clientes, saca los datos de la obra y te los manda por WhatsApp, con CRM y facturas Veri*Factu en el mismo panel. ${eur(precioDe('r4'))}/mes + ${eur(altaDe('r4'))} de alta (IVA aparte). ¿Cuántas obras lleváis a la vez?`],
 ];

@@ -10,6 +10,7 @@ import SeccionPresupuestos from '../secciones/presupuestos';
 import SeccionFacturas from '../secciones/facturas';
 import SeccionEstudio from '../secciones/estudio-viral';
 import SeccionConexiones from '../secciones/conexiones';
+import SeccionCobros from '../secciones/cobros';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +21,13 @@ const SECCIONES: Record<string, () => Promise<React.ReactElement>> = {
 
 export async function generateMetadata({ params }: { params: Promise<{ seccion: string }> }) {
   const { seccion } = await params;
-  return { title: agente(seccion)?.nombre ?? (seccion === 'conexiones' ? 'Conexiones' : 'Consola') };
+  return { title: agente(seccion)?.nombre ?? (seccion === 'conexiones' ? 'Conexiones' : seccion === 'cobros' ? 'Cobros' : 'Consola') };
 }
 
 export default async function Seccion({ params }: { params: Promise<{ seccion: string }> }) {
   const { seccion } = await params;
   if (seccion === 'conexiones') return <SeccionConexiones />;
+  if (seccion === 'cobros') return <SeccionCobros />;
   const a = agente(seccion);
   const Cuerpo = SECCIONES[seccion];
   if (!a || !Cuerpo) notFound();

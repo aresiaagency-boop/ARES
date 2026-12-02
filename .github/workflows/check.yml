@@ -18,10 +18,11 @@ jobs:
       - run: npm ci
       - name: Generados al día
         run: |
+          npm run precios
           npm run n8n:generar
           npm run portal
           npm run semilla
-          git diff --exit-code -- n8n public/portal.html docs/bloque-ghl.html db/migrations/003_estudio_mercado.sql
+          git diff --exit-code -- n8n public/portal.html docs/bloque-ghl.html db/migrations/003_estudio_mercado.sql db/migrations/005_precios_calculados.sql portal/precios.json docs/precios.md
       - run: npm run typecheck
       - run: npm run n8n:validar
       - run: npm run eval

@@ -3,6 +3,7 @@ import { MODO, baseViva, q } from './db';
 import { n8nListo, n8nVivo } from './n8n';
 import { googleListo } from './auth';
 import { higgsfieldListo } from './higgsfield';
+import { modoStripe, stripeListo, webhookListo } from './stripe';
 
 export type EstadoCanal = 'conectado' | 'pendiente' | 'error' | 'apagado';
 export type Conexion = { canal: string; nombre: string; via: string; estado: EstadoCanal; detalle: string };
@@ -35,6 +36,12 @@ export async function estadoConexiones(): Promise<{ conexiones: Conexion[]; n8n:
     {
       canal: 'google', nombre: 'Acceso Google', via: 'OAuth · proyecto aresiasystems',
       estado: googleListo() ? 'conectado' : 'pendiente', detalle: googleListo() ? 'Cliente OAuth configurado.' : 'Faltan GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET.',
+    },
+    {
+      canal: 'stripe', nombre: 'Stripe', via: 'Pasarela de pago → liquidación en CaixaBank',
+      estado: stripeListo() && webhookListo() ? 'conectado' : 'pendiente',
+      detalle: !stripeListo() ? 'Falta STRIPE_SECRET_KEY: la venta en línea sigue cerrada.' : !webhookListo() ? 'Falta STRIPE_WEBHOOK_SECRET: sin webhook no se registra ningún cobro.'
+        : `Clave ${modoStripe() === 'live' ? 'real' : 'de prueba'} y webhook firmado.${process.env.ARES_NIF ? '' : ' Falta ARES_NIF para abrir la venta.'}`,
     },
     ...Object.entries(NOMBRES).map(([canal, [nombre, via]]) => {
       const f = filas.find((x) => x.canal === canal);

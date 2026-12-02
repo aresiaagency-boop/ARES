@@ -1,7 +1,8 @@
 # CLAUDE.md — A.R.E.S. plataforma
 
 Plataforma viva de A.R.E.S. (Autonomous Reasoning & Execution Systems, Palma): portal público + consola de agentes.
-Productos en el portal: FLYDISH, HEFESTO, BUROINSTANT, BUROFAST, ÁGORA HISPANA y la plataforma R4 (precios en `db/migrations/002` y `004`).
+Productos en el portal: FLYDISH, HEFESTO, BUROINSTANT, BUROFAST, ÁGORA HISPANA y la plataforma R4. Cada precio se calcula en `src/lib/precios.ts` (suelo de coste, valor para el cliente, mercado) y se sustenta dentro de cada aplicación del portal.
+Cobros: Stripe Checkout con importes del servidor (`src/lib/cobros.ts`), webhook firmado e idempotente; liquidación en la cuenta de CaixaBank configurada en Stripe; la factura fiscal la emite el owner.
 Interfaz: cristal líquido sobre plasma vivo (`src/app/globals.css`, `portal/integracion.css`) y emblema en oro puro.
 Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orquesta a los demás. Lema: «Recuperamos tu tiempo».
 
@@ -12,6 +13,7 @@ Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orq
 - **Orquestación:** n8n en `ares-n8n.7dklrk.easypanel.host` · 6 flujos en `/n8n` (generados desde `/n8n/fuente`).
 - **IA:** Anthropic (Opus 5.5 · Sonnet 5.5 · Haiku 5.5 · Fable 5.2) con OpenAI de respaldo · Higgsfield Seedance 2.5 para vídeo (`@higgsfield/client`).
 - **Canales:** WhatsApp por Evolution API · Gmail por OAuth en n8n · chat web del portal.
+- **Pagos:** Stripe (`stripe` v23, Checkout + webhook) → liquidación en CaixaBank.
 - **Despliegue:** Vercel `aresiaagency/aresiasystem` (push a `main` despliega). Repo `aresiaagency-boop/ares`.
 
 ## Comandos
@@ -19,7 +21,7 @@ Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orq
 npm install
 npm run dev               # local (modo demo si no hay DATABASE_URL)
 npm run check             # typecheck + validar n8n + evals + build  ← obligatorio antes de cada commit
-npm run eval              # 129+ comprobaciones: lib y nodos Code de n8n deben calcular lo mismo
+npm run eval              # 248+ comprobaciones: lib y nodos Code de n8n deben calcular lo mismo
 npm run n8n:generar       # regenera /n8n/*.json desde /n8n/fuente (nunca edites los JSON a mano)
 npm run n8n:validar       # estructura, conexiones, subnodos de IA, respuestas de webhook, secretos
 npm run semilla           # regenera db/migrations/003_estudio_mercado.sql desde src/lib/estudio-datos.ts
@@ -29,6 +31,7 @@ npm run capturas          # QA visual (Playwright + Chrome) → capturas/
 npm run env:local         # crea .env.local pidiendo las claves sin mostrarlas
 npm run seedance          # ejemplo oficial Higgsfield Seedance 2.5 (generación facturable)
 npm run marca             # emblema de A.R.E.S. en oro → favicon, iconos y logos (marca/ y public/)
+npm run precios           # recalcula los precios → portal/precios.json, db/migrations/005, docs/precios.md (luego npm run portal)
 ```
 
 ## Modelos según el trabajo
@@ -42,7 +45,8 @@ npm run marca             # emblema de A.R.E.S. en oro → favicon, iconos y log
 
 ## Estilo de código
 - Español en nombres, textos y comentarios. Comentarios solo donde el porqué no es obvio.
-- **Los importes los calcula el código** (céntimos enteros, `src/lib/importes.ts`), nunca un modelo.
+- **Los importes los calcula el código** (céntimos enteros, `src/lib/importes.ts`), nunca un modelo ni el navegador: el checkout recibe solo QUÉ se paga.
+- **Los precios salen de `src/lib/precios.ts`**: cada supuesto con su fuente o marcado como supuesto. No se escribe un precio a mano en el portal, el catálogo ni los agentes.
 - La lógica de los nodos Code de n8n vive en `n8n/fuente/logica.mjs` y debe coincidir con `src/lib/*` (lo comprueban las evals).
 - SQL siempre parametrizado (`q(sql, [params])`). Migraciones idempotentes y numeradas.
 - Server Components por defecto; `'use client'` solo para interacción.
@@ -51,13 +55,15 @@ npm run marca             # emblema de A.R.E.S. en oro → favicon, iconos y log
 - `.env`, `.env.local` y cualquier valor de clave: nunca al repo, al chat ni a los logs. Plantilla: `env.ejemplo`.
 - `n8n/*.json`: no se editan a mano → `npm run n8n:generar`.
 - `db/migrations/003_estudio_mercado.sql`: generado → `npm run semilla`.
+- `db/migrations/005_precios_calculados.sql`, `portal/precios.json`, `docs/precios.md`: generados → `npm run precios`.
 - `public/portal.html`, `docs/bloque-ghl.html`: generados → `npm run portal`. El HTML base `portal/base.html` no se toca: los cambios van en `portal/integracion.*` y en `scripts/construir-portal.mjs`.
 - Migraciones ya aplicadas en producción: no se reescriben; se añade una nueva.
 - `public/favicon.*`, `public/icon-*.png`, `public/apple-touch-icon.png`, `public/ares-oro.webp`, `marca/*.webp`: generados desde `marca/ares-emblema-1024.png` → `npm run marca`. El emblema no se redibuja: solo se dora.
 
 ## Líneas rojas (producto)
 - Todo agente se presenta como IA (art. 50 RIA). La baja se respeta al instante (LSSI art. 21). «Quiero una persona» siempre se atiende.
-- Puerta humana: ningún envío de correo, presupuesto, emisión de factura, gasto de créditos de Higgsfield ni publicación sin aprobación del owner en la consola.
+- Puerta humana: ningún envío de correo, presupuesto, emisión de factura, gasto de créditos de Higgsfield ni publicación sin aprobación del owner en la consola. Un pago en Stripe crea proforma y tarea; la factura la emite el owner. Reembolsos y cancelaciones, en Stripe por el owner.
+- Stripe: claves solo en el servidor; la cuenta es compartida, así que todo lleva `metadata.app = ares` y el webhook ignora lo demás.
 - Facturas: sin `ARES_NIF` solo proformas. La remisión a la AEAT está desactivada.
 - Contenido: etiqueta de IA, sin marcas ni personas reales en los prompts, sin testimonios inventados, sin promocionar AR€S.
 

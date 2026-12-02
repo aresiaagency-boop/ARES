@@ -11,6 +11,8 @@ import { nifValido, huella, puedeEmitir, codigoFactura, type DatosHuella } from 
 import { validarHashtags, pruebaPrevia, puntuar, demandaDesdeVolumen, momentumDesde, type PiezaParaPrueba, type Factores } from '../src/lib/estudio';
 import { OPORTUNIDADES, PIEZAS, puntuacionDe } from '../src/lib/estudio-datos';
 import * as N8N from '../n8n/fuente/logica.mjs';
+import { CALCULOS, P as PARAMS, PRODUCTOS } from '../src/lib/precios';
+import { esDeAres, importesCobro, lineasDeProducto, modoClave, parametrosCheckout, type FilaCatalogo, type LineaCobro } from '../src/lib/cobros';
 
 type R = { conjunto: string; caso: string; ok: boolean; detalle?: string };
 const resultados: R[] = [];
@@ -59,6 +61,43 @@ for (const c of leer<{ datos: DatosLead; puntuacion: number; temperatura: string
 const db = new PGlite();
 for (const f of readdirSync('db/migrations').filter((x) => x.endsWith('.sql') && !x.startsWith('003')).sort()) await db.exec(readFileSync(`db/migrations/${f}`, 'utf8'));
 const catalogo = (await db.query<Record<string, unknown>>('SELECT codigo, nombre, tipo, precio_mensual, alta_unica, precio_unidad, unidad FROM catalogo')).rows;
+
+// ---------- Precios calculados: una sola fuente para el portal, el catálogo y ARES ----------
+const portalHtml = readFileSync('public/portal.html', 'utf8');
+const textoPrecios = respuestaLocal('¿Cuánto cuesta?', false).texto;
+for (const p of PRODUCTOS.filter((x) => x.modo !== 'tramite')) {
+  const c = CALCULOS[p.codigo];
+  const fila = catalogo.find((x) => x.codigo === p.codigo);
+  const enCatalogo = c.modo === 'unico' ? Number(fila?.precio_unidad) : Number(fila?.precio_mensual);
+  anotar('precios', `${p.codigo}: no baja del suelo`, c.precio >= c.suelo * (1 - PARAMS.toleranciaSuelo), `precio ${c.precio} < suelo ${c.suelo}`);
+  anotar('precios', `${p.codigo}: está en la escalera`, PARAMS.escalera.includes(c.precio), `${c.precio}`);
+  anotar('precios', `${p.codigo}: el cliente recupera más de lo que paga`, c.retorno > 1, `retorno ${c.retorno}`);
+  anotar('precios', `${p.codigo}: alta = horas × tarifa − 10`, c.alta === (p.altaHoras ? p.altaHoras * PARAMS.tarifaHora - 10 : null), `${c.alta}`);
+  anotar('precios', `${p.codigo}: el catálogo cobra lo calculado`, enCatalogo === c.precio && (c.alta == null || Number(fila?.alta_unica) === c.alta), `catálogo ${enCatalogo}/${fila?.alta_unica} ≠ ${c.precio}/${c.alta}`);
+  anotar('precios', `${p.codigo}: el portal enseña el precio y su porqué`, portalHtml.includes(`${c.precio.toLocaleString('es-ES')} €`) && portalHtml.includes(`data-compra="${p.codigo}"`) || p.codigo === 'buroinstant', 'falta en public/portal.html');
+  if (p.modo === 'mensual' && !['flydish', 'hefesto', 'agora', 'r4'].includes(p.codigo) || ['flydish', 'agora', 'r4'].includes(p.codigo))
+    anotar('precios', `${p.codigo}: ARES dice el mismo precio`, textoPrecios.includes(`${c.precio.toLocaleString('es-ES')} €`), textoPrecios);
+}
+anotar('precios', 'el portal ya no anuncia precios antiguos', !/data-precio="(101|897) €\/mes/.test(portalHtml) && !portalHtml.includes('conversaciones ilimitadas'), 'quedan precios antiguos');
+anotar('precios', 'BUROFAST no entra en el catálogo con precio', catalogo.find((x) => x.codigo === 'burofast')?.precio_mensual == null && catalogo.find((x) => x.codigo === 'burofast')?.precio_unidad == null);
+
+// ---------- Cobros con Stripe: importes del servidor, nunca del navegador ----------
+for (const c of leer<{ caso: string; producto?: string; lineas?: LineaCobro[]; modo?: string; importes?: number[]; proforma?: number; error?: boolean; metadata?: Record<string, string>; parent?: unknown; deAres?: boolean; clave?: string; modo_clave?: string | null }>('cobros.jsonl')) {
+  if ('deAres' in c) { anotar('cobros', c.caso, esDeAres({ metadata: c.metadata, parent: c.parent as never }) === c.deAres); continue; }
+  if ('modo_clave' in c) { anotar('cobros', c.caso, modoClave(c.clave) === c.modo_clave, `${modoClave(c.clave)}`); continue; }
+  let lineas = c.lineas;
+  if (c.producto) {
+    const r = lineasDeProducto(catalogo.find((x) => x.codigo === c.producto) as FilaCatalogo | undefined);
+    if (c.error) { anotar('cobros', c.caso, 'error' in r, 'se ha vendido en línea'); continue; }
+    if ('error' in r) { anotar('cobros', c.caso, false, r.error); continue; }
+    lineas = r.lineas;
+  }
+  const p = parametrosCheckout({ origen: c.producto ? 'producto' : 'presupuesto', referencia: 'x', titulo: 'x', lineas: lineas!, pagoId: 1, urlOk: 'https://a/ok', urlCancelar: 'https://a/' });
+  const importes = p.line_items.map((l) => l.price_data.unit_amount);
+  const proforma = c.proforma == null || importesCobro(lineas!).ahora === c.proforma;
+  anotar('cobros', c.caso, p.mode === c.modo && JSON.stringify(importes) === JSON.stringify(c.importes) && proforma && p.metadata.app === 'ares',
+    `${p.mode} ${JSON.stringify(importes)} (esperado ${c.modo} ${JSON.stringify(c.importes)}; proforma ${importesCobro(lineas!).ahora})`);
+}
 for (const c of leer<{ caso: string; lineas: unknown[]; totalUnico: number; totalMensual: number; descartadas: number; valido?: boolean }>('presupuestos.jsonl')) {
   const r = nodoCode(N8N.CALCULAR_IMPORTES, [{ output: { titulo: c.caso, lineas: c.lineas, razonamiento: '' } }], { Ajustes: [{ TARIFA_HORA: '100', IVA_PCT: '21' }], 'Catálogo': catalogo })[0] as {
     totales: { totalUnico: number; totalMensual: number }; descartadas: string[]; valido: boolean; lineas: { cantidad: number; precio: number; recurrente: boolean }[];

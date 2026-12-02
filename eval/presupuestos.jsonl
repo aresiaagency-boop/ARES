@@ -1,9 +1,10 @@
-{"caso":"FLYDISH para 2 locales + 6 h","lineas":[{"codigo":"flydish","cantidad":2},{"codigo":"hora-ares","cantidad":6,"concepto":"Carga de carta y alérgenos"}],"totalUnico":726,"totalMensual":244.42,"descartadas":0}
-{"caso":"Plan Growth con su alta","lineas":[{"codigo":"growth","cantidad":1}],"totalUnico":592.9,"totalMensual":722.37,"descartadas":0}
-{"caso":"Código inventado se descarta","lineas":[{"codigo":"chatbot-x","cantidad":1},{"codigo":"essential","cantidad":1}],"totalUnico":350.9,"totalMensual":359.37,"descartadas":1}
-{"caso":"Servicio a medida sin horas no es válido","lineas":[{"codigo":"estudio-4k","cantidad":1}],"totalUnico":0,"totalMensual":0,"descartadas":1,"valido":false}
-{"caso":"HEFESTO + 8 h (coincide con la semilla demo)","lineas":[{"codigo":"hefesto","cantidad":1},{"codigo":"hora-ares","cantidad":8}],"totalUnico":968,"totalMensual":122.21,"descartadas":0}
-{"caso":"El modelo no puede subir el precio","lineas":[{"codigo":"hefesto","cantidad":1,"precio":5}],"totalUnico":0,"totalMensual":122.21,"descartadas":0}
-{"caso":"ÁGORA para una asociación (sobre Growth)","lineas":[{"codigo":"agora","cantidad":1}],"totalUnico":592.9,"totalMensual":722.37,"descartadas":0}
-{"caso":"Plataforma R4 + 10 h de integración de Gmail","lineas":[{"codigo":"r4","cantidad":1},{"codigo":"hora-ares","cantidad":10,"concepto":"Conexión del Gmail de obra"}],"totalUnico":2407.9,"totalMensual":1085.37,"descartadas":0}
-{"caso":"BUROFAST nunca entra en un presupuesto de A.R.E.S.","lineas":[{"codigo":"burofast","cantidad":1}],"totalUnico":0,"totalMensual":0,"descartadas":1,"valido":false}
+{"caso": "FLYDISH para 2 locales + 6 h", "lineas": [{"codigo": "flydish", "cantidad": 2}, {"codigo": "hora-ares", "cantidad": 6, "concepto": "Carga de carta y alérgenos"}], "totalUnico": 955.9, "totalMensual": 355.74, "descartadas": 0}
+{"caso": "Plan Growth con su alta", "lineas": [{"codigo": "growth", "cantidad": 1}], "totalUnico": 592.9, "totalMensual": 722.37, "descartadas": 0}
+{"caso": "Código inventado se descarta", "lineas": [{"codigo": "chatbot-x", "cantidad": 1}, {"codigo": "essential", "cantidad": 1}], "totalUnico": 350.9, "totalMensual": 298.87, "descartadas": 1}
+{"caso": "Servicio a medida sin horas no es válido", "lineas": [{"codigo": "estudio-4k", "cantidad": 1}], "totalUnico": 0, "totalMensual": 0, "descartadas": 1, "valido": false}
+{"caso": "HEFESTO + 8 h", "lineas": [{"codigo": "hefesto", "cantidad": 1}, {"codigo": "hora-ares", "cantidad": 8}], "totalUnico": 1439.9, "totalMensual": 238.37, "descartadas": 0}
+{"caso": "El modelo no puede subir el precio", "lineas": [{"codigo": "hefesto", "cantidad": 1, "precio": 5}], "totalUnico": 471.9, "totalMensual": 238.37, "descartadas": 0}
+{"caso": "ÁGORA para una asociación", "lineas": [{"codigo": "agora", "cantidad": 1}], "totalUnico": 713.9, "totalMensual": 722.37, "descartadas": 0}
+{"caso": "Plataforma R4 + 10 h de integración de Gmail", "lineas": [{"codigo": "r4", "cantidad": 1}, {"codigo": "hora-ares", "cantidad": 10, "concepto": "Conexión del Gmail de obra"}], "totalUnico": 2407.9, "totalMensual": 359.37, "descartadas": 0}
+{"caso": "BUROFAST nunca entra en un presupuesto de A.R.E.S.", "lineas": [{"codigo": "burofast", "cantidad": 1}], "totalUnico": 0, "totalMensual": 0, "descartadas": 1, "valido": false}
+{"caso": "BUROINSTANT: pago único por empresa, sin cuota", "lineas": [{"codigo": "buroinstant", "cantidad": 1}], "totalUnico": 117.37, "totalMensual": 0, "descartadas": 0}

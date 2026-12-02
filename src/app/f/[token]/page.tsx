@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { q, q1, num } from '@/lib/db';
 import { euros, importeMostrado } from '@/lib/importes';
 import Emblema from '@/components/Emblema';
+import BotonPago from '@/components/BotonPago';
+import { ventaAbierta } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Factura', robots: { index: false } };
@@ -42,6 +44,8 @@ export default async function FacturaPublica({ params }: { params: Promise<{ tok
           <span>IVA {num(f.iva_pct)} %</span><span>{euros(f.iva)}</span>
           <span>Total</span><b>{euros(f.total)}</b>
         </div>
+        {['emitida', 'enviada'].includes(f.estado) && ventaAbierta() && <BotonPago tipo="factura" token={token} texto={`Pagar ${euros(f.total)}`} />}
+        {f.estado === 'cobrada' && <p className="chip ok" style={{ justifySelf: 'start' }}>Cobrada</p>}
         {f.huella && <p className="mono tenue" style={{ fontSize: 11, wordBreak: 'break-all' }}>Huella del registro: {f.huella}</p>}
       </article>
     </main>

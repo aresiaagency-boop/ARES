@@ -18,8 +18,8 @@ try {
   await sql`CREATE TABLE IF NOT EXISTS ares_migraciones (nombre text PRIMARY KEY, aplicada timestamptz NOT NULL DEFAULT now())`;
   const hechas = new Set((await sql`SELECT nombre FROM ares_migraciones`).map((r) => r.nombre));
   for (const f of archivos) {
-    // Las migraciones son idempotentes: la 003 (estudio de mercado) se reaplica siempre para refrescar datos.
-    if (hechas.has(f) && !f.startsWith('003_')) continue;
+    // Las migraciones son idempotentes. Las generadas (003 estudio de mercado, 005 precios calculados) se reaplican siempre.
+    if (hechas.has(f) && !/^00[35]_/.test(f)) continue;
     await sql.begin(async (tx) => {
       await tx.unsafe(readFileSync(path.join(dir, f), 'utf8'));
       await tx`INSERT INTO ares_migraciones (nombre) VALUES (${f}) ON CONFLICT (nombre) DO UPDATE SET aplicada = now()`;

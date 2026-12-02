@@ -1,0 +1,17 @@
+{"caso":"FLYDISH en línea: cuota + alta en el primer cobro","producto":"flydish","modo":"subscription","importes":[17787,22990]}
+{"caso":"ÁGORA en línea","producto":"agora","modo":"subscription","importes":[72237,71390]}
+{"caso":"Plan Enterprise en línea","producto":"enterprise","modo":"subscription","importes":[144837,119790]}
+{"caso":"BUROINSTANT: pago único","producto":"buroinstant","modo":"payment","importes":[11737]}
+{"caso":"BUROFAST se contrata en su app","producto":"burofast","error":true}
+{"caso":"Las horas no se venden en línea","producto":"hora-ares","error":true}
+{"caso":"Un servicio a medida sin precio no se vende en línea","producto":"estudio-4k","error":true}
+{"caso":"Producto inventado","producto":"chatbot-x","error":true}
+{"caso":"Presupuesto con cuota: el primer cobro iguala a la proforma","lineas":[{"concepto":"FLYDISH","cantidad":2,"precio":147,"recurrente":true},{"concepto":"Alta","cantidad":1,"precio":190,"recurrente":false},{"concepto":"Carta","cantidad":6,"precio":100,"recurrente":false}],"modo":"subscription","importes":[35574,95590],"proforma":131164}
+{"caso":"Factura emitida: pago único por su total","lineas":[{"concepto":"Hora","cantidad":2.5,"precio":33.33,"recurrente":false}],"modo":"payment","importes":[10083],"proforma":10083}
+{"caso":"Evento de A.R.E.S.","metadata":{"app":"ares"},"deAres":true}
+{"caso":"Cuota de suscripción de A.R.E.S. (metadatos en el padre)","parent":{"subscription_details":{"metadata":{"app":"ares"}}},"deAres":true}
+{"caso":"Evento de BUROFAST en la cuenta compartida","metadata":{"app":"burofast"},"deAres":false}
+{"caso":"Evento sin metadatos","deAres":false}
+{"caso":"Clave real","clave":"sk_live_abc123","modo_clave":"live"}
+{"caso":"Clave restringida de prueba","clave":"rk_test_abc123","modo_clave":"test"}
+{"caso":"Una clave publicable no sirve","clave":"pk_live_abc123","modo_clave":null}

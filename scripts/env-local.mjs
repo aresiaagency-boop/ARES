@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Crea o actualiza el archivo local de variables (.env.local) sin mostrar nunca los valores.
 // Uso:  npm run env:local                 → pide HF_CREDENTIALS
-//       npm run env:local -- DATABASE_URL N8N_WEBHOOK_KEY   → pide esas claves
+//       npm run env:local -- STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET   → pide esas claves
 // El archivo está en .gitignore: nunca se sube al repositorio.
 import { existsSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -34,6 +34,14 @@ let texto = existsSync(destino) ? readFileSync(destino, 'utf8') : (existsSync(pl
 for (const clave of claves) {
   const valor = await leerOculto(`${clave} (no se mostrará): `);
   if (!valor) { console.log(`  ${clave}: vacío, no se cambia.`); continue; }
+  if (clave === 'STRIPE_SECRET_KEY' && !/^(sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(valor)) {
+    console.log('  STRIPE_SECRET_KEY empieza por sk_live_, sk_test_, rk_live_ o rk_test_. No se guarda.');
+    continue;
+  }
+  if (clave === 'STRIPE_WEBHOOK_SECRET' && !/^whsec_[A-Za-z0-9]+$/.test(valor)) {
+    console.log('  STRIPE_WEBHOOK_SECRET empieza por whsec_. No se guarda.');
+    continue;
+  }
   if (clave === 'HF_CREDENTIALS' && !/^[^:\s]+:[^:\s]+$/.test(valor)) {
     console.log('  HF_CREDENTIALS debe tener el formato key-id:key-secret. No se guarda.');
     continue;

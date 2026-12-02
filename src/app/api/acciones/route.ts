@@ -87,8 +87,11 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
         registro_ts = $8::timestamptz, estado = 'emitida', emitida = now(), token_publico = coalesce(token_publico, $9) WHERE id = $1 AND estado = 'proforma' RETURNING id`,
         [id, serie, numero, codigo, fecha, h, previa?.huella ?? null, ts, token()]);
       if (!r.length) return { ok: false, error: 'Otra acción emitió esta factura a la vez.', status: 409 };
+      // Si ya se cobró con Stripe, la factura nace cobrada.
+      const pagada = await q1<{ pagado: string }>(`SELECT pagado FROM pagos WHERE factura_id = $1 AND estado = 'pagado' ORDER BY pagado DESC LIMIT 1`, [id]);
+      if (pagada) await q(`UPDATE facturas SET estado = 'cobrada', cobrada = $2 WHERE id = $1 AND estado = 'emitida'`, [id, pagada.pagado]);
       if (n8nListo()) await llamarN8n('ares-facturas', { accion: 'emitida', factura_id: id }, 10_000);
-      return { ok: true, aviso: `Emitida ${codigo}.` };
+      return { ok: true, aviso: `Emitida ${codigo}${pagada ? ' y marcada como cobrada (pagada con Stripe)' : ''}.` };
     }
     case 'factura.cobrada':
       return cambio(await q(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada') RETURNING id`, [id]), 'Solo se cobra una factura emitida.');

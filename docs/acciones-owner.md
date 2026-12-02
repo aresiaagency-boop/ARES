@@ -31,10 +31,24 @@ Sigue `n8n/README.md`: 8 credenciales, importar 00 → 05, rellenar «Ajustes»,
 ## 5. Evolution API
 Webhook de la instancia → `https://ares-n8n.7dklrk.easypanel.host/webhook/ares-whatsapp` con la cabecera `x-ares-key`.
 
-## 6. GoHighLevel (opcional)
+## 6. Stripe → CaixaBank (pasarela de pago)
+Cuenta: https://dashboard.stripe.com/acct_1U6yjPHpT9pLYTca/dashboard (compartida con FLYDISH y BUROFAST: el webhook de A.R.E.S. solo procesa sus propios pagos).
+1. **Cuenta bancaria**: Stripe → Ajustes → *Liquidaciones* (Payouts) → añade o confirma la cuenta de **CaixaBank** como cuenta de liquidación en EUR y elige la frecuencia (diaria o semanal). El IBAN lo escribes tú; nunca en el chat.
+2. **Clave**: Desarrolladores → Claves de API → copia la *clave secreta* (o crea una restringida con escritura en Checkout Sessions, Customers, Products y Prices, y lectura en Subscriptions, Invoices y Payouts). Pégala en Vercel como `STRIPE_SECRET_KEY`.
+3. **Webhook**: Desarrolladores → Webhooks → *Añadir destino* → URL `https://aresiasystem.vercel.app/api/pagos/stripe/webhook`, eventos:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.deleted`, `charge.refunded`.
+   Copia el *secreto de firma* (`whsec_…`) a Vercel como `STRIPE_WEBHOOK_SECRET`.
+4. **Datos fiscales**: en Vercel, `ARES_RAZON_SOCIAL`, `ARES_NIF` y `ARES_DOMICILIO` de la sociedad. Sin NIF la venta en línea sigue cerrada (el portal reserva por WhatsApp).
+5. **Métodos de pago**: Ajustes → Métodos de pago → activa tarjeta y, si quieres, adeudo SEPA (los pagos SEPA llegan como «en proceso» hasta que el banco confirma).
+6. Redespliega. En la consola, **Cobros** debe mostrar «venta en línea abierta» y, tras la primera liquidación, «Liquida en CAIXABANK ···· 1234».
+7. Prueba primero con claves de prueba (`sk_test_…`, tarjeta 4242 4242 4242 4242) y cambia a las reales al terminar.
+
+Stripe cobra; la **factura** la emites tú desde *Facturas* (Veri*Factu): cada pago crea una proforma y una tarea «Emitir la factura…»; al emitirla queda como cobrada.
+
+## 7. GoHighLevel (opcional)
 Si el portal sigue viviendo en GHL, sustituye el bloque por `docs/bloque-ghl.html`: el chat y el formulario llaman a la plataforma (`ARES_ORIGENES_PERMITIDOS` ya incluye aresiaagency.com).
 
-## 7. Antes de lanzar campañas
+## 8. Antes de lanzar campañas
 - Retira de aresiaagency.com los testimonios y contadores de ejemplo (no son clientes reales).
 - Crea las cuentas de Instagram y TikTok de A.R.E.S.
 - Sube imágenes de producto (≥ 200 px) a Higgsfield Ads Studio, marca «A.R.E.S. IA Agency».

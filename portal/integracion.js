@@ -83,4 +83,45 @@
           .then(function () { enviar.disabled = false; });
       });
     }
-  })();
+  
+    /* ---------- pago con Stripe ----------
+       El portal solo pregunta si la venta en línea está abierta y QUÉ se compra; el importe lo calcula el servidor.
+       Si la venta sigue cerrada o algo falla, el botón conserva la reserva por WhatsApp. */
+    var NO_EN_LINEA = { burofast: true };
+    var ventaAbierta = false;
+    fetch(api + "/api/pagos/estado", { credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.activos) return;
+        ventaAbierta = true;
+        raiz.querySelectorAll("[data-compra]").forEach(function (b) {
+          if (NO_EN_LINEA[b.getAttribute("data-compra")]) return;
+          b.textContent = "Contratar";
+          b.removeAttribute("target");
+        });
+        var aviso = document.getElementById("ar-aviso-reserva");
+        if (aviso) aviso.remove();
+      })
+      .catch(function () {});
+    raiz.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-compra]");
+      if (!b || !ventaAbierta) return;
+      var producto = b.getAttribute("data-compra");
+      if (NO_EN_LINEA[producto]) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (b.getAttribute("aria-busy") === "true") return;
+      var texto = b.textContent;
+      var reserva = b.href;
+      b.setAttribute("aria-busy", "true");
+      b.textContent = "Abriendo el pago seguro…";
+      fetch(api + "/api/pagos/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ producto: producto }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          if (d && d.url) { window.location.assign(d.url); return; }
+          b.removeAttribute("aria-busy"); b.textContent = texto;
+          if (reserva) window.open(reserva, "_blank", "noopener");
+        })
+        .catch(function () { b.removeAttribute("aria-busy"); b.textContent = texto; if (reserva) window.open(reserva, "_blank", "noopener"); });
+    }, true);
+})();

@@ -96,6 +96,9 @@ async function ejecutar(accion: string, id: number, extra: { etapa?: string }, a
       if (n8nListo()) await llamarN8n('ares-facturas', { accion: 'emitida', factura_id: id }, 10_000);
       return { ok: true, aviso: `Emitida ${codigo}${pagada ? ' y marcada como cobrada (pagada con Stripe)' : ''}.` };
     }
+    // ---------- Tareas que un cobro deja al owner (emitir, activar, reembolsar en Stripe) ----------
+    case 'tarea.hecha':
+      return cambio(await q(`UPDATE tareas_agente SET estado = 'hecha', terminada = now(), salida = jsonb_build_object('cerrada_por', $2::text) WHERE id = $1 AND estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}' RETURNING id`, [id, actor]), 'Esa tarea ya estaba cerrada.');
     case 'factura.cobrada':
       return cambio(await q(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada') RETURNING id`, [id]), 'Solo se cobra una factura emitida.');
     // ---------- Estudio Viral ----------

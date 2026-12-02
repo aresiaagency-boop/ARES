@@ -182,7 +182,9 @@ WHERE m.creado > now() - ($1 || ' hours')::interval ORDER BY c.id, m.creado LIMI
   // Cola: órdenes que la consola dejó pendientes mientras n8n no respondía
   programa(f, 'Cola cada 5 min', { field: 'minutes', minutesInterval: 5 }, [0, 900]);
   sql(f, 'Tareas pendientes', `UPDATE tareas_agente SET estado = 'en_curso' WHERE id IN (
-  SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days' ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED
+  SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days'
+    AND agente IN ('ares','hermes','crm','presupuestos','facturas','estudio-viral')
+  ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED
 ) RETURNING id, agente, orden, entrada;`, null, [220, 900]);
   f.con('Cola cada 5 min', 'Tareas pendientes');
   si(f, '¿Hay tareas?', 'Boolean($json.id)', [440, 900]);

@@ -36,7 +36,7 @@ function bloque(c: Calculo, p: Producto): string {
   const lineas = [
     fila('Tiempo que recuperas', `${num(c.horasAhorradas)} h ${unidad} × ${eur(c.costeHora, 2)}/h = <b>${eur(Math.round(c.valorTiempo))}</b><small>${tareas}</small>`),
     ...(p.protegido ? [fila('Lo que dejas de perder', `<b>${eur(Math.round(c.valorProtegido))}</b> ${unidad}<small>${esc(p.protegido.como)}</small>`)] : []),
-    fila('Lo que cuesta servirte', `<b>${eur(Math.ceil(c.coste))}</b> ${unidad}<small>${costeServir(c, p)} (soporte a ${P.tarifaHora} €/h). Sobre IA, vídeo y servidores se aplica un margen × ${P.multiplicadorPropio}; mensajes y voz van al coste.</small>`),
+    fila('Lo que cuesta servirte', `<b>${eur(Math.ceil(c.coste))}</b> ${unidad}<small>${costeServir(c, p)} (soporte a ${P.tarifaHora} €/h). Es el coste sin margen; el mínimo del precio añade un margen × ${P.multiplicadorPropio} sobre IA, vídeo y servidores (mensajes y voz, al coste).</small>`),
     fila('Tu retorno', `<b>${num(c.retorno)} € por cada euro</b>${c.porDia ? ` · ${eur(c.porDia, 2)} al día` : ''}`),
     fila('Mercado', p.mercado.map((m) => esc(FUENTES[m].texto)).join('; ')),
   ].join('');
@@ -50,7 +50,7 @@ function bloquePlanes(): string {
   const filas = planes.map(([c, p]) => `<tr><th>${esc(c.nombre.replace('Plan ', ''))}</th><td>${esc(p.cliente)}</td><td>${costeServir(c, p)}</td><td>${num(c.horasAhorradas)} h → ${eur(Math.round(c.valor))}</td><td><b>${eur(c.precio)}</b><small>alta ${eur(c.alta ?? 0)}</small></td></tr>`).join('');
   return `<details class="ar-porque ar-porque--planes"><summary><span>Cómo se calcula cada plan</span><b>coste real + horas de soporte + valor para ti</b></summary><div class="ar-porque__cuerpo">`
     + `<p class="ar-porque__desliza" aria-hidden="true">Desliza la tabla →</p><div class="ar-porque__tabla" tabindex="0" role="region" aria-label="Cálculo de cada plan"><table><thead><tr><th>Plan</th><th>Caso de cálculo</th><th>Lo que cuesta servirte</th><th>Tiempo que recuperas</th><th>Precio</th></tr></thead><tbody>${filas}</tbody></table></div>`
-    + `<p class="ar-porque__fuentes">La voz cuesta ${eur(P.vozEurMinuto, 2)} el minuto y los mensajes de WhatsApp los cobra Meta por envío: se repercuten al coste. El alta son las horas de implantación a ${P.tarifaHora} €/h. Fuentes: ${(['voz', 'whatsapp', 'claude', 'ineHora', 'stripe'] as IdFuente[]).map(enlaceFuente).join(' · ')}.</p></div></details>`;
+    + `<p class="ar-porque__fuentes">La voz cuesta ${eur(P.vozEurMinuto, 2)} el minuto y los mensajes de WhatsApp los cobra Meta por envío: se repercuten al coste. El alta son las horas de implantación a ${P.tarifaHora} €/h, menos 10 €. Fuentes: ${(['voz', 'whatsapp', 'claude', 'ineHora', 'stripe'] as IdFuente[]).map(enlaceFuente).join(' · ')}.</p></div></details>`;
 }
 
 // 1. portal/precios.json

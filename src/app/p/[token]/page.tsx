@@ -32,7 +32,7 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
         </header>
         <table className="tabla">
           <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>
-          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}{l.recurrente ? ' · mensual' : ''}</td><td className="num">{num(l.cantidad)} {l.unidad}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
+          <tbody>{lineas.map((l, i) => <tr key={i}><td>{l.concepto}{l.recurrente && !/mensual/i.test(l.concepto) ? ' · mensual' : ''}</td><td className="num">{num(l.cantidad)} {l.unidad}</td><td className="num">{euros(l.precio)}</td><td className="num">{euros(importeMostrado(num(l.cantidad), num(l.precio)))}</td></tr>)}</tbody>
         </table>
         <div className="totales">
           <span>Base pago único</span><span>{euros(p.base_unica)}</span>

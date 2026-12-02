@@ -16,7 +16,7 @@ export const FUENTES = {
   ineHora: { texto: 'INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 €', url: 'https://www.ine.es/dyngs/Prensa/ETCL2T26.htm' },
   ineHosteleria: { texto: 'INE, Encuesta Anual de Coste Laboral 2025: hostelería, 23.690,02 € por trabajador y año', url: 'https://ine.es/dyngs/Prensa/EACL2025.htm' },
   claude: { texto: 'Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20', url: 'https://platform.claude.com/docs/en/about-claude/pricing' },
-  fable: { texto: 'Fable 5.2 a 8/40 USD por millón de tokens (página de precios de Claude, nov-2026)', url: 'https://www.cloudzero.com/blog/claude-mythos-pricing/' },
+  fable: { texto: 'Fable 5.2 a 8/40 USD por millón de tokens (CloudZero, con la página de precios de Claude, nov-2026)', url: 'https://www.cloudzero.com/blog/claude-mythos-pricing/' },
   whatsapp: { texto: 'Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 €', url: 'https://meetergo.com/es/blog/whatsapp-business-precio' },
   stripe: { texto: 'Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente', url: 'https://stripe.com/es/pricing' },
   higgsfield: { texto: 'Higgsfield: Seedance 2.5, 8 s a 720p = 56 créditos; plan Plus 49 $/mes por 1.000 créditos. Calculamos el crédito a 0,059 € (paquete de 500 por 29,41 €), más caro que en el plan', url: 'https://higgsfield.ai/blog/seedance-2-5-pricing-2026' },

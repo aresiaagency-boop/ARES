@@ -2,13 +2,14 @@ import { q, q1, MODO, num } from '@/lib/db';
 import { euros } from '@/lib/importes';
 import { cuentaDeLiquidacion, enlaceDashboard, modoStripe, stripeListo, ventaAbierta, webhookListo } from '@/lib/stripe';
 import InfoPunto from '@/components/InfoPunto';
+import BotonAccion from '@/components/BotonAccion';
 
 type FilaPago = { id: number; origen: string; referencia: string; nombre: string | null; email: string | null; importe: string; importe_mensual: string | null; estado: string; stripe_pago: string | null; stripe_suscripcion: string | null; factura_id: number | null; creado: string; pagado: string | null; livemode: boolean | null };
 const ETIQUETA: Record<string, string> = { producto: 'Producto', presupuesto: 'Presupuesto', factura: 'Factura', cuota: 'Cuota' };
 const TONO: Record<string, string> = { pagado: 'ok', procesando: 'pend', pendiente: 'pend', fallido: 'mal', reembolsado: 'mal', caducado: '' };
 
 export default async function SeccionCobros() {
-  const [pagos, subs, k, cuenta] = await Promise.all([
+  const [pagos, subs, k, cuenta, tareas] = await Promise.all([
     q<FilaPago>('SELECT p.id, p.origen, coalesce(c.nombre, p.referencia) AS referencia, p.nombre, p.email, p.importe, p.importe_mensual, p.estado, p.stripe_pago, p.stripe_suscripcion, p.factura_id, p.creado, p.pagado, p.livemode FROM pagos p LEFT JOIN catalogo c ON c.codigo = p.referencia ORDER BY p.creado DESC LIMIT 40'),
     q<{ stripe_suscripcion: string; referencia: string; email: string | null; importe_mensual: string; estado: string; creada: string }>('SELECT s.stripe_suscripcion, coalesce(c.nombre, s.referencia) AS referencia, s.email, s.importe_mensual, s.estado, s.creada FROM suscripciones s LEFT JOIN catalogo c ON c.codigo = s.referencia ORDER BY s.creada DESC LIMIT 40'),
     q1<{ mes: string; mrr: string; pendientes: number; fallidos: number }>(`SELECT
@@ -17,6 +18,7 @@ export default async function SeccionCobros() {
       (SELECT count(*)::int FROM pagos WHERE estado IN ('pendiente','procesando') AND creado > now() - interval '2 days') AS pendientes,
       (SELECT count(*)::int FROM pagos WHERE estado = 'fallido' AND creado > now() - interval '30 days') AS fallidos`),
     cuentaDeLiquidacion(),
+    q<{ id: number; agente: string; orden: string; creada: string }>(`SELECT id, agente, orden, creada FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}' ORDER BY creada DESC LIMIT 30`),
   ]);
   const modo = modoStripe();
   const esCaixa = cuenta?.banco ? /caixa/i.test(cuenta.banco) : null;
@@ -47,6 +49,19 @@ export default async function SeccionCobros() {
         <div className="vidrio kpi"><small>Cuotas activas</small><strong>{euros(num(k?.mrr))}</strong><span>al mes, IVA incluido</span></div>
         <div className="vidrio kpi"><small>En curso</small><strong>{k?.pendientes ?? 0}</strong><span>pagos abiertos o en proceso</span></div>
         <div className="vidrio kpi"><small>Fallidos (30 días)</small><strong style={{ color: k?.fallidos ? 'var(--rojo)' : undefined }}>{k?.fallidos ?? 0}</strong><span>avisa al cliente</span></div>
+      </section>
+
+      <section className="vidrio panel" aria-label="Tareas para ti">
+        <header><h2>Para ti{tareas.length ? ` · ${tareas.length}` : ''}</h2></header>
+        {tareas.length === 0 ? <p className="tenue">Nada pendiente. Aquí aparece lo que deja cada cobro: emitir la factura, activar el servicio, reembolsar un cobro duplicado o avisar de un pago fallido.</p> : (
+          <ul className="lista-tareas">{tareas.map((t) => (
+            <li key={t.id}>
+              <div><span className={`chip ${/duplicado|fall|impag|cancelad|Reembolso/i.test(t.orden) ? 'mal' : 'oro'}`}>{t.agente}</span> {t.orden}
+                <div className="tenue" style={{ fontSize: 12.5 }}>{new Date(t.creada).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div></div>
+              <BotonAccion accion="tarea.hecha" id={t.id} texto="Hecho" />
+            </li>
+          ))}</ul>
+        )}
       </section>
 
       <section className="vidrio panel">

@@ -9,10 +9,14 @@ export default function BotonPago({ tipo, token, texto, detalle }: { tipo: 'pres
     if (estado === 'abriendo') return;
     setEstado('abriendo');
     try {
-      const r = await fetch('/api/pagos/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [tipo]: token }) });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.url) { window.location.assign(d.url); return; }
-      setError(d.error ?? 'No se pudo abrir el pago.');
+      // Si otra pestaña está abriendo este mismo pago, el servidor pide reintentar y devuelve su misma sesión.
+      for (let intento = 0; intento < 4; intento++) {
+        const r = await fetch('/api/pagos/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ [tipo]: token }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.url) { window.location.assign(d.url); return; }
+        if (!d.reintentar || intento === 3) { setError(d.error ?? 'No se pudo abrir el pago.'); break; }
+        await new Promise((ok) => setTimeout(ok, 1500));
+      }
     } catch {
       setError('Sin conexión. Inténtalo de nuevo.');
     }

@@ -231,7 +231,7 @@ Mercado: Agentes de WhatsApp para pymes: Respond.io 79–249 €/mes; agente a m
 - INE, Encuesta Trimestral de Coste Laboral, 2.º trimestre 2026: coste por hora efectiva 26,18 € — https://www.ine.es/dyngs/Prensa/ETCL2T26.htm
 - INE, Encuesta Anual de Coste Laboral 2025: hostelería, 23.690,02 € por trabajador y año — https://ine.es/dyngs/Prensa/EACL2025.htm
 - Precios de la API de Claude (USD por millón de tokens): Haiku 5.5 0,10/0,50; Sonnet 5.5 2/10; Opus 5.5 4/20 — https://platform.claude.com/docs/en/about-claude/pricing
-- Fable 5.2 a 8/40 USD por millón de tokens (página de precios de Claude, nov-2026) — https://www.cloudzero.com/blog/claude-mythos-pricing/
+- Fable 5.2 a 8/40 USD por millón de tokens (CloudZero, con la página de precios de Claude, nov-2026) — https://www.cloudzero.com/blog/claude-mythos-pricing/
 - Meta, mensajes en España (ago-2026): utilidad 0,0166 €, marketing 0,0509 € — https://meetergo.com/es/blog/whatsapp-business-precio
 - Stripe España: 1,5 % + 0,25 € por tarjeta del EEE; Billing 0,7 % del volumen recurrente — https://stripe.com/es/pricing
 - Higgsfield: Seedance 2.5, 8 s a 720p = 56 créditos; plan Plus 49 $/mes por 1.000 créditos. Calculamos el crédito a 0,059 € (paquete de 500 por 29,41 €), más caro que en el plan — https://higgsfield.ai/blog/seedance-2-5-pricing-2026

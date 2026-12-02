@@ -1,14 +1,13 @@
 import { z } from 'zod';
 import { q, q1, auditar } from '@/lib/db';
 import { llamarN8n, n8nListo } from '@/lib/n8n';
-import { respuestaLocal, clasificarLocal } from '@/lib/orquestador';
+import { respuestaLocal, clasificarLocal, detectarIdioma, CERRADA } from '@/lib/orquestador';
 import { cabecerasCors, dentroDeRitmo, ipDe, json } from '@/lib/http';
 
 // Chat público del portal («Habla con ARES»). Canal 'web' del orquestador.
 export const maxDuration = 30;
 const Cuerpo = z.object({ sesion: z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/), mensaje: z.string().trim().min(1).max(1000), presentado: z.boolean().optional() });
 const BIENVENIDA = 'Hola, soy ARES, la inteligencia artificial de A.R.E.S. ¿Qué se te escapa en tu negocio? También puedo prepararte un presupuesto o reservarte una demo.';
-const CERRADA = 'Pediste la baja y esta conversación está cerrada: no te escribiremos. Si quieres que te atendamos de nuevo, escríbenos a aresiaagency@gmail.com.';
 
 export function OPTIONS(req: Request) {
   return new Response(null, { status: 204, headers: cabecerasCors(req.headers.get('origin')) });
@@ -32,7 +31,11 @@ export async function POST(req: Request) {
   const ruta = clasificarLocal(mensaje);
   await q(`INSERT INTO mensajes (conversacion_id, rol, texto, intencion, agente_destino) VALUES ($1, 'cliente', $2, $3, $4)`, [conv!.id, mensaje, ruta.intencion, ruta.agente]);
 
-  if (conv!.estado === 'cerrada') return json({ ok: true, respuesta: CERRADA }, 200, cors);
+  if (conv!.estado === 'cerrada') {
+    // En el idioma en que habla (sus últimos mensajes, no solo este: «?» no dice nada del idioma).
+    const suyos = await q1<{ t: string | null }>(`SELECT string_agg(texto, ' ') AS t FROM (SELECT texto FROM mensajes WHERE conversacion_id = $1 AND rol = 'cliente' ORDER BY id DESC LIMIT 4) m`, [conv!.id]);
+    return json({ ok: true, respuesta: CERRADA[detectarIdioma(suyos?.t ?? mensaje)] }, 200, cors);
+  }
   if (conv!.estado === 'humano') {
     return json({ ok: true, respuesta: 'Una persona del equipo está llevando esta conversación y te contestará por aquí.' }, 200, cors);
   }

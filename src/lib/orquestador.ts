@@ -57,6 +57,13 @@ export const PRESENTACION: Record<string, string> = {
   de: 'Hallo, ich bin ARES, die KI von A.R.E.S.',
 };
 
+/** Respuesta a quien escribe después de darse de baja, en su idioma: la conversación sigue cerrada. */
+export const CERRADA: Record<'es' | 'en' | 'de', string> = {
+  es: 'Pediste la baja y esta conversación está cerrada: no te escribiremos. Si quieres que te atendamos de nuevo, escríbenos a aresiaagency@gmail.com.',
+  en: 'You unsubscribed and this conversation is closed: we will not write to you. If you want us to help you again, email aresiaagency@gmail.com.',
+  de: 'Sie haben sich abgemeldet und dieses Gespräch ist geschlossen: Wir schreiben Ihnen nicht mehr. Wenn wir Ihnen wieder helfen sollen, schreiben Sie an aresiaagency@gmail.com.',
+};
+
 export function detectarIdioma(texto: string): 'es' | 'en' | 'de' {
   const t = quitarTildes(texto);
   if (/\b(hallo|ich|und|nicht|bitte|danke|wohnung|kostet|guten|abmelden|mensch)\b/.test(t)) return 'de';

@@ -24,5 +24,5 @@ export async function POST(req: Request) {
   const b = Cuerpo.safeParse(await req.json().catch(() => ({})));
   if (!b.success) return json({ ok: false, error: 'Petición no válida.' }, 400, cors);
   const r = await abrirCobro({ ...b.data, volver: req.headers.get('referer') ?? undefined });
-  return r.ok ? json({ ok: true, url: r.url }, 200, cors) : json({ ok: false, error: r.error }, r.status, cors);
+  return r.ok ? json({ ok: true, url: r.url }, 200, cors) : json({ ok: false, error: r.error, ...(r.reintentar ? { reintentar: true } : {}) }, r.status, cors);
 }

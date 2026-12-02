@@ -5,7 +5,8 @@ import { q, q1, auditar, num } from './db';
 import { esDeAres, importesCobro, lineasDeProducto, parametrosCheckout, type FilaCatalogo, type LineaCobro, type Origen } from './cobros';
 import { origenApp, stripe } from './stripe';
 
-type Resultado = { ok: true; url: string } | { ok: false; error: string; status: number };
+type Resultado = { ok: true; url: string } | { ok: false; error: string; status: number; reintentar?: boolean };
+const ABRIENDO: Resultado = { ok: false, error: 'Estamos abriendo tu pago seguro: un momento.', status: 409, reintentar: true };
 const token = () => randomBytes(18).toString('base64url');
 
 /** Solo se vuelve a una página de la propia app: compara el origen completo, no un prefijo del texto. */
@@ -83,9 +84,12 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
     const abierto = await pagoAbierto(presupuestoId, facturaId, imp.ahora);
     if (abierto) return abierto;
   }
+  // Los índices únicos de la 007 dejan un solo pago abierto por presupuesto o factura: si otro clic se adelantó,
+  // no se abre una segunda sesión de Stripe, se reutiliza la suya.
   const pago = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, presupuesto_id, factura_id, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb) RETURNING id`,
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb) ON CONFLICT DO NOTHING RETURNING id`,
     [origen, referencia, presupuestoId, facturaId, contactoId, e.email ?? null, imp.mensual > 0 ? 'subscription' : 'payment', imp.ahora / 100, imp.mensual ? imp.mensual / 100 : null, ivaPct, JSON.stringify(lineas)]);
+  if (!pago) return (await pagoAbierto(presupuestoId, facturaId, imp.ahora)) ?? ABRIENDO;
   const params = parametrosCheckout({ origen, referencia, titulo, lineas, ivaPct, email: e.email, pagoId: pago!.id, urlOk: `${origenApp()}/pago/ok`, urlCancelar: volverSeguro(e.volver, volver) });
   try {
     const sesion = await stripe().checkout.sessions.create(params as Stripe.Checkout.SessionCreateParams, { idempotencyKey: `ares-pago-${pago!.id}` });
@@ -103,11 +107,16 @@ export async function abrirCobro(e: { producto?: string; presupuesto?: string; f
 /** Si ya hay un cobro en marcha para lo mismo, se reutiliza su sesión de Stripe (o se avisa) en vez de abrir otra:
  *  dos pestañas o dos enlaces no pueden acabar en dos cargos. */
 async function pagoAbierto(presupuestoId: number | null, facturaId: number | null, ahora: number): Promise<Resultado | null> {
-  const previos = await q<{ id: number; estado: string; stripe_sesion: string | null }>(`SELECT id, estado, stripe_sesion FROM pagos
+  const previos = await q<{ id: number; estado: string; stripe_sesion: string | null; reciente: boolean }>(`SELECT id, estado, stripe_sesion, creado > now() - interval '2 minutes' AS reciente FROM pagos
     WHERE estado IN ('pendiente','procesando') AND (presupuesto_id = $1 OR factura_id = $2) ORDER BY id DESC`, [presupuestoId, facturaId]);
   for (const g of previos) {
     if (g.estado === 'procesando') return { ok: false, error: 'Tu pago se está confirmando (adeudo o transferencia). Te avisamos en cuanto llegue.', status: 409 };
-    if (!g.stripe_sesion) { await q(`UPDATE pagos SET estado = 'fallido' WHERE id = $1 AND estado = 'pendiente'`, [g.id]); continue; }
+    if (!g.stripe_sesion) {
+      // Otra petición lo está abriendo ahora mismo (espera a Stripe): no se toca, se pide reintentar.
+      if (g.reciente) return ABRIENDO;
+      await q(`UPDATE pagos SET estado = 'fallido' WHERE id = $1 AND estado = 'pendiente' AND stripe_sesion IS NULL`, [g.id]);
+      continue;
+    }
     let s: Stripe.Checkout.Session;
     try {
       s = await stripe().checkout.sessions.retrieve(g.stripe_sesion);
@@ -120,6 +129,14 @@ async function pagoAbierto(presupuestoId: number | null, facturaId: number | nul
     await q(`UPDATE pagos SET estado = 'caducado' WHERE id = $1 AND estado = 'pendiente'`, [g.id]);
   }
   return null;
+}
+
+/** PaymentIntent con el que se pagó una factura de Stripe (cuotas y primer cobro de una suscripción). */
+async function piDeFactura(factura: string): Promise<string | null> {
+  return stripe().invoicePayments.list({ invoice: factura, limit: 1 }).then((r) => {
+    const x = r.data[0]?.payment?.payment_intent;
+    return typeof x === 'string' ? x : x?.id ?? null;
+  }).catch(() => null);
 }
 
 /** Los cargos de las cuotas los crea Stripe Billing sin nuestra metadata: un reembolso es nuestro si su PaymentIntent
@@ -159,19 +176,21 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
     }
     case 'invoice.paid': {
       const inv = ev.data.object as Stripe.Invoice;
-      if (inv.billing_reason === 'subscription_create') return 'primera cuota: la registra checkout.session.completed';
       const sub = inv.parent?.subscription_details?.subscription;
       const subId = typeof sub === 'string' ? sub : sub?.id;
+      if (inv.billing_reason === 'subscription_create') {
+        // El pago lo registra checkout.session.completed; aquí solo se asegura su PaymentIntent (puede llegar antes o después).
+        const pi = subId ? await piDeFactura(inv.id) : null;
+        if (pi) await q(`UPDATE pagos SET stripe_pago = coalesce(stripe_pago, $2) WHERE stripe_suscripcion = $1 AND origen <> 'cuota'`, [subId, pi]);
+        return 'primera cuota: la registra checkout.session.completed';
+      }
       const s = subId ? await q1<{ referencia: string; contacto_id: number | null; email: string | null; lineas: LineaCobro[]; importe_mensual: string; iva_pct: string | null }>(
         'SELECT s.*, g.iva_pct FROM suscripciones s LEFT JOIN pagos g ON g.id = s.pago_id WHERE s.stripe_suscripcion = $1', [subId]) : null;
       if (!s) return 'cuota sin suscripción local';
       const ya = await q1<{ id: number }>('SELECT id FROM pagos WHERE stripe_factura = $1', [inv.id]);
       if (ya) return 'cuota ya registrada';
       const iva = num(s.iva_pct ?? 21);
-      const pi = await stripe().invoicePayments.list({ invoice: inv.id, limit: 1 }).then((r) => {
-        const x = r.data[0]?.payment?.payment_intent;
-        return typeof x === 'string' ? x : x?.id ?? null;
-      }).catch(() => null);
+      const pi = await piDeFactura(inv.id);
       const p = await q1<{ id: number }>(`INSERT INTO pagos (origen, referencia, contacto_id, email, modo, importe, importe_mensual, iva_pct, lineas, estado, stripe_suscripcion, stripe_factura, stripe_pago, livemode, pagado)
         VALUES ('cuota', $1, $2, $3, 'subscription', $4, $5, $6, $7::jsonb, 'pagado', $8, $9, $10, $11, now()) RETURNING id`,
         [s.referencia, s.contacto_id, s.email, inv.amount_paid / 100, num(s.importe_mensual), iva, JSON.stringify(s.lineas), subId, inv.id, pi, inv.livemode]);
@@ -209,7 +228,9 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
 }
 
 async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<string> {
-  const cambio = await q1<{ id: number }>(`UPDATE pagos SET estado = 'pagado', pagado = now() WHERE id = $1 AND estado IN ('pendiente','procesando') RETURNING id`, [pago.id]);
+  // Si Stripe dice que está pagado, es dinero real aunque aquí constara como fallido o caducado (una sesión que se
+  // pagó mientras se daba por perdida): se registra y el cerrojo del presupuesto o la factura decide si es un duplicado.
+  const cambio = await q1<{ id: number }>(`UPDATE pagos SET estado = 'pagado', pagado = now() WHERE id = $1 AND estado IN ('pendiente','procesando','fallido','caducado') RETURNING id`, [pago.id]);
   if (!cambio) return 'ya estaba pagado';
   const d = s.customer_details;
   const email = d?.email?.toLowerCase() ?? null;
@@ -217,7 +238,9 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
   const nif = d?.tax_ids?.[0]?.value?.toUpperCase() ?? null;
   const dir = d?.address ? [d.address.line1, d.address.line2, d.address.postal_code, d.address.city, d.address.country].filter(Boolean).join(', ') : '';
   const subId = typeof s.subscription === 'string' ? s.subscription : s.subscription?.id ?? null;
-  const piId = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id ?? null;
+  // En modo suscripción Checkout no trae payment_intent: el del primer cobro está en su factura inicial.
+  const factStripe = typeof s.invoice === 'string' ? s.invoice : s.invoice?.id ?? null;
+  const piId = (typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id) ?? (factStripe ? await piDeFactura(factStripe) : null);
 
   // Contacto: el que ya teníamos o uno nuevo. Pagar no es dar consentimiento comercial.
   let contacto = pago.contacto_id;
@@ -236,7 +259,7 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
     await tarea('crm', `Activar ${producto} para ${nombre ?? email ?? 'el cliente'}: ya ha pagado.`, { pago_id: pago.id, contacto_id: contacto });
   } else if (pago.origen === 'presupuesto') {
     const primero = await q1<{ id: number }>('UPDATE presupuestos SET pagado = now() WHERE id = $1 AND pagado IS NULL RETURNING id', [pago.presupuesto_id]);
-    if (!primero) return duplicado(pago, piId ?? s.id, subId);
+    if (!primero) return duplicado(pago, piId, s.id, subId);
     // Su factura (la proforma que nació al aceptar): si el owner ya la emitió, queda cobrada; si no, nacerá cobrada al emitirla.
     const f = await q1<{ id: number; estado: string }>(`SELECT id, estado FROM facturas WHERE presupuesto_id = $1 AND estado IN ('proforma','emitida','enviada','cobrada') ORDER BY id DESC LIMIT 1`, [pago.presupuesto_id]);
     facturaId = f?.id ?? null;
@@ -244,7 +267,7 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
     await tarea('crm', `Poner en marcha ${pago.referencia}: el cliente ha pagado.`, { pago_id: pago.id, presupuesto_id: pago.presupuesto_id });
   } else if (pago.origen === 'factura') {
     const cobrada = await q1<{ presupuesto_id: number | null }>(`UPDATE facturas SET estado = 'cobrada', cobrada = now() WHERE id = $1 AND estado IN ('emitida','enviada') RETURNING presupuesto_id`, [pago.factura_id]);
-    if (!cobrada) return duplicado(pago, piId ?? s.id, subId);
+    if (!cobrada) return duplicado(pago, piId, s.id, subId);
     if (cobrada.presupuesto_id) await q('UPDATE presupuestos SET pagado = coalesce(pagado, now()) WHERE id = $1', [cobrada.presupuesto_id]);
   }
   if (facturaId) await q('UPDATE pagos SET factura_id = $2 WHERE id = $1', [pago.id, facturaId]);
@@ -262,10 +285,11 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
 
 /** Un segundo cobro por algo ya pagado (dos pestañas a la vez, o /p y /f antes de este arreglo). No se reembolsa solo:
  *  reembolsos y cancelaciones los hace el owner en Stripe, así que se le deja la tarea con todo lo necesario. */
-async function duplicado(pago: Pago, cargo: string, subId: string | null): Promise<string> {
-  await q(`UPDATE pagos SET stripe_pago = coalesce(stripe_pago, $2), stripe_suscripcion = coalesce(stripe_suscripcion, $3) WHERE id = $1`, [pago.id, cargo, subId]);
-  await tarea('cobros', `Cobro duplicado de ${pago.referencia}: ya estaba pagado. Reembolsa ${cargo} en Stripe${subId ? ` y cancela la suscripción ${subId}` : ''}.`, { pago_id: pago.id, cargo, suscripcion: subId });
-  await auditar('stripe', 'cobro_duplicado', `pago:${pago.id}`, { referencia: pago.referencia, cargo }, 'cobros');
+async function duplicado(pago: Pago, pi: string | null, sesion: string, subId: string | null): Promise<string> {
+  await q(`UPDATE pagos SET stripe_pago = coalesce(stripe_pago, $2), stripe_suscripcion = coalesce(stripe_suscripcion, $3) WHERE id = $1`, [pago.id, pi, subId]);
+  const cargo = pi ? `el pago ${pi}` : `el cargo de la sesión ${sesion}`;
+  await tarea('cobros', `Cobro duplicado de ${pago.referencia}: ya estaba pagado. Reembolsa ${cargo} en Stripe${subId ? ` y cancela la suscripción ${subId}` : ''}.`, { pago_id: pago.id, pago_stripe: pi, sesion, suscripcion: subId });
+  await auditar('stripe', 'cobro_duplicado', `pago:${pago.id}`, { referencia: pago.referencia, pago_stripe: pi, sesion }, 'cobros');
   return 'duplicado: tarea de reembolso para el owner';
 }
 
@@ -281,6 +305,8 @@ async function proforma(e: { contactoId: number | null; receptor: Record<string,
   return f!.id;
 }
 
+/** Lo que un cobro deja al owner (emitir, activar, reembolsar, avisar). Nace «espera_aprobacion»: no entra en la cola
+ *  de n8n (ningún agente puede reembolsar ni emitir) y se ve en Cobros y en Mission Control hasta que el owner la cierra. */
 async function tarea(agente: string, orden: string, entrada: Record<string, unknown>) {
-  await q(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'web', 'pendiente', $3::jsonb)`, [agente, orden, JSON.stringify(entrada)]);
+  await q(`INSERT INTO tareas_agente (agente, orden, origen, estado, entrada) VALUES ($1, $2, 'web', 'espera_aprobacion', $3::jsonb)`, [agente, orden, JSON.stringify({ ...entrada, cobro: true })]);
 }

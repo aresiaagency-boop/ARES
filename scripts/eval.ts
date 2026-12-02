@@ -109,6 +109,18 @@ anotar('precios', 'el HTML del portal no escribe precios a mano', !/[0-9](&nbsp;
 const resBurofast = respuestaLocal('¿Cuánto cuesta la nacionalidad?', false).texto;
 anotar('precios', 'ARES dice las tarifas de BUROFAST calculadas', ['cita', 'renovacion', 'nacionalidad'].every((k) => resBurofast.includes(`${CALCULOS.burofast.tarifas!.find((t) => t.clave === k)!.euros} €`)), resBurofast);
 
+// ---------- Un solo cobro abierto por trabajo (migración 007): lo que usa abrirCobro con ON CONFLICT DO NOTHING ----------
+{
+  const pid = (await db.query<{ id: number }>(`INSERT INTO presupuestos (titulo, estado) VALUES ('eval 007', 'aceptado') RETURNING id`)).rows[0].id;
+  const abrir = async () => (await db.query<{ id: number }>(`INSERT INTO pagos (origen, referencia, presupuesto_id, modo, importe) VALUES ('presupuesto', 'eval', $1, 'payment', 1) ON CONFLICT DO NOTHING RETURNING id`, [pid])).rows.length;
+  anotar('cobros', '007: el primer clic abre el cobro', (await abrir()) === 1);
+  anotar('cobros', '007: un segundo clic no abre otro mientras el primero está abierto', (await abrir()) === 0);
+  await db.query(`UPDATE pagos SET estado = 'caducado' WHERE presupuesto_id = $1`, [pid]);
+  anotar('cobros', '007: caducado el anterior, se puede volver a abrir', (await abrir()) === 1);
+  await db.query(`UPDATE pagos SET estado = 'pagado' WHERE presupuesto_id = $1 AND estado = 'pendiente'`, [pid]);
+  anotar('cobros', '007: un pago cerrado no bloquea (el cerrojo del pagado está en presupuestos.pagado)', (await abrir()) === 1);
+}
+
 // ---------- Cobros con Stripe: importes del servidor, nunca del navegador ----------
 for (const c of leer<{ caso: string; producto?: string; lineas?: LineaCobro[]; modo?: string; importes?: number[]; proforma?: number; error?: boolean; metadata?: Record<string, string>; parent?: unknown; deAres?: boolean; clave?: string; modo_clave?: string | null }>('cobros.jsonl')) {
   if ('deAres' in c) { anotar('cobros', c.caso, esDeAres({ metadata: c.metadata, parent: c.parent as never }) === c.deAres); continue; }

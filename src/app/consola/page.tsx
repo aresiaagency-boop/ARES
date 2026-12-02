@@ -24,6 +24,7 @@ export default async function MissionControl() {
     (SELECT count(*)::int FROM correos WHERE estado = 'borrador_listo') AS c_pend,
     (SELECT count(*)::int FROM piezas WHERE estado IN ('pendiente_produccion','pendiente_aprobacion')) AS v_pend,
     (SELECT count(*)::int FROM facturas WHERE estado IN ('proforma','pendiente_aprobacion')) AS f_pend,
+    (SELECT count(*)::int FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}') AS t_pend,
     (SELECT coalesce(sum(total_mensual),0)::float FROM presupuestos WHERE estado IN ('aprobado','enviado','pendiente_aprobacion')) AS mrr_pipe,
     (SELECT count(*)::int FROM oportunidades WHERE estado IN ('propuesta','producir')) AS oportunidades,
     (SELECT coalesce(sum(importe),0)::float FROM pagos WHERE estado = 'pagado' AND pagado >= date_trunc('month', now())) AS cobrado_mes`);
@@ -36,9 +37,10 @@ export default async function MissionControl() {
     UNION ALL SELECT 'Correo', id, coalesce(asunto,'(sin asunto)'), '/consola/hermes', recibido FROM correos WHERE estado = 'borrador_listo'
     UNION ALL SELECT 'Vídeo', id, titulo, '/consola/estudio-viral', creada FROM piezas WHERE estado IN ('pendiente_produccion','pendiente_aprobacion')
     UNION ALL SELECT CASE WHEN EXISTS (SELECT 1 FROM pagos g WHERE g.factura_id = facturas.id AND g.estado = 'pagado') THEN 'Factura pagada' ELSE 'Factura' END, id, coalesce(concepto,'Factura'), '/consola/facturas', creada FROM facturas WHERE estado IN ('proforma','pendiente_aprobacion')
+    UNION ALL SELECT 'Tarea de cobro', id, orden, '/consola/cobros', creada FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}'
     ORDER BY creada DESC LIMIT 12`);
   const { conexiones, n8n } = await estadoConexiones();
-  const pendientes = num(k.p_pend) + num(k.c_pend) + num(k.v_pend) + num(k.f_pend);
+  const pendientes = num(k.p_pend) + num(k.c_pend) + num(k.v_pend) + num(k.f_pend) + num(k.t_pend);
 
   return (
     <>
@@ -57,7 +59,7 @@ export default async function MissionControl() {
       <section className="rejilla r6" aria-label="Indicadores">
         <div className="vidrio kpi"><small>Contactos activos</small><strong>{k.activos}</strong><span>{k.calientes} calientes</span></div>
         <div className="vidrio kpi"><small>Mensajes 24 h</small><strong>{k.mensajes24}</strong><span>WhatsApp y web</span></div>
-        <div className="vidrio kpi"><small>Esperan tu aprobación</small><strong style={{ color: pendientes ? 'var(--oro)' : undefined }}>{pendientes}</strong><span>presupuestos, correos, vídeos, facturas</span></div>
+        <div className="vidrio kpi"><small>Esperan tu aprobación</small><strong style={{ color: pendientes ? 'var(--oro)' : undefined }}>{pendientes}</strong><span>presupuestos, correos, vídeos, facturas, cobros</span></div>
         <div className="vidrio kpi"><small>Cuota mensual en juego</small><strong>{euros(k.mrr_pipe)}</strong><span>presupuestos abiertos, IVA incl.</span></div>
         <a className="vidrio kpi" href="/consola/cobros"><small>Cobrado este mes</small><strong>{euros(k.cobrado_mes)}</strong><span>Stripe → CaixaBank</span></a>
         <div className="vidrio kpi"><small>n8n</small><strong style={{ fontSize: 22 }}>{n8n === null ? 'Sin configurar' : n8n ? 'En línea' : 'Sin respuesta'}</strong><span>{n8n ? 'agentes conectados' : 'respaldo local activo'}</span></div>

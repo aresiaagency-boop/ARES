@@ -243,6 +243,10 @@ video { width: 100%; border-radius: 14px; border: 1px solid var(--line-2); backg
   .cabecera > *, .acciones { min-width: 0; max-width: 100%; } .chip { white-space: normal; max-width: 100%; }
 }
 @media (max-width: 560px) { .r4, .r6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nav a { padding: 9px 10px; } .nav a small { display: none; } .lateral { gap: 12px; padding: 16px 12px; } .fases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lista-tareas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lista-tareas li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.lista-tareas li > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .lista-tareas li { flex-direction: column; } }
 /* Tablas de la consola que en móvil se leen como fichas: cada celda lleva su rótulo (data-campo) y no se esconde nada a la derecha. */
 @media (max-width: 600px) {
   .tabla.tabla--apilable, .tabla--apilable tbody, .tabla--apilable tr, .tabla--apilable td { display: block; width: 100%; overflow: visible; }

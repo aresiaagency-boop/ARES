@@ -1,5 +1,5 @@
-import { q, q1, auditar, transaccion } from '@/lib/db';
-import { procesarEvento } from '@/lib/cobros-registro';
+import { q1, auditar, transaccion } from '@/lib/db';
+import { prepararEvento, procesarEvento } from '@/lib/cobros-registro';
 import { verificarEvento, webhookListo } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -16,18 +16,22 @@ export async function POST(req: Request) {
   } catch {
     return new Response('Firma no válida.', { status: 400 });
   }
-  const nuevo = await q1<{ id: string }>('INSERT INTO stripe_eventos (id, tipo) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id', [evento.id, evento.type]);
-  if (!nuevo) return Response.json({ recibido: true, repetido: true });
   try {
-    // Todo o nada: si algo falla a medias (p. ej. tras marcar el pago como pagado), se deshace y el reintento de
-    // Stripe lo vuelve a procesar entero en vez de encontrar «ya estaba pagado» sin proforma ni tarea.
-    const nota = await transaccion(() => procesarEvento(evento));
-    return Response.json({ recibido: true, nota });
+    // Lo que hay que preguntar a Stripe, antes de abrir la transacción (no retiene conexión ni filas mientras espera).
+    const previo = await prepararEvento(evento);
+    // Todo o nada, también el registro del evento: si algo falla a medias se deshace entero (pago, proforma, tareas y
+    // la marca de «procesado»), y el reintento de Stripe lo rehace. Dos entregas a la vez: la segunda espera a la
+    // primera y, si esta se confirmó, sale «repetido».
+    const nota = await transaccion(async () => {
+      const nuevo = await q1<{ id: string }>('INSERT INTO stripe_eventos (id, tipo) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id', [evento.id, evento.type]);
+      return nuevo ? procesarEvento(evento, previo) : null;
+    });
+    return nota === null ? Response.json({ recibido: true, repetido: true }) : Response.json({ recibido: true, nota });
   } catch (e) {
     // Al log del servidor también (sin datos del cliente ni claves): un 500 aquí hace que Stripe reintente.
-    console.error(`[stripe] error procesando ${evento.type} ${evento.id}: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
-    await q('DELETE FROM stripe_eventos WHERE id = $1', [evento.id]);
-    await auditar('sistema', 'error_webhook', `stripe:${evento.id}`, { tipo: evento.type, mensaje: (e instanceof Error ? e.message : String(e)).slice(0, 300) }, 'cobros');
+    const mensaje = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+    console.error(`[stripe] error procesando ${evento.type} ${evento.id}: ${mensaje}`);
+    await auditar('sistema', 'error_webhook', `stripe:${evento.id}`, { tipo: evento.type, mensaje }, 'cobros');
     return new Response('Error al procesar el evento.', { status: 500 });
   }
 }

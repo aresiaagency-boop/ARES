@@ -9,6 +9,7 @@ const B = (process.argv[2] ?? 'http://localhost:3300').replace(/\/$/, '');
 const S = 'http://127.0.0.1:12111';
 const WH = process.env.STRIPE_WEBHOOK_SECRET ?? 'whsec_pruebalocal';
 let ok = 0, ko = 0;
+let errorProvocado = false; // el fallo a medias de la sección 3c deja su línea en el log a propósito
 const comprobar = (nombre, cumple, detalle = '') => {
   cumple ? ok++ : ko++;
   console.log(`${cumple ? '  ✓' : '  ✗'} ${nombre}${cumple ? '' : `  → ${String(detalle).slice(0, 300)}`}`);
@@ -81,6 +82,49 @@ comprobar('customer.subscription.deleted → 200 cancelada', r.status === 200 &&
 r = await webhook('customer.subscription.deleted', { id: 'sub_P1', object: 'subscription', metadata: { app: 'ares' } });
 comprobar('cancelarla otra vez → 200 sin desactivar', r.status === 200 && /ya cancelada/.test(r.texto), r.texto);
 
+// 3b. Cliente que escribió por WhatsApp (teléfono guardado sin «+») y paga un producto con otro email:
+// el pago no hereda contacto, así que aquí sí se prueba la búsqueda por teléfono. No debe nacer otro contacto.
+const NOMBRE_WA = 'Cliente WhatsApp Prueba';
+const lead = await post(`${B}/api/leads`, { nombre: NOMBRE_WA, telefono: '34655443322', sector: 'restauracion', mensaje: 'Quiero FLYDISH para mi bar', acepta_privacidad: true }, ip());
+const veces = async () => ((await (await conSesion(`${B}/consola/crm`)).text()).match(new RegExp(NOMBRE_WA, 'g')) ?? []).length;
+const antesWa = await veces();
+const prodWa = await json(await post(`${B}/api/pagos/checkout`, { producto: 'flydish' }, ip()));
+r = await pagar(await sesion(prodWa.url ?? ''), { payment_intent: 'pi_wa', customer_details: { email: 'otro-wa@ejemplo-demo.es', name: NOMBRE_WA, phone: '+34655443322' } });
+comprobar('cliente de WhatsApp paga con otro email → 200 pagado', lead.ok && r.status === 200 && /pagado/.test(r.texto), `${lead.status} ${r.texto}`);
+comprobar('…y se reutiliza su contacto (no se duplica)', antesWa > 0 && (await veces()) === antesWa, `${antesWa} → ${await veces()}`);
+
+// 3c. Solo con PostgreSQL (CI y prueba:cobros:postgres): un fallo a medias se deshace entero y el reintento lo rehace.
+if (process.env.DATABASE_URL) {
+  const { default: postgres } = await import('postgres');
+  const sql = postgres(process.env.DATABASE_URL, { ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, onnotice: () => {} });
+  try {
+    const prodF = await json(await post(`${B}/api/pagos/checkout`, { producto: 'hefesto' }, ip()));
+    const sf = await sesion(prodF.url ?? '');
+    await fetch(`${S}/__simular/completar/${sf.id}`, { method: 'POST' });
+    const ev = { ...sf, status: 'complete', payment_status: 'paid', payment_intent: 'pi_fallo', customer_details: { email: 'fallo@ejemplo-demo.es', name: 'Fallo Prueba' } };
+    await sql.unsafe(`CREATE OR REPLACE FUNCTION prueba_falla() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'fallo provocado'; END $$ LANGUAGE plpgsql;
+      CREATE TRIGGER prueba_falla BEFORE INSERT ON tareas_agente FOR EACH ROW EXECUTE FUNCTION prueba_falla();`);
+    const cuerpo = JSON.stringify({ id: 'evt_fallo_a_medias', object: 'event', type: 'checkout.session.completed', data: { object: ev } });
+    const enviar = async () => {
+      const t = Math.floor(Date.now() / 1000);
+      const v1 = createHmac('sha256', WH).update(`${t}.${cuerpo}`).digest('hex');
+      const res = await fetch(`${B}/api/pagos/stripe/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': `t=${t},v1=${v1}` }, body: cuerpo });
+      return { status: res.status, texto: await res.text() };
+    };
+    r = await enviar();
+    const [tras] = await sql`SELECT g.estado, (SELECT count(*)::int FROM contactos WHERE email = 'fallo@ejemplo-demo.es') AS contactos, (SELECT count(*)::int FROM facturas WHERE notas LIKE ${'%' + sf.id + '%'}) AS proformas FROM pagos g WHERE g.stripe_sesion = ${sf.id}`;
+    comprobar('fallo a medias → 500 y no queda nada a medias', r.status === 500 && tras.estado === 'pendiente' && tras.contactos === 0 && tras.proformas === 0, JSON.stringify({ r, tras }));
+    await sql.unsafe('DROP TRIGGER prueba_falla ON tareas_agente');
+    r = await enviar();
+    const [luego] = await sql`SELECT g.estado, (SELECT count(*)::int FROM facturas WHERE notas LIKE ${'%' + sf.id + '%'}) AS proformas FROM pagos g WHERE g.stripe_sesion = ${sf.id}`;
+    comprobar('el reintento de Stripe (mismo evento) lo registra entero', r.status === 200 && luego.estado === 'pagado' && luego.proformas === 1, JSON.stringify({ r, luego }));
+    errorProvocado = true;
+  } finally {
+    await sql.unsafe('DROP TRIGGER IF EXISTS prueba_falla ON tareas_agente').catch(() => {});
+    await sql.end({ timeout: 5 });
+  }
+}
+
 // 4. Producto con adeudo SEPA: procesando → otro checkout del mismo cliente sigue abierto; éxito y fallo
 const prod = await json(await post(`${B}/api/pagos/checkout`, { producto: 'flydish' }, ip()));
 const sp = await sesion(prod.url ?? '');
@@ -113,4 +157,5 @@ const p = await (await fetch(`${B}/p/demo-p-0001`)).text();
 comprobar('/p queda pagado y sin botón', /Pagado/.test(p) && !/Pagar 1206/.test(p), '');
 
 console.log(`\nprueba:cobros: ${ok} bien, ${ko} fallos.`);
+if (errorProvocado) console.log('prueba:cobros: error provocado evt_fallo_a_medias');
 process.exitCode = ko ? 1 : 0;

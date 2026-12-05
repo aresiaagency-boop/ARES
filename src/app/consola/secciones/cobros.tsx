@@ -20,10 +20,15 @@ export default async function SeccionCobros() {
     cuentaDeLiquidacion(),
     q<{ id: number; agente: string; orden: string; creada: string }>(`SELECT id, agente, orden, creada FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}' ORDER BY creada DESC LIMIT 30`),
     // Eventos de Stripe que fallaron y aún no se han procesado bien (Stripe los reintenta durante 3 días).
-    q<{ objeto: string; tipo: string | null; mensaje: string | null; creada: string }>(`SELECT a.objeto, a.detalle->>'tipo' AS tipo, a.detalle->>'mensaje' AS mensaje, a.creada FROM auditoria a
-      WHERE a.accion = 'error_webhook' AND a.creada > now() - interval '7 days'
-        AND NOT EXISTS (SELECT 1 FROM stripe_eventos e WHERE 'stripe:' || e.id = a.objeto)
-      ORDER BY a.creada DESC LIMIT 5`),
+    // Uno por evento (el último intento), aunque Stripe lo haya reintentado varias veces.
+    q<{ objeto: string; tipo: string | null; mensaje: string | null; creada: string; intentos: number }>(`SELECT * FROM (
+        SELECT DISTINCT ON (a.objeto) a.objeto, a.detalle->>'tipo' AS tipo, a.detalle->>'mensaje' AS mensaje, a.creada,
+          count(*) OVER (PARTITION BY a.objeto)::int AS intentos
+        FROM auditoria a
+        WHERE a.accion = 'error_webhook' AND a.creada > now() - interval '7 days'
+          AND NOT EXISTS (SELECT 1 FROM stripe_eventos e WHERE 'stripe:' || e.id = a.objeto)
+        ORDER BY a.objeto, a.creada DESC) x
+      ORDER BY creada DESC LIMIT 5`),
   ]);
   const modo = modoStripe();
   const esCaixa = cuenta?.banco ? /caixa/i.test(cuenta.banco) : null;
@@ -57,12 +62,12 @@ export default async function SeccionCobros() {
       </section>
 
       {errores.length > 0 && (
-        <section className="vidrio panel" aria-label="Errores del webhook" style={{ borderColor: 'var(--mal, #ff6b6b)' }}>
+        <section className="vidrio panel" aria-label="Errores del webhook" style={{ borderColor: 'var(--rojo)' }}>
           <header><h2>Stripe no se ha podido registrar · {errores.length}</h2></header>
-          <p className="tenue">Stripe reintenta cada evento durante 3 días. Si sigue aquí, revísalo en Stripe y avísame con el id del evento.</p>
+          <p className="tenue">Stripe reintenta cada evento durante 3 días y, en cuanto se registra, desaparece de aquí. Si sigue mañana, búscalo en Stripe (Desarrolladores → Eventos) por su id y pásame ese id para revisarlo.</p>
           <ul className="lista-tareas">{errores.map((e) => (
             <li key={e.objeto}><div><span className="chip mal">{e.tipo ?? 'evento'}</span> <span className="mono" style={{ fontSize: 12.5 }}>{e.objeto.replace('stripe:', '')}</span>
-              <div className="tenue" style={{ fontSize: 12.5 }}>{e.mensaje} · {new Date(e.creada).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div></div></li>
+              <div className="tenue" style={{ fontSize: 12.5 }}>{e.mensaje}{e.intentos > 1 ? ` · ${e.intentos} intentos` : ''} · {new Date(e.creada).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div></div></li>
           ))}</ul>
         </section>
       )}

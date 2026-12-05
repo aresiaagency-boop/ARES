@@ -12,8 +12,9 @@ como_postgres() { if [ "$(id -un)" = postgres ]; then "$@"; else runuser -u post
 
 case "${1:-}" in
   arrancar)
-    if [ ! -d "$DIR" ]; then
-      mkdir -p "$DIR" && chown postgres "$DIR"
+    if [ ! -f "$DIR/datos/PG_VERSION" ]; then
+      # También si un arranque anterior falló a medias: se empieza de cero.
+      rm -rf "$DIR" && mkdir -p "$DIR" && chown postgres "$DIR"
       como_postgres "$BIN/initdb" -D "$DIR/datos" -A trust -U postgres >/dev/null
     fi
     como_postgres "$BIN/pg_ctl" -D "$DIR/datos" -o "-p $PUERTO -k $DIR -c listen_addresses=127.0.0.1" -l "$DIR/log" -w start >/dev/null

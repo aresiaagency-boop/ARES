@@ -53,7 +53,7 @@ export const AGENTES: Agente[] = [
   {
     id: 'facturas', nombre: 'Facturas', rol: 'Facturación y cobros', flujo: '04_FACTURAS.json', webhook: 'ares-facturas',
     modelo: 'Sonnet 5.5 · numeración y huella por código',
-    info: 'Convierte un presupuesto aceptado en factura, con numeración correlativa por serie, IVA y huella encadenada preparada para Veri*Factu. Mientras A.R.E.S. S.L.U. no tenga NIF, solo genera proformas. Recuerda con cortesía las vencidas.',
+    info: 'Convierte un presupuesto aceptado en factura, con numeración correlativa por serie, IVA y huella encadenada preparada para Veri*Factu. Mientras no haya NIF del emisor configurado, solo genera proformas. Recuerda con cortesía las vencidas.',
     hace: ['Proforma desde presupuesto aceptado', 'Numeración correlativa y huella SHA-256', 'Recordatorios de cobro corteses', 'Previsión de caja a 90 días'],
     aprueba: ['Emitir cada factura', 'Anular o rectificar'],
     ejemplos: ['¿Qué facturas vencen esta semana?', 'Prepara la proforma del presupuesto aceptado más reciente'],

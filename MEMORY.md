@@ -41,7 +41,7 @@
 - Verifier 2 (2-dic): NO APTO. (1) Dos clics a la vez abrían dos sesiones de Stripe y el segundo marcaba «fallido» el pago del primero, que luego se cobraba sin registro. Arreglo: índice único parcial (007) + `INSERT … ON CONFLICT DO NOTHING`, 409 con `reintentar` mientras otra petición abre el pago, y `marcarPagado` acepta pagos fallidos/caducados (si Stripe dice pagado, es dinero real; el cerrojo de `presupuestos.pagado` decide si es duplicado). (2) Las tareas de cobros no las veía nadie y la cola de n8n las mandaba a `/webhook/undefined`. Arreglo: nacen `espera_aprobacion` con `entrada.cobro = true`, se ven en Cobros («Para ti») y en Mission Control, se cierran con `tarea.hecha`, y la cola de n8n solo despacha a los 6 agentes.
 - Verifier 3 (2-dic): NO APTO. Con postgres.js 4.2 (producción), `$n::jsonb` con `JSON.stringify` guarda una cadena JSON; PGlite guarda un objeto. Las tareas de cobro (`entrada @> '{"cobro": true}'`) no se veían, el webhook de un presupuesto con cuota daba 500 (`lineas.filter`) y la factura no encontraba el NIF del receptor. Arreglo: `$n::text::jsonb` en toda la app, eval que lo exige, 008 que repara filas, `npm run prueba:postgres` y trabajo de CI con PostgreSQL 16. Además postgres.js da int8 como texto: `types: { bigint: postgres.BigInt }` y `normalizar()` lo deja en número, igual que PGlite.
 - Verifier 4 (5-dic): NO APTO. (1) `UPDATE suscripciones … RETURNING id` (su clave es `stripe_suscripcion`): todo `customer.subscription.deleted` daba 500; ni evals ni `prueba:postgres` pasaban eventos por el webhook. Ahora `npm run prueba:cobros` (dentro de `npm run check` y en el CI, también contra PostgreSQL) envía cada tipo de evento y exige 200. (2) El contacto del pago se buscaba solo por email: un cliente conocido por teléfono que pagaba con otro email chocaba con `contactos_tel_uq`, y como el pago ya estaba «pagado» el reintento de Stripe respondía «ya estaba pagado» sin proforma ni tarea. Ahora se busca por email o teléfono y el webhook procesa cada evento en `transaccion()` (db.ts, AsyncLocalStorage): un fallo a medias se deshace entero y el reintento lo rehace (probado con un trigger que falla).
-- Verifier 5 (5-dic): APTO sobre 95d6c56 → push a main (5-dic): CI verde (check + postgres) y Vercel desplegado en `aresiasystem` y `ares`. El repo se movió a `aresiaagency-boop/ARES` (remoto actualizado). Desde el contenedor no se llega a *.vercel.app.
+- Verifier 5 (5-dic): APTO sobre 95d6c56 → push a main (5-dic): CI verde (check + postgres) y Vercel desplegado en `aresiasystem` y `ares` (luego se vio que servían solo `public/`: preset «Other», arreglado con `vercel.json`). El repo se movió a `aresiaagency-boop/ARES` (remoto actualizado). Desde el contenedor no se llega a *.vercel.app.
 - Los contactos de WhatsApp guardan el teléfono sin «+» (n8n compara `IN ($4, '+' || $4)`). Cobros, formulario y alta de n8n comparan `IN ($n, ltrim($n,'+'), '+'||ltrim($n,'+'))`.
 - Pagar un presupuesto no prueba la búsqueda de contacto (hereda `contacto_id`): para probarla hay que pagar un producto. Una prueba vale si falla al deshacer el arreglo: `prueba:cobros` se comprobó con mutantes (sin la búsqueda por teléfono → falla; sin `transaccion()` → falla en PostgreSQL).
 - Nada de llamadas HTTP dentro de `transaccion()`: en PGlite bloquea toda la app y en PostgreSQL retiene conexión y filas. `prepararEvento()` pide a Stripe lo necesario antes; el registro en `stripe_eventos` va dentro de la transacción.
@@ -63,18 +63,39 @@
 - `$!` tras `nohup` da el PID del envoltorio, no el del simulador: pararlo con `pkill -f stripe-simulado.py`.
 - El SDK de Stripe escribe `<claude-code-hint>` en stderr solo si existe la variable CLAUDECODE (no en Vercel).
 - El contenedor no llega a los dominios de las fuentes de precios (403); WebFetch sí llega a algunos (blog de Higgsfield), y la página oficial de precios de Claude pidió aprobación.
+- El contenedor no abre TCP directo a la IP del VPS (ni al 3000 de EasyPanel): la conexión de Vercel con Postgres solo se prueba con el build de Vercel.
+- n8n: una página de flujo abierta puede venir de caché con la sesión caducada (la REST da 401). Importar sin abrir el selector: `input[data-test-id="workflow-import-input"]` en `/workflow/new` + subida de archivo; se guarda solo (nombre y etiqueta del JSON).
+- Vercel acepta un bloque .env pegado en el campo Key (evento `paste`) y lo separa en filas; tipo Config para lo no secreto.
+- Google Auth Platform enseña el secreto del cliente OAuth una sola vez: el owner lo copia antes de cerrar el cuadro.
+- EasyPanel avisa si el puerto expuesto ya lo usa otro servicio (uno lo tiene el Postgres de ÁGORA).
+- EasyPanel: «Avanzado → Comando» sustituye el entrypoint de la imagen; para Postgres hay que empezar por `docker-entrypoint.sh postgres …` o se niega a arrancar como root. Con el comando snakeoil, postgres:18 arranca con `ssl = on`. Comprobar una sesión: `SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()`.
+- El repo `aresiaagency-boop/ares` es público: ni IPs, ni puertos, ni roles de la infraestructura van al repo (tampoco a MEMORY.md).
+- La venta en línea la abre el servidor (Stripe + webhook + ARES_NIF), no `ventaAbierta` de `base.html`: con ARES_NIF en Vercel, unas claves reales de Stripe abren el cobro al instante.
+- La FAQ `contratar` de la migración 002 alimenta al agente ARES: se cambia con una migración nueva cuando el owner apruebe el texto.
+- El esquema de vercel.json no se descarga desde el contenedor (403): los slugs válidos se comprueban con `npm pack @vercel/frameworks`.
+- «Ready» en Vercel no prueba nada: `aresiasystem` tenía el preset «Other» y servía solo `public/` (404 en `/`, `/login` y `/api/*`). `vercel.json` fija `framework: nextjs`; tras cada despliegue se comprueba `/`, `/login` y una API.
 
-## Última sesión (1-dic-2026)
+## Última sesión (5-dic-2026)
 Construida la plataforma: portal integrado (chat con ARES y formulario → CRM), consola con Mission Control y 6 agentes, esquema PostgreSQL, 6 flujos n8n, estudio de mercado (6 segmentos, 21 señales, 7 oportunidades, 3 piezas listas), evals y skills.
 Segunda tanda: BUROFAST, ÁGORA HISPANA y R4 como productos; cristal líquido sobre plasma vivo; emblema en oro; arreglos de la primera revisión del Verifier (NO APTO → corregido).
 Tercera tanda (2-dic): precios calculados y sustentados en cada aplicación; pasarela Stripe → CaixaBank con sección Cobros. Verifier NO APTO (4 bloqueantes) → arreglados en da7295b y revisión nueva.
+Cuarta (5-dic, noche): depuradas en Chrome las 8 consolas (ver «Estado de las consolas»); emisor ARES IA SYSTEMS S.L. en la plantilla y en los textos internos.
+
+## Estado de las consolas (5-dic-2026, noche)
+- GitHub: CI en verde (3/3). Vercel `aresiasystem`: desplegado ab23505 pero con preset «Other» (solo estáticos; arreglado con `vercel.json`); 12 variables de configuración en Production (APP_ORIGEN, ARES_ORIGENES_PERMITIDOS, NEXTAUTH_URL, OWNER_EMAILS, DATABASE_SSL, N8N_BASE_URL, ESTUDIO_MOTOR, ARES_RAZON_SOCIAL=ARES IA SYSTEMS S.L., ARES_NIF, ARES_DOMICILIO, ARES_SERIE_FACTURAS, ARES_TARIFA_HORA). Faltan los secretos (los pega el owner) y un redeploy.
+- EasyPanel `ares`: Postgres 18 expuesto en un puerto público (ver EasyPanel → Exponer) con TLS activo (`SHOW ssl` = on, certificado autofirmado de la imagen); `DATABASE_SSL=require` en Vercel. Base y rol propios los crea el owner.
+- n8n: importados 00–05 inactivos junto a «ares» (`OEMVptRefoUN0cYS`, agente WhatsApp genérico: Evolution → Redis → OpenAI con memoria Postgres). Credenciales existentes: Postgres, OpenAI, Redis. Faltan las 8 de `n8n/README.md`, los «Ajustes» y activar.
+- Google Cloud `aresiasystems`: Gmail API habilitada, usuario de prueba aresiaagency@gmail.com, cliente web «ARES plataforma y n8n» con origen de Vercel y redirecciones de Vercel y n8n. App en modo Prueba.
+- Gmail: sin cambios (HERMES entra por OAuth desde n8n). Higgsfield: plan starter, 99,5 créditos.
+- Stripe (modo real): liquidaciones a CaixaBank EUR; webhooks de burofast y flydish; falta el de A.R.E.S.
+- Emisor real: ARES IA SYSTEMS S.L. (NIF en Vercel). El aviso legal del portal aún dice «A.R.E.S. S.L.U. en constitución»: cambiarlo requiere aprobación del owner (contenido público).
 
 ## Próximos pasos
-1. Owner: variables en Vercel y credenciales en n8n (`docs/acciones-owner.md`).
+1. Owner: secretos en Vercel (NEXTAUTH_SECRET, GOOGLE_CLIENT_ID/SECRET, DATABASE_URL con rol propio, N8N_WEBHOOK_KEY; `STRIPE_*` de Production vacías hasta aprobar el aviso legal, luego las reales) y credenciales en n8n; luego redeploy y `comprobar-despliegue` (`/`, `/login` y una API).
 2. Owner: `npm run env:local` + `npm run seedance` en `C:\Users\lenovo\ares_ai\ares` y pegar solo la URL resultante (o el error). La clave de Higgsfield va en `.env.local`, Vercel (`HF_CREDENTIALS`) y n8n (credencial `Higgsfield API`), nunca en el chat.
 3. Owner: confirmar los precios calculados y quién es el responsable legal que firma las rutas de BUROFAST.
-3b. Owner: Stripe → liquidaciones a CaixaBank, `STRIPE_SECRET_KEY`, webhook y `STRIPE_WEBHOOK_SECRET`, `ARES_NIF` en Vercel (`docs/acciones-owner.md` § 6); prueba con sk_test_ y la tarjeta 4242.
-4. Iniciar sesión en n8n en el navegador de la app → importar los 6 flujos, revisar el flujo existente `OEMVptRefoUN0cYS` y fusionar lo que tenga de valor en 00_ARES.
+3b. Owner: webhook de A.R.E.S. en Stripe y claves (§ 6). Liquidación a CaixaBank y ARES_NIF ya están. sk_test_ solo en Preview o local (en Production abren la venta con checkout de prueba: `ventaAbierta` no mira el modo de la clave); claves reales solo tras aprobar el aviso legal y la FAQ «contratar» (migración 010).
+4. n8n: flujos importados (5-dic). Falta decidir si Evolution apunta a `/webhook/ares-whatsapp` (00) o sigue en «ares» (`OEMVptRefoUN0cYS`); su búfer Redis de mensajes es lo que merece la pena llevar a 00.
 5. Producir las 3 piezas del Estudio Viral tras aprobar el gasto.
 6. Conectar Instagram y TikTok; subir imágenes de producto a Higgsfield.
 7. Convertir en Routines: triaje de CI fallida, revisión de PR y resumen de las 07:00.

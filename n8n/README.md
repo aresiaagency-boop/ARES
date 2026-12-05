@@ -41,6 +41,6 @@ Los flujos esperan el esquema de `db/migrations` (lo aplica la app en cada build
 
 ## 5. Probar
 - Consola → ARES → «Resume las conversaciones de hoy».
-- Chat del portal → «¿Cuánto cuesta FLYDISH?» (debe presentarse como IA y dar 101 €/mes + IVA).
+- Chat del portal → «¿Cuánto cuesta FLYDISH?» (debe presentarse como IA y dar el precio de `portal/precios.json` + IVA).
 - WhatsApp → «Quiero un presupuesto para mis dos restaurantes» → aparece en Presupuestos pendiente de aprobación.
 - WhatsApp → «BAJA» → contacto con baja y conversación cerrada, sin pasar por el modelo.

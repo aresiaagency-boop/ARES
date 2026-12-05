@@ -27,7 +27,7 @@ INSERT INTO presupuesto_lineas (presupuesto_id, codigo, concepto, cantidad, unid
 
 INSERT INTO facturas (serie, tipo, estado, contacto_id, receptor, concepto, base, iva_pct, iva, total, token_publico, notas, creada) VALUES
  ('A', 'F1', 'proforma', (SELECT id FROM contactos WHERE email='laura@ejemplo-demo.es'), '{"nombre":"Restaurante Ejemplo Portixol (demo)","nif":"","email":"laura@ejemplo-demo.es"}'::jsonb,
-  'FLYDISH Maître — primer mes', 147, 21, 30.87, 177.87, 'demo-f-0001', 'Proforma: A.R.E.S. S.L.U. aún sin NIF configurado.', now() - interval '2 hours');
+  'FLYDISH Maître — primer mes', 147, 21, 30.87, 177.87, 'demo-f-0001', 'Proforma: emisor aún sin NIF configurado.', now() - interval '2 hours');
 
 INSERT INTO factura_lineas (factura_id, concepto, cantidad, precio, orden) VALUES
  ((SELECT id FROM facturas WHERE token_publico='demo-f-0001'), 'FLYDISH Maître — cuota mensual', 1, 147, 1);

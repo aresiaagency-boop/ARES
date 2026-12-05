@@ -28,7 +28,7 @@ export default async function FacturaPublica({ params }: { params: Promise<{ tok
           <div>
             <Emblema tam={56} />
             <p className="rotulo" style={{ marginTop: 10 }}>{proforma ? 'Factura proforma' : `Factura ${f.codigo}`}</p>
-            <h1 style={{ fontSize: 28, marginTop: 8 }}>{process.env.ARES_RAZON_SOCIAL ?? 'A.R.E.S. S.L.U.'}</h1>
+            <h1 style={{ fontSize: 28, marginTop: 8 }}>{process.env.ARES_RAZON_SOCIAL ?? 'ARES IA SYSTEMS S.L.'}</h1>
             <p className="tenue" style={{ fontSize: 13 }}>{process.env.ARES_NIF ? `NIF ${process.env.ARES_NIF} · ` : ''}{process.env.ARES_DOMICILIO ?? 'Palma (Illes Balears)'}</p>
           </div>
           <div style={{ textAlign: 'right' }}>

@@ -64,7 +64,7 @@ export type BloqueoEmision = { puede: boolean; motivos: string[] };
 
 export function puedeEmitir(f: { receptorNif?: string | null; lineas: number; total: number }, nifEmisor = process.env.ARES_NIF ?? ''): BloqueoEmision {
   const motivos: string[] = [];
-  if (!nifEmisor) motivos.push('A.R.E.S. aún no tiene NIF configurado (ARES_NIF): solo proformas.');
+  if (!nifEmisor) motivos.push('Falta el NIF del emisor (ARES_NIF): solo proformas.');
   else if (!nifValido(nifEmisor)) motivos.push('ARES_NIF no tiene un formato válido.');
   if (!f.receptorNif) motivos.push('Falta el NIF del cliente.');
   else if (!nifValido(f.receptorNif)) motivos.push('El NIF del cliente no tiene un formato válido.');

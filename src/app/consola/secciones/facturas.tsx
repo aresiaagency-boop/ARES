@@ -19,9 +19,9 @@ export default async function SeccionFacturas() {
         <div className="vidrio kpi"><small>Pendiente de cobro</small><strong>{euros(r.pendiente)}</strong><span>emitidas y enviadas</span></div>
         <div className="vidrio kpi"><small>Vencido</small><strong style={{ color: r.vencido ? 'var(--rojo)' : undefined }}>{euros(r.vencido)}</strong><span>recordatorio cortés de Facturas</span></div>
         <div className="vidrio kpi"><small>Cobrado 30 días</small><strong>{euros(r.cobrado30)}</strong><span>conciliado</span></div>
-        <div className="vidrio kpi"><small>Emisor</small><strong style={{ fontSize: 18 }}>{nifListo ? 'NIF configurado' : 'Solo proformas'}</strong><span>{process.env.ARES_RAZON_SOCIAL ?? 'A.R.E.S. S.L.U.'}</span></div>
+        <div className="vidrio kpi"><small>Emisor</small><strong style={{ fontSize: 18 }}>{nifListo ? 'NIF configurado' : 'Solo proformas'}</strong><span>{process.env.ARES_RAZON_SOCIAL ?? 'ARES IA SYSTEMS S.L.'}</span></div>
       </section>
-      {!nifListo && <p className="aviso">A.R.E.S. S.L.U. aún no tiene ARES_NIF configurado: el agente solo genera proformas, sin número de serie ni huella. Cuando tengas el NIF, añádelo en Vercel y el botón «Emitir» quedará activo.</p>}
+      {!nifListo && <p className="aviso">Falta ARES_NIF en Vercel: el agente solo genera proformas, sin número de serie ni huella. Añade ARES_NIF en Vercel y redespliega: el botón «Emitir» quedará activo.</p>}
       <section className="vidrio panel">
         <header><h2>Facturas</h2><span className="rotulo">Serie {process.env.ARES_SERIE_FACTURAS ?? 'A'}</span></header>
         {fs.length === 0 ? <p className="vacio">Sin facturas. Se crean como proforma cuando un cliente acepta un presupuesto.</p> : (

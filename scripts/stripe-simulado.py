@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 REG = '/tmp/stripe-simulado.jsonl'  # lo que la plataforma ha pedido a «Stripe»
 n = {'s': 0}
 SESIONES = {}
+RETRASO = {'s': 0.0}  # segundos de espera en /v1/invoice_payments (para probar llamadas lentas)
 
 def importe_total(datos):
     total = 0
@@ -29,6 +30,10 @@ class H(BaseHTTPRequestHandler):
             if not s: return self._json({'error': {'message': 'No such checkout.session'}}, 404)
             s['status'] = 'expired'; s['url'] = None
             return self._json(s)
+        m = re.match(r'^/__simular/retraso/([0-9.]+)$', self.path)
+        if m:
+            RETRASO['s'] = float(m.group(1))
+            return self._json({'retraso': RETRASO['s']})
         m = re.match(r'^/__simular/completar/([^/]+)$', self.path)
         if m:
             s = SESIONES.get(m.group(1))
@@ -48,6 +53,7 @@ class H(BaseHTTPRequestHandler):
             if sid in SESIONES: return self._json(SESIONES[sid])
             return self._json({'id': sid, 'object': 'checkout.session', 'metadata': {'app': 'ares'}, 'payment_status': 'paid', 'status': 'complete', 'livemode': False})
         if self.path.startswith('/v1/invoice_payments'):
+            if RETRASO['s']: time.sleep(RETRASO['s'])
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             inv = q.get('invoice', ['in_x'])[0]
             return self._json({'object': 'list', 'has_more': False, 'url': '/v1/invoice_payments', 'data': [{'id': 'inpay_1', 'object': 'invoice_payment', 'invoice': inv, 'payment': {'type': 'payment_intent', 'payment_intent': f'pi_{inv}'}}]})

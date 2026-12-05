@@ -150,7 +150,6 @@ async function cargoNuestro(ev: Stripe.Event): Promise<boolean> {
 
 type Pago = { id: number; origen: Origen | 'cuota'; referencia: string; presupuesto_id: number | null; factura_id: number | null; contacto_id: number | null; estado: string; lineas: LineaCobro[]; iva_pct: string; importe_mensual: string | null; modo: string };
 
-/** Procesa un evento verificado. Devuelve una nota para el registro; los efectos son idempotentes. */
 /** Lo que hay que pedir a Stripe para procesar un evento, resuelto ANTES de la transacción: dentro de ella una
  *  llamada lenta retendría la conexión y las filas bloqueadas (y en modo demo pararía toda la app). */
 export type Previo = { pi: string | null };
@@ -167,6 +166,7 @@ export async function prepararEvento(ev: Stripe.Event): Promise<Previo> {
   return { pi: null };
 }
 
+/** Procesa un evento verificado. Devuelve una nota para el registro; los efectos son idempotentes. */
 export async function procesarEvento(ev: Stripe.Event, previo: Previo = { pi: null }): Promise<string> {
   const obj = ev.data.object as unknown as Record<string, unknown>;
   if (!esDeAres(obj as Parameters<typeof esDeAres>[0]) && !(await cargoNuestro(ev))) return 'ignorado: no es de A.R.E.S.';
@@ -230,7 +230,8 @@ export async function procesarEvento(ev: Stripe.Event, previo: Previo = { pi: nu
       const inv = ev.data.object as Stripe.Invoice;
       const sub = inv.parent?.subscription_details?.subscription;
       const subId = typeof sub === 'string' ? sub : sub?.id;
-      if (subId) await q(`UPDATE suscripciones SET estado = 'impagada' WHERE stripe_suscripcion = $1`, [subId]);
+      // Un aviso de impago tardío (reintento de Stripe) no cambia una suscripción que ya se canceló.
+      if (subId) await q(`UPDATE suscripciones SET estado = 'impagada' WHERE stripe_suscripcion = $1 AND estado <> 'cancelada'`, [subId]);
       await tarea('cobros', `Cobro fallido de la cuota ${inv.number ?? inv.id}: Stripe reintentará; avisa al cliente.`, { factura_stripe: inv.id, suscripcion: subId });
       return 'cuota impagada';
     }
@@ -293,8 +294,8 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session, piPrevio: st
   let facturaId = pago.factura_id;
   let nombreTrabajo = pago.referencia;
   if (pago.origen === 'producto') {
-    facturaId = await proforma({ contactoId: contacto, receptor, concepto: pago.referencia, lineas: pago.lineas, ivaPct: num(pago.iva_pct), nota: `Pagada con Stripe (${s.id}).` });
     const producto = (await q1<{ nombre: string }>('SELECT nombre FROM catalogo WHERE codigo = $1', [pago.referencia]))?.nombre ?? pago.referencia;
+    facturaId = await proforma({ contactoId: contacto, receptor, concepto: producto, lineas: pago.lineas, ivaPct: num(pago.iva_pct), nota: `Pagada con Stripe (${s.id}).` });
     nombreTrabajo = producto;
     await tarea('crm', `Activar ${producto} para ${nombre || email || 'el cliente'}: ya ha pagado.`, { pago_id: pago.id, contacto_id: contacto });
   } else if (pago.origen === 'presupuesto') {

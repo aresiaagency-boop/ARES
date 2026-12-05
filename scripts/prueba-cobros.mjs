@@ -81,6 +81,31 @@ r = await webhook('customer.subscription.deleted', { id: 'sub_P1', object: 'subs
 comprobar('customer.subscription.deleted → 200 cancelada', r.status === 200 && /cancelada/.test(r.texto), r.texto);
 r = await webhook('customer.subscription.deleted', { id: 'sub_P1', object: 'subscription', metadata: { app: 'ares' } });
 comprobar('cancelarla otra vez → 200 sin desactivar', r.status === 200 && /ya cancelada/.test(r.texto), r.texto);
+// Avisos tardíos de una suscripción ya cancelada (Stripe reintenta): no la resucitan ni la marcan impagada.
+const estadoSub = async (sub) => {
+  if (process.env.DATABASE_URL) {
+    const { default: postgres } = await import('postgres');
+    const sql = postgres(process.env.DATABASE_URL, { ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, onnotice: () => {} });
+    try { return (await sql`SELECT estado FROM suscripciones WHERE stripe_suscripcion = ${sub}`)[0]?.estado ?? null; } finally { await sql.end({ timeout: 5 }); }
+  }
+  const html = await (await conSesion(`${B}/consola/cobros`)).text();
+  return (html.match(new RegExp(`${sub}[\\s\\S]{0,1500}?>(activa|impagada|cancelada)<`)) ?? [])[1] ?? null;
+};
+r = await webhook('invoice.payment_failed', { id: 'in_P4', object: 'invoice', billing_reason: 'subscription_cycle', livemode: false, parent: { subscription_details: { subscription: 'sub_P1', metadata: { app: 'ares' } } } });
+comprobar('impago tardío de una suscripción cancelada → sigue cancelada', r.status === 200 && (await estadoSub('sub_P1')) === 'cancelada', `${r.texto} · ${await estadoSub('sub_P1')}`);
+r = await webhook('invoice.paid', { id: 'in_P5', object: 'invoice', billing_reason: 'subscription_cycle', amount_paid: 23837, livemode: false, customer_email: 'otro-email@ejemplo-demo.de', parent: { subscription_details: { subscription: 'sub_P1', metadata: { app: 'ares' } } } });
+comprobar('cuota tardía de una suscripción cancelada → sigue cancelada', r.status === 200 && (await estadoSub('sub_P1')) === 'cancelada', `${r.texto} · ${await estadoSub('sub_P1')}`);
+
+// Stripe lento no para la app: lo que se pide a Stripe va antes de la transacción (en demo, PGlite bloquearía todo).
+await fetch(`${S}/__simular/retraso/2`, { method: 'POST' });
+const lento = webhook('invoice.paid', { id: 'in_lento', object: 'invoice', billing_reason: 'subscription_create', amount_paid: 100, livemode: false, parent: { subscription_details: { subscription: 'sub_lento', metadata: { app: 'ares' } } } });
+await new Promise((ok) => setTimeout(ok, 500));
+const t0 = Date.now();
+const pLento = await fetch(`${B}/p/demo-p-0001`);
+const espera = Date.now() - t0;
+const rl = await lento;
+await fetch(`${S}/__simular/retraso/0`, { method: 'POST' });
+comprobar('con Stripe tardando 2 s, el resto de la app responde al momento', pLento.ok && espera < 1200 && rl.status === 200, `${espera} ms · webhook ${rl.status}`);
 
 // 3b. Cliente que escribió por WhatsApp (teléfono guardado sin «+») y paga un producto con otro email:
 // el pago no hereda contacto, así que aquí sí se prueba la búsqueda por teléfono. No debe nacer otro contacto.
@@ -92,6 +117,8 @@ const prodWa = await json(await post(`${B}/api/pagos/checkout`, { producto: 'fly
 r = await pagar(await sesion(prodWa.url ?? ''), { payment_intent: 'pi_wa', customer_details: { email: 'otro-wa@ejemplo-demo.es', name: NOMBRE_WA, phone: '+34655443322' } });
 comprobar('cliente de WhatsApp paga con otro email → 200 pagado', lead.ok && r.status === 200 && /pagado/.test(r.texto), `${lead.status} ${r.texto}`);
 comprobar('…y se reutiliza su contacto (no se duplica)', antesWa > 0 && (await veces()) === antesWa, `${antesWa} → ${await veces()}`);
+const lead2 = await post(`${B}/api/leads`, { nombre: NOMBRE_WA, telefono: '+34 655 443 322', sector: 'restauracion', mensaje: 'Vuelvo a escribir desde la web', acepta_privacidad: true }, ip());
+comprobar('el formulario con «+34…» reconoce al contacto de WhatsApp «34…»', lead2.ok && (await veces()) === antesWa, `${lead2.status} · ${antesWa} → ${await veces()}`);
 
 // 3c. Solo con PostgreSQL (CI y prueba:cobros:postgres): un fallo a medias se deshace entero y el reintento lo rehace.
 if (process.env.DATABASE_URL) {

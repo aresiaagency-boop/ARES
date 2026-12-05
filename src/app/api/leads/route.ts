@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     urgencia: /urgente|cuanto antes|esta semana|ya mismo/i.test(d.mensaje), sector: d.sector, canal: 'web',
   });
 
-  const existente = await q1<{ id: number }>(`SELECT id FROM contactos WHERE ($1 <> '' AND lower(email) = lower($1)) OR ($2 <> '' AND telefono = $2) LIMIT 1`, [d.email ?? '', d.telefono ?? '']);
+  const existente = await q1<{ id: number }>(`SELECT id FROM contactos WHERE ($1 <> '' AND lower(email) = lower($1)) OR ($2 <> '' AND telefono IN ($2, ltrim($2, '+'), '+' || ltrim($2, '+'))) LIMIT 1`, [d.email ?? '', d.telefono ?? '']);
   const c = existente
     ? await q1<{ id: number }>(`UPDATE contactos SET nombre = coalesce(nombre, $2), empresa = coalesce(nullif($3,''), empresa), sector = coalesce(sector, $4),
         puntuacion = greatest(puntuacion, $5), temperatura = CASE WHEN greatest(puntuacion, $5) >= 70 THEN 'caliente' WHEN greatest(puntuacion, $5) >= 40 THEN 'templado' ELSE 'frio' END,

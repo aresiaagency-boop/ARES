@@ -342,7 +342,7 @@ function crm() {
   codigo(f, 'Puntuar', PUNTUAR_LEAD, [880, -160]);
   f.con('Datos del contacto', 'Puntuar');
   sql(f, 'Alta o actualización', `WITH existente AS (
-  SELECT id FROM contactos WHERE (nullif($3,'') IS NOT NULL AND lower(email) = lower($3)) OR (nullif($4,'') IS NOT NULL AND telefono IN ($4, '+' || $4)) LIMIT 1
+  SELECT id FROM contactos WHERE (nullif($3,'') IS NOT NULL AND lower(email) = lower($3)) OR (nullif($4,'') IS NOT NULL AND telefono IN ($4, ltrim($4, '+'), '+' || ltrim($4, '+'))) LIMIT 1
 ), upd AS (
   UPDATE contactos k SET nombre = coalesce(nullif($1,''), k.nombre), empresa = coalesce(nullif($2,''), k.empresa), email = coalesce(k.email, nullif($3,'')),
     sector = coalesce(nullif($5,''), k.sector), interes = coalesce(nullif($6,''), k.interes), puntuacion = greatest(k.puntuacion, $7),

@@ -38,6 +38,8 @@ export default async function MissionControl() {
     UNION ALL SELECT 'Vídeo', id, titulo, '/consola/estudio-viral', creada FROM piezas WHERE estado IN ('pendiente_produccion','pendiente_aprobacion')
     UNION ALL SELECT CASE WHEN EXISTS (SELECT 1 FROM pagos g WHERE g.factura_id = facturas.id AND g.estado = 'pagado') THEN 'Factura pagada' ELSE 'Factura' END, id, coalesce(concepto,'Factura'), '/consola/facturas', creada FROM facturas WHERE estado IN ('proforma','pendiente_aprobacion')
     UNION ALL SELECT 'Tarea de cobro', id, orden, '/consola/cobros', creada FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}'
+    UNION ALL SELECT 'Error de Stripe', id, 'Un evento de Stripe no se pudo registrar: ' || coalesce(detalle->>'tipo', ''), '/consola/cobros', creada FROM auditoria a
+      WHERE accion = 'error_webhook' AND creada > now() - interval '7 days' AND NOT EXISTS (SELECT 1 FROM stripe_eventos e WHERE 'stripe:' || e.id = a.objeto)
     ORDER BY creada DESC LIMIT 12`);
   const { conexiones, n8n } = await estadoConexiones();
   const pendientes = num(k.p_pend) + num(k.c_pend) + num(k.v_pend) + num(k.f_pend) + num(k.t_pend);

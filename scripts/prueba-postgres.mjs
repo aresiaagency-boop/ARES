@@ -7,8 +7,10 @@ import path from 'node:path';
 import postgres from 'postgres';
 
 if (!process.env.DATABASE_URL) {
-  console.log('prueba:postgres: sin DATABASE_URL, no se prueba nada.');
-  process.exit(0);
+  // Con --exigir (npm run prueba:postgres y CI) no hay verde en falso si PostgreSQL no llegó a arrancar.
+  const exigir = process.argv.includes('--exigir');
+  console.log(`prueba:postgres: sin DATABASE_URL${exigir ? ': PostgreSQL no arrancó.' : ', no se prueba nada.'}`);
+  process.exit(exigir ? 1 : 0);
 }
 const sql = postgres(process.env.DATABASE_URL, { ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, prepare: false, onnotice: () => {} });
 let fallos = 0;

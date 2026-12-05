@@ -28,7 +28,7 @@ export default async function PresupuestoPublico({ params }: { params: Promise<{
         <header style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div><Emblema tam={56} /><p className="rotulo" style={{ marginTop: 10 }}>A.R.E.S. · Presupuesto {p.numero}</p><h1 style={{ fontSize: 30, marginTop: 8 }}>{p.titulo}</h1>
             <p className="tenue">Para {[p.nombre, p.empresa].filter(Boolean).join(' · ') || 'cliente'} · válido hasta el {valido.toLocaleDateString('es-ES')}</p></div>
-          <span className={`chip ${p.estado === 'aceptado' ? 'ok' : p.estado === 'rechazado' || p.estado === 'caducado' ? 'mal' : 'oro'}`}>{p.estado}</span>
+          <span className={`chip ${p.estado === 'aceptado' ? 'ok' : p.estado === 'rechazado' || p.estado === 'caducado' ? 'mal' : 'oro'}`} style={{ alignSelf: 'flex-start' }}>{p.estado}</span>
         </header>
         <table className="tabla tabla--apilable">
           <thead><tr><th>Concepto</th><th className="num">Cantidad</th><th className="num">Precio</th><th className="num">Importe</th></tr></thead>

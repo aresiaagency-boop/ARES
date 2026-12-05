@@ -218,11 +218,13 @@ export async function procesarEvento(ev: Stripe.Event): Promise<string> {
     }
     case 'customer.subscription.deleted': {
       const sub = ev.data.object as Stripe.Subscription;
-      const local = await q(`UPDATE suscripciones SET estado = 'cancelada', cancelada = now() WHERE stripe_suscripcion = $1 AND estado <> 'cancelada' RETURNING id`, [sub.id]);
-      // La suscripción de un cobro duplicado no tiene registro aquí: cancelarla no es dar de baja al cliente.
+      const local = await q(`UPDATE suscripciones SET estado = 'cancelada', cancelada = now() WHERE stripe_suscripcion = $1 AND estado <> 'cancelada' RETURNING stripe_suscripcion`, [sub.id]);
       if (!local.length) {
-        await auditar('stripe', 'suscripcion_cancelada_sin_registro', sub.id, {}, 'cobros');
-        return 'suscripción sin registro local (duplicada): nada que desactivar';
+        // Nada que desactivar: era la suscripción de un cobro duplicado, ya estaba cancelada o no es de aquí.
+        const motivo = (await q1('SELECT 1 FROM pagos WHERE stripe_suscripcion = $1 AND duplicado', [sub.id])) ? 'duplicada'
+          : (await q1('SELECT 1 FROM suscripciones WHERE stripe_suscripcion = $1', [sub.id])) ? 'ya cancelada' : 'sin registro local';
+        await auditar('stripe', 'suscripcion_cancelada_sin_cambios', sub.id, { motivo }, 'cobros');
+        return `suscripción ${motivo}: nada que desactivar`;
       }
       await tarea('cobros', `Suscripción cancelada (${sub.id}): desactiva el servicio y cierra el ciclo con el cliente.`, { suscripcion: sub.id });
       return 'suscripción cancelada';
@@ -259,9 +261,13 @@ async function marcarPagado(pago: Pago, s: Stripe.Checkout.Session): Promise<str
   const piId = (typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id) ?? (factStripe ? await piDeFactura(factStripe) : null);
 
   // Contacto: el que ya teníamos o uno nuevo. Pagar no es dar consentimiento comercial.
+  // Se busca por email y por teléfono (Checkout pide los dos): quien ya escribió por WhatsApp y paga con otro email
+  // es el mismo contacto, y un INSERT chocaría con el teléfono único.
   let contacto = pago.contacto_id;
-  if (!contacto && email) contacto = (await q1<{ id: number }>('SELECT id FROM contactos WHERE lower(email) = $1 ORDER BY id LIMIT 1', [email]))?.id ?? null;
-  if (!contacto) contacto = (await q1<{ id: number }>(`INSERT INTO contactos (nombre, email, telefono, origen, etapa, temperatura, puntuacion, interes) VALUES ($1, $2, $3, 'web', 'ganado', 'caliente', 100, $4) RETURNING id`, [nombre, email, d?.phone ?? null, pago.origen === 'producto' ? pago.referencia : null]))!.id;
+  const telefono = d?.phone?.replace(/\s/g, '') || null;
+  const buscar = async () => (await q1<{ id: number }>(`SELECT id FROM contactos WHERE ($1::text IS NOT NULL AND lower(email) = $1) OR ($2::text IS NOT NULL AND telefono = $2) ORDER BY id LIMIT 1`, [email, telefono]))?.id ?? null;
+  if (!contacto && (email || telefono)) contacto = await buscar();
+  if (!contacto) contacto = (await q1<{ id: number }>(`INSERT INTO contactos (nombre, email, telefono, origen, etapa, temperatura, puntuacion, interes) VALUES ($1, $2, $3, 'web', 'ganado', 'caliente', 100, $4) ON CONFLICT DO NOTHING RETURNING id`, [nombre, email, telefono, pago.origen === 'producto' ? pago.referencia : null]))?.id ?? await buscar();
   else await q(`UPDATE contactos SET etapa = 'ganado', temperatura = 'caliente', puntuacion = 100, actualizado = now() WHERE id = $1`, [contacto]);
 
   await q('UPDATE pagos SET contacto_id = $2, email = $3, nombre = $4, nif = $5, stripe_suscripcion = $6, stripe_pago = $7, livemode = $8 WHERE id = $1',

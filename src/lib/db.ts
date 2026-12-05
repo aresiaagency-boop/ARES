@@ -1,4 +1,5 @@
 import 'server-only';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import postgres from 'postgres';
@@ -10,7 +11,9 @@ import postgres from 'postgres';
 export type Fila = Record<string, unknown>;
 export const MODO: 'postgres' | 'demo' = process.env.DATABASE_URL ? 'postgres' : 'demo';
 
-type Global = typeof globalThis & { __aresSql?: postgres.Sql; __aresPglite?: Promise<{ query: (s: string, p?: unknown[]) => Promise<{ rows: Fila[] }> }> };
+type Ejecutor = (sql: string, params: unknown[]) => Promise<Fila[]>;
+type Demo = { query: (s: string, p?: unknown[]) => Promise<{ rows: Fila[] }>; transaccion: <T>(fn: (ej: Ejecutor) => Promise<T>) => Promise<T> };
+type Global = typeof globalThis & { __aresSql?: postgres.Sql; __aresPglite?: Promise<Demo> };
 const g = globalThis as Global;
 
 export function archivosMigracion(): string[] {
@@ -39,7 +42,10 @@ async function demo() {
       const db = new PGlite();
       for (const f of archivosMigracion()) await db.exec(readFileSync(f, 'utf8'));
       await db.exec(readFileSync(path.join(process.cwd(), 'db', 'demo.sql'), 'utf8'));
-      return { query: (s: string, p?: unknown[]) => db.query<Fila>(s, p as never) };
+      return {
+        query: (s: string, p?: unknown[]) => db.query<Fila>(s, p as never),
+        transaccion: <T,>(fn: (ej: Ejecutor) => Promise<T>) => db.transaction((tx) => fn(async (s, p) => (await tx.query<Fila>(s, p as never)).rows)),
+      };
     })();
   }
   return g.__aresPglite;
@@ -50,8 +56,23 @@ const normalizar = (f: Fila): Fila => {
   return f;
 };
 
+// Dentro de transaccion(), toda q() de esa ejecución (aunque venga de funciones anidadas) va por la misma transacción.
+const enTransaccion = new AsyncLocalStorage<Ejecutor>();
+
+/** Todo o nada: si fn lanza, se deshace cada cambio que hizo (p. ej. un pago marcado «pagado» sin su proforma),
+ *  y quien llamó puede reintentar desde cero. Las transacciones anidadas se unen a la de fuera. */
+export async function transaccion<T>(fn: () => Promise<T>): Promise<T> {
+  if (enTransaccion.getStore()) return fn();
+  if (MODO === 'postgres') {
+    return (await cliente().begin((tx) => enTransaccion.run(async (s, p) => (await tx.unsafe(s, p as postgres.ParameterOrJSON<never>[])) as unknown as Fila[], fn))) as T;
+  }
+  return (await demo()).transaccion((ej) => enTransaccion.run(ej, fn));
+}
+
 /** Consulta parametrizada ($1, $2…). Nunca concatenes valores del usuario en el SQL. */
 export async function q<T extends Fila = Fila>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const tx = enTransaccion.getStore();
+  if (tx) return (await tx(sql, params)).map(normalizar) as T[];
   if (MODO === 'postgres') {
     const filas = await cliente().unsafe(sql, params as postgres.ParameterOrJSON<never>[]);
     return (filas as unknown as Fila[]).map(normalizar) as T[];

@@ -20,10 +20,11 @@ Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orq
 ```bash
 npm install
 npm run dev               # local (modo demo si no hay DATABASE_URL)
-npm run check             # generados al día + typecheck + validar n8n + evals + build  ← obligatorio antes de cada commit
+npm run check             # generados al día + typecheck + validar n8n + evals + build + cobros de punta a punta  ← obligatorio antes de cada commit
 npm run generados         # regenera n8n, precios, portal y semilla y falla si algo estaba desfasado (lo mismo que el CI)
 npm run eval              # 248+ comprobaciones: lib y nodos Code de n8n deben calcular lo mismo
 npm run prueba:postgres   # PostgreSQL real con postgres.js (producción): lo que PGlite no detecta. También en el CI
+npm run prueba:cobros     # webhook de Stripe con cada tipo de evento, clics simultáneos y lo que ve el owner (demo; :postgres para PostgreSQL)
 npm run n8n:generar       # regenera /n8n/*.json desde /n8n/fuente (nunca edites los JSON a mano)
 npm run n8n:validar       # estructura, conexiones, subnodos de IA, respuestas de webhook, secretos
 npm run semilla           # regenera db/migrations/003_estudio_mercado.sql desde src/lib/estudio-datos.ts

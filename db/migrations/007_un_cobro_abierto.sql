@@ -11,7 +11,10 @@ WHERE p.estado = 'pendiente' AND p.origen = 'factura' AND p.factura_id IS NOT NU
   AND EXISTS (SELECT 1 FROM pagos q WHERE q.origen = 'factura' AND q.factura_id = p.factura_id AND q.id <> p.id
               AND (q.estado = 'procesando' OR (q.estado = 'pendiente' AND q.id > p.id)));
 
+-- Los índices cubren los pagos «pendiente» (los que esperan en Stripe a que el cliente pague), que es donde está la
+-- carrera de clics. Un «procesando» (adeudo en camino) ya lo frena abrirCobro con 409, y así la migración nunca
+-- falla por datos antiguos con dos «procesando» del mismo trabajo (dinero en camino que no se toca).
 CREATE UNIQUE INDEX IF NOT EXISTS pagos_presupuesto_abierto ON pagos (presupuesto_id)
-  WHERE estado IN ('pendiente','procesando') AND presupuesto_id IS NOT NULL;
+  WHERE estado = 'pendiente' AND presupuesto_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS pagos_factura_abierta ON pagos (factura_id)
-  WHERE estado IN ('pendiente','procesando') AND origen = 'factura' AND factura_id IS NOT NULL;
+  WHERE estado = 'pendiente' AND origen = 'factura' AND factura_id IS NOT NULL;

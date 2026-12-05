@@ -18,14 +18,16 @@
     "n8n:generar": "node n8n/fuente/generar.mjs",
     "n8n:validar": "node scripts/validar-n8n.mjs",
     "eval": "tsx scripts/eval.ts",
-    "check": "npm run generados && npm run typecheck && npm run n8n:validar && npm run eval && next build",
+    "check": "npm run generados && npm run typecheck && npm run n8n:validar && npm run eval && next build && bash scripts/prueba-cobros.sh",
     "capturas": "python3 scripts/capturas.py",
     "env:local": "node scripts/env-local.mjs",
     "seedance": "tsx index.ts",
     "marca": "python3 scripts/logo-oro.py",
     "precios": "tsx scripts/calcular-precios.ts",
     "generados": "node scripts/generados.mjs",
-    "prueba:postgres": "DATABASE_URL=$(bash scripts/postgres-local.sh arrancar) DATABASE_SSL=off node scripts/prueba-postgres.mjs; r=$?; bash scripts/postgres-local.sh parar; exit $r"
+    "prueba:postgres": "URL=$(bash scripts/postgres-local.sh arrancar) || exit 1; DATABASE_URL=$URL DATABASE_SSL=off node scripts/prueba-postgres.mjs --exigir; r=$?; bash scripts/postgres-local.sh parar; exit $r",
+    "prueba:cobros": "bash scripts/prueba-cobros.sh",
+    "prueba:cobros:postgres": "URL=$(bash scripts/postgres-local.sh arrancar) || exit 1; DATABASE_URL=$URL DATABASE_SSL=off bash scripts/prueba-cobros.sh; r=$?; bash scripts/postgres-local.sh parar; exit $r"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.1",

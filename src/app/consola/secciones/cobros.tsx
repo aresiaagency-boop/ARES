@@ -9,7 +9,7 @@ const ETIQUETA: Record<string, string> = { producto: 'Producto', presupuesto: 'P
 const TONO: Record<string, string> = { pagado: 'ok', procesando: 'pend', pendiente: 'pend', fallido: 'mal', reembolsado: 'mal', caducado: '' };
 
 export default async function SeccionCobros() {
-  const [pagos, subs, k, cuenta, tareas] = await Promise.all([
+  const [pagos, subs, k, cuenta, tareas, errores] = await Promise.all([
     q<FilaPago>('SELECT p.id, p.origen, coalesce(c.nombre, p.referencia) AS referencia, p.nombre, p.email, p.importe, p.importe_mensual, p.estado, p.stripe_pago, p.stripe_suscripcion, p.factura_id, p.creado, p.pagado, p.livemode, p.duplicado FROM pagos p LEFT JOIN catalogo c ON c.codigo = p.referencia ORDER BY p.creado DESC LIMIT 40'),
     q<{ stripe_suscripcion: string; referencia: string; email: string | null; importe_mensual: string; estado: string; creada: string }>('SELECT s.stripe_suscripcion, coalesce(c.nombre, s.referencia) AS referencia, s.email, s.importe_mensual, s.estado, s.creada FROM suscripciones s LEFT JOIN catalogo c ON c.codigo = s.referencia ORDER BY s.creada DESC LIMIT 40'),
     q1<{ mes: string; mrr: string; pendientes: number; fallidos: number }>(`SELECT
@@ -19,6 +19,11 @@ export default async function SeccionCobros() {
       (SELECT count(*)::int FROM pagos WHERE estado = 'fallido' AND creado > now() - interval '30 days') AS fallidos`),
     cuentaDeLiquidacion(),
     q<{ id: number; agente: string; orden: string; creada: string }>(`SELECT id, agente, orden, creada FROM tareas_agente WHERE estado = 'espera_aprobacion' AND entrada @> '{"cobro": true}' ORDER BY creada DESC LIMIT 30`),
+    // Eventos de Stripe que fallaron y aún no se han procesado bien (Stripe los reintenta durante 3 días).
+    q<{ objeto: string; tipo: string | null; mensaje: string | null; creada: string }>(`SELECT a.objeto, a.detalle->>'tipo' AS tipo, a.detalle->>'mensaje' AS mensaje, a.creada FROM auditoria a
+      WHERE a.accion = 'error_webhook' AND a.creada > now() - interval '7 days'
+        AND NOT EXISTS (SELECT 1 FROM stripe_eventos e WHERE 'stripe:' || e.id = a.objeto)
+      ORDER BY a.creada DESC LIMIT 5`),
   ]);
   const modo = modoStripe();
   const esCaixa = cuenta?.banco ? /caixa/i.test(cuenta.banco) : null;
@@ -50,6 +55,17 @@ export default async function SeccionCobros() {
         <div className="vidrio kpi"><small>En curso</small><strong>{k?.pendientes ?? 0}</strong><span>pagos abiertos o en proceso</span></div>
         <div className="vidrio kpi"><small>Fallidos (30 días)</small><strong style={{ color: k?.fallidos ? 'var(--rojo)' : undefined }}>{k?.fallidos ?? 0}</strong><span>avisa al cliente</span></div>
       </section>
+
+      {errores.length > 0 && (
+        <section className="vidrio panel" aria-label="Errores del webhook" style={{ borderColor: 'var(--mal, #ff6b6b)' }}>
+          <header><h2>Stripe no se ha podido registrar · {errores.length}</h2></header>
+          <p className="tenue">Stripe reintenta cada evento durante 3 días. Si sigue aquí, revísalo en Stripe y avísame con el id del evento.</p>
+          <ul className="lista-tareas">{errores.map((e) => (
+            <li key={e.objeto}><div><span className="chip mal">{e.tipo ?? 'evento'}</span> <span className="mono" style={{ fontSize: 12.5 }}>{e.objeto.replace('stripe:', '')}</span>
+              <div className="tenue" style={{ fontSize: 12.5 }}>{e.mensaje} · {new Date(e.creada).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</div></div></li>
+          ))}</ul>
+        </section>
+      )}
 
       <section className="vidrio panel" aria-label="Tareas para ti">
         <header><h2>Para ti{tareas.length ? ` · ${tareas.length}` : ''}</h2></header>

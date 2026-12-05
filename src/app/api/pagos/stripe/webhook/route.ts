@@ -1,4 +1,4 @@
-import { q, q1, auditar } from '@/lib/db';
+import { q, q1, auditar, transaccion } from '@/lib/db';
 import { procesarEvento } from '@/lib/cobros-registro';
 import { verificarEvento, webhookListo } from '@/lib/stripe';
 
@@ -19,7 +19,9 @@ export async function POST(req: Request) {
   const nuevo = await q1<{ id: string }>('INSERT INTO stripe_eventos (id, tipo) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING RETURNING id', [evento.id, evento.type]);
   if (!nuevo) return Response.json({ recibido: true, repetido: true });
   try {
-    const nota = await procesarEvento(evento);
+    // Todo o nada: si algo falla a medias (p. ej. tras marcar el pago como pagado), se deshace y el reintento de
+    // Stripe lo vuelve a procesar entero en vez de encontrar «ya estaba pagado» sin proforma ni tarea.
+    const nota = await transaccion(() => procesarEvento(evento));
     return Response.json({ recibido: true, nota });
   } catch (e) {
     // Al log del servidor también (sin datos del cliente ni claves): un 500 aquí hace que Stripe reintente.

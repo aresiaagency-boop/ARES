@@ -1,6 +1,6 @@
 # Flujos de n8n de A.R.E.S.
 
-Seis agentes, un webhook cada uno (todos con cabecera `x-ares-key`). Se generan desde `n8n/fuente` con `npm run n8n:generar` y se validan con `npm run n8n:validar`. **No edites los JSON a mano.**
+Siete agentes, un webhook cada uno (todos con cabecera `x-ares-key`). Se generan desde `n8n/fuente` con `npm run n8n:generar` y se validan con `npm run n8n:validar`. **No edites los JSON a mano.**
 
 | Archivo | Agente | Entradas | Modelos |
 | --- | --- | --- | --- |
@@ -8,8 +8,9 @@ Seis agentes, un webhook cada uno (todos con cabecera `x-ares-key`). Se generan 
 | `01_HERMES_GMAIL.json` | HERMES | Gmail (no leídos, cada 5 min) · `/webhook/ares-hermes` | Haiku 5.5 · Sonnet 5.5 |
 | `02_CRM.json` | CRM | `/webhook/ares-crm` · resumen diario 08:30 | Sonnet 5.5 |
 | `03_PRESUPUESTOS.json` | Presupuestos | `/webhook/ares-presupuestos` | Opus 5.5 |
-| `04_FACTURAS.json` | Facturas | `/webhook/ares-facturas` · vencidas L–V 09:00 | Sonnet 5.5 |
+| `04_FACTURAS.json` | Facturas | `/webhook/ares-facturas` (también `leer_recibida`: lee el PDF o la foto de una factura recibida) · vencidas L–V 09:00 | Sonnet 5.5 (texto y lectura de documentos) |
 | `05_ESTUDIO_VIRAL.json` | Estudio Viral | `/webhook/ares-estudio-viral` · `/webhook/ares-higgsfield` · sondeo 10 min · radar lunes 07:00 | Opus 5.5 · Fable 5.2 · Seedance 2.5 |
+| `06_HACIENDA.json` | Hacienda | `/webhook/ares-hacienda` · aviso L–V 08:20 (vencimientos ≤ 10 días y facturas por revisar) | Opus 5.5 · cifras por SQL |
 
 ARES usa a Presupuestos y CRM como **herramientas** (llamadas HTTP a sus webhooks): el orquestador decide, los especialistas ejecutan.
 
@@ -27,8 +28,10 @@ Nombres exactos (al importar, n8n te pide asignarlas):
 | `Gmail ARES` | Gmail OAuth2 | Cliente OAuth del proyecto `aresiasystems` (redirección: `https://ares-n8n.7dklrk.easypanel.host/rest/oauth2-credential/callback`) |
 | `Higgsfield API` | Header Auth | Nombre `Authorization` · valor `Key TU_KEY_ID:TU_KEY_SECRET` |
 
+La lectura de facturas recibidas llama directamente a `https://api.anthropic.com/v1/messages` con la credencial **Anthropic ARES** (nodo HTTP «Leer con Claude»): los nodos de chat no aceptan PDF ni imágenes. Si la primera lectura falla, la factura queda «por revisar» con el motivo y se rellena a mano.
+
 ## 2. Importar
-1. n8n → *Workflows* → *Import from file*, en orden 00 → 05.
+1. n8n → *Workflows* → *Import from file*, en orden 00 → 06.
 2. En cada flujo, abre el nodo **Ajustes** y sustituye los `REEMPLAZAR`: URL de Evolution API e instancia, y el WhatsApp del owner (con prefijo 34) para los avisos.
 3. Revisa que cada nodo de modelo muestre su modelo (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`, `gpt-5-mini`). Si tu versión de n8n no acepta el modo «ID», elígelo en la lista.
 4. Activa los flujos.

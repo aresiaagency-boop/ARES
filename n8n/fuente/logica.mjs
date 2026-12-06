@@ -172,3 +172,122 @@ return $input.all().map((it) => {
   const cuerpo = String(j.text || j.textPlain || j.snippet || '').replace(/\n{3,}/g, '\n\n').slice(0, 6000);
   return { json: { mensaje_id: j.id, hilo_id: j.threadId, de: email || String(deTexto), de_nombre: String(deTexto).replace(/<.*>/, '').trim(), para: (j.to && j.to.text) || '', asunto: String(j.subject || j.Subject || '(sin asunto)').slice(0, 300), cuerpo } };
 });`;
+
+export const PETICION_LECTURA = String.raw`
+// Prepara la lectura de una factura recibida con Claude (Sonnet 5.5): PDF como documento, foto como imagen.
+// El modelo solo transcribe; las cuentas y los avisos los pone el nodo siguiente (VALIDAR_RECIBIDA).
+const IMAGENES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const PROMPT = 'Eres el lector de facturas de A.R.E.S. Lee esta factura RECIBIDA por ARES IA SYSTEMS S.L. (el cliente) y transcribe los datos del PROVEEDOR que la emite. '
+  + 'Devuelve solo un objeto JSON, sin texto alrededor, con estas claves: proveedor, proveedor_nif, numero, fecha (AAAA-MM-DD), concepto (máx. 120 caracteres), '
+  + 'base, iva_pct, iva, retencion, total (números con punto decimal, sin símbolo de moneda), es_factura (true/false), legible (true/false), notas. '
+  + 'Si un dato no aparece, pon null: no lo calcules ni lo inventes. Si hay varios tipos de IVA, pon en notas cada base y cuota y deja iva_pct a null.';
+return $input.all().map((it) => {
+  const d = it.json;
+  const tipo = d.mime === 'application/pdf' ? 'document' : IMAGENES.includes(d.mime) ? 'image' : null;
+  if (!tipo) return { json: { recibida_id: d.recibida_id, documento_id: d.documento_id, sin_lectura: 'Formato ' + d.mime + ': el agente no puede leerlo; rellena los datos a mano o súbela en PDF o JPG.' } };
+  return { json: { recibida_id: d.recibida_id, documento_id: d.documento_id, peticion: {
+    model: 'claude-sonnet-5-5', max_tokens: 1200, temperature: 0,
+    messages: [{ role: 'user', content: [{ type: tipo, source: { type: 'base64', media_type: d.mime, data: d.b64 } }, { type: 'text', text: PROMPT }] }],
+  } } };
+});`;
+
+export const VALIDAR_RECIBIDA = String.raw`
+// Igual que src/lib/hacienda.ts → validarRecibida. La IA transcribe; el código completa, comprueba y avisa. Nunca confirma.
+const TIPOS = [0, 4, 10, 21];
+const c = (x) => Math.round(x * 100);
+const e = (x) => x / 100;
+const fmt = (x) => (x / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const aNumero = (v) => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string') return null;
+  let s = v.replace(/[\s€]/g, '').replace(/eur$/i, '');
+  if (!s) return null;
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (s.includes(',')) s = s.replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+};
+const nifValido = (nif) => {
+  const n = nif.toUpperCase().replace(/[\s-]/g, '');
+  const letras = 'TRWAGMYFPDXBNJZSQVHLCKE';
+  if (/^\d{8}[A-Z]$/.test(n)) return letras[Number(n.slice(0, 8)) % 23] === n[8];
+  if (/^[XYZ]\d{7}[A-Z]$/.test(n)) return letras[Number('XYZ'.indexOf(n[0]) + n.slice(1, 8)) % 23] === n[8];
+  if (/^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(n)) {
+    const d = n.slice(1, 8).split('').map(Number);
+    let suma = 0;
+    d.forEach((x, i) => { if (i % 2 === 0) { const y = x * 2; suma += Math.floor(y / 10) + (y % 10); } else suma += x; });
+    const control = (10 - (suma % 10)) % 10;
+    return n[8] === String(control) || n[8] === 'JABCDEFGHI'[control];
+  }
+  return false;
+};
+const normalizarNif = (v) => {
+  if (typeof v !== 'string') return null;
+  const n = v.toUpperCase().replace(/[\s.\-/]/g, '');
+  if (!n) return null;
+  if (n.startsWith('ES') && nifValido(n.slice(2))) return n.slice(2);
+  return n;
+};
+const esFecha = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+const texto = (v, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+
+function validar(d) {
+  const avisos = [];
+  let base = aNumero(d.base), iva = aNumero(d.iva), total = aNumero(d.total), pct = aNumero(d.iva_pct);
+  const ret = aNumero(d.retencion) ?? 0;
+  const retC = c(ret);
+  if (pct == null && base != null && iva != null && base > 0) {
+    const calc = (iva / base) * 100;
+    const t = TIPOS.find((x) => Math.abs(x - calc) < 0.3);
+    if (t != null) pct = t;
+  }
+  if (base == null && total != null && pct != null) base = e(Math.round(((c(total) + retC) * 100) / (100 + pct)));
+  if (iva == null && base != null && pct != null) iva = e(Math.round((c(base) * pct) / 100));
+  if (base != null && iva == null && pct == null) iva = 0;
+  if (total == null && base != null && iva != null) total = e(c(base) + c(iva) - retC);
+  const datos = {
+    proveedor: texto(d.proveedor), proveedor_nif: normalizarNif(d.proveedor_nif), numero: texto(d.numero, 60),
+    fecha: esFecha(d.fecha) ? d.fecha : null, concepto: texto(d.concepto, 300),
+    base: base ?? 0, iva_pct: pct, iva: iva ?? 0, retencion: ret, total: total ?? 0,
+  };
+  if (!datos.proveedor) avisos.push('Falta el nombre del proveedor.');
+  if (!datos.proveedor_nif) avisos.push('Falta el NIF del proveedor: sin él la factura no da derecho a deducir el IVA.');
+  else if (!nifValido(datos.proveedor_nif)) {
+    avisos.push(/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(datos.proveedor_nif)
+      ? 'NIF extranjero (' + datos.proveedor_nif + '): revisa si es una adquisición intracomunitaria o con inversión del sujeto pasivo.'
+      : 'El NIF del proveedor no es válido.');
+  }
+  if (!datos.numero) avisos.push('Falta el número de factura.');
+  if (!datos.fecha) avisos.push('Falta la fecha de la factura.');
+  else if (datos.fecha > hoy) avisos.push('La fecha de la factura es posterior a hoy.');
+  if (!(c(datos.base) > 0) && !(c(datos.total) > 0)) avisos.push('Sin importes: rellena base, IVA y total.');
+  if (pct != null && !TIPOS.includes(pct)) avisos.push('Tipo de IVA del ' + pct + ' %: poco habitual, compruébalo.');
+  if (pct != null && base != null && iva != null) {
+    const esperado = Math.round((c(base) * pct) / 100);
+    if (Math.abs(esperado - c(iva)) > 2) avisos.push('El IVA no cuadra: ' + fmt(c(base)) + ' al ' + pct + ' % son ' + fmt(esperado) + ', y la factura dice ' + fmt(c(iva)) + '.');
+  }
+  if (base != null && iva != null && total != null) {
+    const suma = c(base) + c(iva) - retC;
+    if (Math.abs(suma - c(total)) > 2) avisos.push('El total no cuadra: base ' + fmt(c(base)) + ' + IVA ' + fmt(c(iva)) + (retC ? ' − retención ' + fmt(retC) : '') + ' = ' + fmt(suma) + ', y la factura dice ' + fmt(c(total)) + '.');
+  }
+  return { datos, avisos };
+}
+
+const ref = $('Petición de lectura').first().json;
+return $input.all().map((it) => {
+  const r = it.json;
+  if (ref.sin_lectura) return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: false, estado_doc: 'revisar', datos: {}, avisos: [ref.sin_lectura], extraido: null } };
+  const bruto = Array.isArray(r.content) ? r.content.filter((b) => b.type === 'text').map((b) => b.text).join('') : '';
+  let leido = null;
+  try { leido = JSON.parse(bruto.replace(/^\s*\x60{3}(?:json)?/i, '').replace(/\x60{3}\s*$/, '').trim()); } catch (err) { leido = null; }
+  if (!leido || typeof leido !== 'object') {
+    const motivo = r.error ? ('El lector no respondió (' + (r.error.message || r.error.type || 'error') + ').') : 'El lector no devolvió datos legibles.';
+    return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: false, estado_doc: 'error', datos: {}, avisos: [motivo + ' Rellena los datos a mano.'], extraido: null } };
+  }
+  const v = validar(leido);
+  if (leido.es_factura === false) v.avisos.unshift('El documento no parece una factura.');
+  if (leido.legible === false) v.avisos.unshift('La imagen no se lee bien: revisa cada dato o haz otra foto.');
+  if (typeof leido.notas === 'string' && leido.notas.trim()) v.avisos.push('Nota del lector: ' + leido.notas.trim().slice(0, 300));
+  return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: true, estado_doc: 'leido', datos: v.datos, avisos: v.avisos, extraido: leido } };
+});`;

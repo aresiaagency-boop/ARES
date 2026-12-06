@@ -51,6 +51,28 @@ try {
     if (n.n) conCadenas.push(`${c.table_name}.${c.column_name} (${n.n})`);
   }
   comprobar(`ninguna de las ${cols.length} columnas jsonb guarda JSON como cadena`, conCadenas.length === 0, conCadenas.join(', '));
+
+  // 5. Hacienda (010): el archivo en bytea vuelve byte a byte y un documento da una sola factura recibida,
+  //    aunque lleguen dos subidas a la vez (lo que PGlite, de una sola conexión, no puede mostrar).
+  const bytes = Buffer.from(Array.from({ length: 70_000 }, (_, i) => (i * 7919) % 256));
+  const [doc] = await sql.unsafe(`INSERT INTO documentos (categoria, tipo, nombre, mime, bytes, sha256, contenido) VALUES ('factura_recibida', 'factura', 'prueba.pdf', 'application/pdf', $1, $2, $3) RETURNING id`,
+    [bytes.length, `prueba-postgres-${Date.now()}`, bytes]);
+  const [vuelta] = await sql.unsafe('SELECT contenido FROM documentos WHERE id = $1', [doc.id]);
+  comprobar('bytea: el archivo vuelve byte a byte', Buffer.compare(Buffer.from(vuelta.contenido), bytes) === 0, `${vuelta.contenido?.length} bytes`);
+  const otros = Array.from({ length: 4 }, () => postgres(process.env.DATABASE_URL, { ssl: process.env.DATABASE_SSL === 'off' ? false : 'require', max: 1, prepare: false, onnotice: () => {} }));
+  await Promise.all(otros.map((s) => s.unsafe(`INSERT INTO facturas_recibidas (documento_id, avisos) VALUES ($1, $2::text::jsonb) ON CONFLICT (documento_id) WHERE documento_id IS NOT NULL DO NOTHING`, [doc.id, JSON.stringify(['a'])])));
+  await Promise.all(otros.map((s) => s.end({ timeout: 5 })));
+  const [n] = await sql.unsafe('SELECT count(*)::int AS n, min(jsonb_typeof(avisos)) AS t FROM facturas_recibidas WHERE documento_id = $1', [doc.id]);
+  comprobar('4 subidas simultáneas del mismo archivo → 1 factura recibida (avisos como lista)', n.n === 1 && n.t === 'array', JSON.stringify(n));
+  // El SQL real del flujo 04 («Documento a leer»): base64 en una sola línea (encode parte cada 76) y fiel al archivo.
+  const flujo = JSON.parse(readFileSync('n8n/04_FACTURAS.json', 'utf8'));
+  const consulta = flujo.nodes.find((x) => x.name === 'Documento a leer').parameters.query;
+  const [rec] = await sql.unsafe(`UPDATE facturas_recibidas SET estado = 'leyendo' WHERE documento_id = $1 RETURNING id`, [doc.id]);
+  const [leido] = await sql.unsafe(consulta, [rec.id, doc.id]);
+  comprobar('n8n recibe el archivo en base64 de una sola línea e íntegro', !!leido && !leido.b64.includes('\n') && Buffer.compare(Buffer.from(leido.b64, 'base64'), bytes) === 0, leido ? `${leido.b64.length} caracteres` : 'sin fila');
+  await sql.unsafe('DELETE FROM documentos WHERE id = $1', [doc.id]);
+  const [reaplicar] = await sql.unsafe(`SELECT 1 AS ok`).then(async () => { await sql.unsafe(readFileSync('db/migrations/010_empresa_hacienda.sql', 'utf8')); return [{ ok: true }]; });
+  comprobar('la 010 se vuelve a aplicar sin error (idempotente)', reaplicar.ok === true);
 } catch (e) {
   fallos++;
   console.error(`  ✗ error: ${e.message}`);

@@ -1,0 +1,631 @@
+{
+  "name": "06 · Hacienda — calendario, IVA e impuestos",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Hacienda\n/webhook/ares-hacienda → orden (consola y cola de ARES).\nCada día laborable a las 08:20: vencimientos en 10 días o menos y facturas recibidas por revisar desde hace más de un día → aviso al owner por WhatsApp.\nEl calendario lo calcula la app (src/lib/hacienda.ts) desde el 036; las cifras, SQL. El modelo no calcula importes ni presenta modelos.",
+        "width": 540,
+        "height": 200,
+        "color": 4
+      },
+      "id": "d921d815-3749-422d-a826-300558385398",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ares-hacienda",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e54d248d-49a4-4699-a2b2-8624e7719e77",
+      "name": "Órdenes para Hacienda",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "c32b4e6b-de26-4a0b-ac67-1a35593cd7a9",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-app-key",
+          "name": "ARES App → n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "7b9e0abe-1c3f-4528-a43f-9aeed4364419",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "88d86460-3847-4843-a6db-6510d1894569",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "orden",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "orden"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "otro"
+        }
+      },
+      "id": "09cdeee6-82d5-4eda-a242-d88f1b989bd5",
+      "name": "Acción Hacienda",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.orden }}",
+        "options": {
+          "systemMessage": "Eres el agente de Hacienda de A.R.E.S. y hablas con el owner de la sociedad. Usa SIEMPRE las herramientas antes de responder: calendario_fiscal (obligaciones con su vencimiento y estado), iva_por_trimestre (IVA devengado, deducible y resultado por trimestre), facturas_recibidas (con sus avisos) y empresa_y_archivo (datos públicos de la sociedad y documentos subidos). Reglas: 1) No inventes cifras: los importes salen de las herramientas, calculados por código; si falta un dato, dilo y pide exactamente qué documento o dato hace falta y dónde subirlo (Consola → Hacienda). 2) No presentas ni firmas nada: preparas, avisas y pides; la presentación la hace el owner o su gestoría en la sede de la AEAT o en el Registro Mercantil. 3) Las facturas recibidas por revisar no cuentan hasta que el owner las confirma: dilo cuando afecte a un resultado. 4) Señala los riesgos con fecha: vencimientos próximos o pasados, facturas sin NIF (no dan derecho a deducir), obligaciones condicionales que conviene decidir (347, 202). 5) No eres asesor fiscal: en dudas de criterio (deducibilidad, prorrata, operaciones intracomunitarias, tipos del Impuesto sobre Sociedades) recomienda confirmarlo con la gestoría. Responde en español, breve y ordenado, con fechas en formato DD/MM/AAAA.",
+          "maxIterations": 8
+        }
+      },
+      "id": "552759ae-118c-4de0-ad37-2a01e6c7ccdc",
+      "name": "Hacienda · consola (Opus 5.5)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-opus-5-5"
+        },
+        "options": {
+          "maxTokensToSample": 2500,
+          "temperature": 0.2
+        }
+      },
+      "id": "02154df8-5c15-4c74-a486-8742450d3faf",
+      "name": "Opus 5.5 Hacienda",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        520,
+        200
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Obligaciones fiscales y mercantiles de la sociedad: modelo, periodo, nombre, organismo, vencimiento, días que faltan, estado (pendiente, presentada, no_aplica), condición e importe presentado.",
+        "operation": "executeQuery",
+        "query": "SELECT modelo, periodo, nombre, organismo, vence::text, (vence - current_date) AS dias, estado, condicion, importe::text, notas FROM obligaciones ORDER BY vence LIMIT 60;",
+        "options": {}
+      },
+      "id": "ab878156-470c-43df-a8de-d094907e4856",
+      "name": "calendario_fiscal",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        640,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "IVA por trimestre calculado por SQL: devengado (facturas emitidas, no proformas) y deducible (facturas recibidas confirmadas y deducibles), con su resultado.",
+        "operation": "executeQuery",
+        "query": "WITH e AS (SELECT to_char(fecha_expedicion, 'YYYY') || '-T' || extract(quarter FROM fecha_expedicion) AS periodo, sum(base) AS base, sum(iva) AS iva FROM facturas\n  WHERE estado IN ('emitida','enviada','cobrada') AND fecha_expedicion IS NOT NULL GROUP BY 1),\nr AS (SELECT to_char(fecha, 'YYYY') || '-T' || extract(quarter FROM fecha) AS periodo, sum(base) AS base, sum(iva) AS iva FROM facturas_recibidas\n  WHERE estado = 'confirmada' AND deducible AND fecha IS NOT NULL GROUP BY 1)\nSELECT coalesce(e.periodo, r.periodo) AS periodo, coalesce(e.base, 0)::text AS base_devengada, coalesce(e.iva, 0)::text AS iva_devengado,\n  coalesce(r.base, 0)::text AS base_deducible, coalesce(r.iva, 0)::text AS iva_deducible, (coalesce(e.iva, 0) - coalesce(r.iva, 0))::text AS resultado\nFROM e FULL JOIN r ON r.periodo = e.periodo ORDER BY 1 DESC LIMIT 12;",
+        "options": {}
+      },
+      "id": "1095ae41-2b66-4c7a-a38b-4d0b77de4dc5",
+      "name": "iva_por_trimestre",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        760,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Facturas recibidas recientes: fecha, proveedor, NIF, número, importes, estado (leyendo, revisar, confirmada, descartada), origen y avisos del código.",
+        "operation": "executeQuery",
+        "query": "SELECT id, fecha::text, proveedor, proveedor_nif, numero, base::text, iva::text, total::text, deducible, estado, origen, avisos FROM facturas_recibidas ORDER BY creada DESC LIMIT 60;",
+        "options": {}
+      },
+      "id": "aae486a3-87c9-4574-a261-f8b20b47a4be",
+      "name": "facturas_recibidas",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Datos públicos de la sociedad y lista de documentos del archivo (tipo, nombre y fecha; nunca su contenido).",
+        "operation": "executeQuery",
+        "query": "SELECT 'empresa' AS que, datos::text AS detalle FROM empresa WHERE id = 1\nUNION ALL SELECT 'documento', categoria || ' · ' || coalesce(tipo, '') || ' · ' || nombre || ' · ' || subido::date FROM documentos WHERE categoria IN ('empresa','justificante') LIMIT 80;",
+        "options": {}
+      },
+      "id": "c038f2de-995c-4a9a-a86d-21ddf6e2f5f8",
+      "name": "empresa_y_archivo",
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.5,
+      "position": [
+        1000,
+        200
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, respuesta: $json.output }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "25ec8645-6f08-4195-a0b3-714c9e79ebf3",
+      "name": "Responder a la consola",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1000,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'Acción no reconocida' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "7983a0d6-f706-4508-a975-8fb7efe1f59f",
+      "name": "Responder: no reconocido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "20 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "49f05612-1b88-45e2-a222-b2b21a87383d",
+      "name": "Cada día laborable 08:20",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  (SELECT coalesce(json_agg(json_build_object('nombre', nombre, 'vence', to_char(vence, 'DD/MM/YYYY'), 'dias', vence - current_date) ORDER BY vence), '[]'::json)\n     FROM obligaciones WHERE estado = 'pendiente' AND vence <= current_date + 10) AS vencimientos,\n  (SELECT count(*)::int FROM facturas_recibidas WHERE estado = 'revisar' AND creada < now() - interval '1 day') AS por_revisar;",
+        "options": {}
+      },
+      "id": "d904aad0-c875-4c19-ae7c-c58718e9d897",
+      "name": "Resumen del día",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "59921db9-ef67-4ee4-a7f1-9ad953364e5a",
+              "leftValue": "={{ ($json.vencimientos || []).length > 0 || $json.por_revisar > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c3666b0f-2743-4553-a847-765fddd199c8",
+      "name": "¿Hay algo que avisar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "034c04a0-af4f-458e-a342-d4606788c233",
+              "name": "APP_URL",
+              "value": "https://aresiasystem.vercel.app",
+              "type": "string"
+            },
+            {
+              "id": "5879af2b-8f7f-44ba-af59-0c6392e38676",
+              "name": "N8N_URL",
+              "value": "https://ares-n8n.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "d99688ba-1fd5-4925-a867-b208e48873e8",
+              "name": "EVOLUTION_URL",
+              "value": "https://REEMPLAZAR-evolution-api.7dklrk.easypanel.host",
+              "type": "string"
+            },
+            {
+              "id": "0d6e7bf4-0d07-4a06-a0cc-45639a30a59d",
+              "name": "INSTANCIA",
+              "value": "ares",
+              "type": "string"
+            },
+            {
+              "id": "4567e170-a5b8-4a19-a56a-74aa6f77872d",
+              "name": "OWNER_WHATSAPP",
+              "value": "REEMPLAZAR_whatsapp_del_owner_con_prefijo_34",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f102ac3d-7d20-428c-a685-09f32b865d8e",
+      "name": "Ajustes (aviso)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes (aviso)').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes (aviso)').first().json.INSTANCIA }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Ajustes (aviso)').first().json.OWNER_WHATSAPP, text: 'Hacienda:\\n' + ($('Resumen del día').first().json.vencimientos || []).map((v) => '• ' + v.nombre + ' — vence el ' + v.vence + (v.dias < 0 ? ' (VENCIDA)' : v.dias === 0 ? ' (hoy)' : ' (en ' + v.dias + ' días)')).join('\\n') + ($('Resumen del día').first().json.por_revisar ? '\\n• ' + $('Resumen del día').first().json.por_revisar + ' factura(s) recibida(s) por revisar' : '') + '\\nRevisa en ' + $('Ajustes (aviso)').first().json.APP_URL + '/consola/hacienda' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "809341a0-c3ba-43f0-ab2f-b66b8c8f04d5",
+      "name": "Avisar al owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        600
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ares-evolution",
+          "name": "Evolution API ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Órdenes para Hacienda": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Acción Hacienda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acción Hacienda": {
+      "main": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder: no reconocido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opus 5.5 Hacienda": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calendario_fiscal": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "iva_por_trimestre": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "facturas_recibidas": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "empresa_y_archivo": {
+      "ai_tool": [
+        [
+          {
+            "node": "Hacienda · consola (Opus 5.5)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hacienda · consola (Opus 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día laborable 08:20": {
+      "main": [
+        [
+          {
+            "node": "Resumen del día",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumen del día": {
+      "main": [
+        [
+          {
+            "node": "¿Hay algo que avisar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay algo que avisar?": {
+      "main": [
+        [
+          {
+            "node": "Ajustes (aviso)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes (aviso)": {
+      "main": [
+        [
+          {
+            "node": "Avisar al owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "descripcion": "Agente de Hacienda (Opus 5.5) con datos reales por SQL y aviso diario de vencimientos y facturas por revisar. No presenta nada: prepara, avisa y pide."
+  },
+  "tags": [
+    {
+      "name": "A.R.E.S."
+    }
+  ],
+  "active": false
+}

@@ -11,12 +11,14 @@ import SeccionFacturas from '../secciones/facturas';
 import SeccionEstudio from '../secciones/estudio-viral';
 import SeccionConexiones from '../secciones/conexiones';
 import SeccionCobros from '../secciones/cobros';
+import SeccionHacienda from '../secciones/hacienda';
 
 export const dynamic = 'force-dynamic';
 
-const SECCIONES: Record<string, () => Promise<React.ReactElement>> = {
+type Buscar = Record<string, string | string[] | undefined>;
+const SECCIONES: Record<string, (p: { buscar: Buscar }) => Promise<React.ReactElement>> = {
   ares: SeccionAres, hermes: SeccionHermes, crm: SeccionCrm, presupuestos: SeccionPresupuestos,
-  facturas: SeccionFacturas, 'estudio-viral': SeccionEstudio,
+  facturas: SeccionFacturas, hacienda: SeccionHacienda, 'estudio-viral': SeccionEstudio,
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ seccion: string }> }) {
@@ -24,8 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ seccion: 
   return { title: agente(seccion)?.nombre ?? (seccion === 'conexiones' ? 'Conexiones' : seccion === 'cobros' ? 'Cobros' : 'Consola') };
 }
 
-export default async function Seccion({ params }: { params: Promise<{ seccion: string }> }) {
+export default async function Seccion({ params, searchParams }: { params: Promise<{ seccion: string }>; searchParams: Promise<Buscar> }) {
   const { seccion } = await params;
+  const buscar = await searchParams;
   if (seccion === 'conexiones') return <SeccionConexiones />;
   if (seccion === 'cobros') return <SeccionCobros />;
   const a = agente(seccion);
@@ -58,7 +61,7 @@ export default async function Seccion({ params }: { params: Promise<{ seccion: s
         </div>
         <MandoAgente agente={a.id} nombre={a.nombre} ejemplos={a.ejemplos} />
       </section>
-      <Cuerpo />
+      <Cuerpo buscar={buscar} />
     </>
   );
 }

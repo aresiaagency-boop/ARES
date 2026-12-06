@@ -2,6 +2,7 @@ import { q, num } from '@/lib/db';
 import { euros } from '@/lib/importes';
 import { puedeEmitir } from '@/lib/facturas';
 import BotonAccion from '@/components/BotonAccion';
+import SubirDocumento from '@/components/SubirDocumento';
 
 type F = { id: number; codigo: string | null; serie: string; estado: string; concepto: string | null; receptor: { nombre?: string; nif?: string; email?: string }; base: string; iva: string; total: string; huella: string | null; fecha_expedicion: string | null; vencimiento: string | null; token_publico: string | null; creada: string; lineas: number };
 
@@ -12,6 +13,8 @@ export default async function SeccionFacturas() {
     coalesce(sum(total) FILTER (WHERE estado IN ('emitida','enviada') AND vencimiento < current_date),0)::float AS vencido,
     coalesce(sum(total) FILTER (WHERE estado = 'cobrada' AND cobrada > now() - interval '30 days'),0)::float AS cobrado30 FROM facturas`);
   const nifListo = Boolean(process.env.ARES_NIF);
+  const recibidas = await q<{ id: number; proveedor: string | null; fecha: string | null; total: string; estado: string; origen: string; avisos: string[] }>(
+    `SELECT id, proveedor, fecha::text, total::text, estado, origen, avisos FROM facturas_recibidas WHERE estado <> 'descartada' ORDER BY creada DESC LIMIT 6`);
 
   return (
     <>
@@ -52,6 +55,25 @@ export default async function SeccionFacturas() {
             </table>
           </div>
         )}
+      </section>
+      <section className="rejilla r2">
+        <div className="vidrio panel">
+          <header><h2>Facturas recibidas</h2><span className="rotulo">PDF · foto · XML</span></header>
+          <SubirDocumento categoria="factura_recibida" camara texto="Arrastra aquí la factura de un proveedor o hazle una foto: el agente la lee y la deja en Hacienda para que la confirmes." />
+        </div>
+        <div className="vidrio panel">
+          <header><h2>Últimas recibidas</h2><a className="btn btn-linea btn-mini" href="/consola/hacienda#recibidas">Ver en Hacienda</a></header>
+          {recibidas.length === 0 ? <p className="vacio">Aún no has subido ninguna.</p> : (
+            <ul className="lista-docs">
+              {recibidas.map((r) => (
+                <li key={r.id}>
+                  <div><b>{r.proveedor ?? 'Proveedor por leer'}</b><div className="tenue mono" style={{ fontSize: 11.5 }}>{r.fecha ? r.fecha.split('-').reverse().join('/') : 'sin fecha'} · {euros(r.total)}{r.avisos?.length ? ` · ${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}` : ''}</div></div>
+                  <span className={`chip ${r.estado === 'confirmada' ? 'ok' : 'pend'}`}>{r.estado === 'leyendo' ? 'leyendo…' : r.estado}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
       <section className="vidrio panel">
         <h2>Veri*Factu y factura electrónica</h2>

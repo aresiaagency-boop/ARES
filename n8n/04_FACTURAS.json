@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Facturas\nLa numeración y la huella SHA-256 las asigna la app al **emitir** (src/lib/facturas.ts), nunca n8n.\nAquí: avisos, correos al cliente como **borrador** para HERMES y recordatorios corteses de vencidas (9:00).",
-        "width": 500,
-        "height": 170,
+        "content": "## Facturas\nLa numeración y la huella SHA-256 las asigna la app al **emitir** (src/lib/facturas.ts), nunca n8n.\nAquí: avisos, correos al cliente como **borrador** para HERMES, recordatorios corteses de vencidas (9:00) y **lectura de facturas recibidas** (Sonnet 5.5 transcribe; el código comprueba; el owner confirma).",
+        "width": 520,
+        "height": 190,
         "color": 4
       },
       "id": "4dce4cf1-4cf3-4ba8-a14a-93d31041a0bf",
@@ -164,6 +164,30 @@
               },
               "renameOutput": true,
               "outputKey": "orden"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "54c3a2b0-55f2-4cf1-abf5-f5449978a34f",
+                    "leftValue": "={{ $json.body.accion }}",
+                    "rightValue": "leer_recibida",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "leer_recibida"
             }
           ]
         },
@@ -376,6 +400,205 @@
         660,
         560
       ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, leyendo: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "6b867a7a-5dda-4768-a09e-67f17febc847",
+      "name": "Responder: leyendo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.id AS recibida_id, d.id AS documento_id, d.mime, translate(encode(d.contenido, 'base64'), E'\\n', '') AS b64\nFROM facturas_recibidas r JOIN documentos d ON d.id = r.documento_id WHERE r.id = $1 AND d.id = $2 AND r.estado IN ('leyendo','revisar');",
+        "options": {
+          "queryReplacement": "={{ [$('Órdenes para Facturas').first().json.body.recibida_id, $('Órdenes para Facturas').first().json.body.documento_id] }}"
+        }
+      },
+      "id": "b5b60eea-4d43-4c88-a552-ba47069d9724",
+      "name": "Documento a leer",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        880,
+        1240
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2486356-dce8-4caf-aed7-ce7cfcc48216",
+              "leftValue": "={{ Boolean($json.documento_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0428e621-f0ca-44bb-a08e-2df42f7dc5e3",
+      "name": "¿Hay documento?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        1240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Prepara la lectura de una factura recibida con Claude (Sonnet 5.5): PDF como documento, foto como imagen.\n// El modelo solo transcribe; las cuentas y los avisos los pone el nodo siguiente (VALIDAR_RECIBIDA).\nconst IMAGENES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];\nconst PROMPT = 'Eres el lector de facturas de A.R.E.S. Lee esta factura RECIBIDA por ARES IA SYSTEMS S.L. (el cliente) y transcribe los datos del PROVEEDOR que la emite. '\n  + 'Devuelve solo un objeto JSON, sin texto alrededor, con estas claves: proveedor, proveedor_nif, numero, fecha (AAAA-MM-DD), concepto (máx. 120 caracteres), '\n  + 'base, iva_pct, iva, retencion, total (números con punto decimal, sin símbolo de moneda), es_factura (true/false), legible (true/false), notas. '\n  + 'Si un dato no aparece, pon null: no lo calcules ni lo inventes. Si hay varios tipos de IVA, pon en notas cada base y cuota y deja iva_pct a null.';\nreturn $input.all().map((it) => {\n  const d = it.json;\n  const tipo = d.mime === 'application/pdf' ? 'document' : IMAGENES.includes(d.mime) ? 'image' : null;\n  if (!tipo) return { json: { recibida_id: d.recibida_id, documento_id: d.documento_id, sin_lectura: 'Formato ' + d.mime + ': el agente no puede leerlo; rellena los datos a mano o súbela en PDF o JPG.' } };\n  return { json: { recibida_id: d.recibida_id, documento_id: d.documento_id, peticion: {\n    model: 'claude-sonnet-5-5', max_tokens: 1200, temperature: 0,\n    messages: [{ role: 'user', content: [{ type: tipo, source: { type: 'base64', media_type: d.mime, data: d.b64 } }, { type: 'text', text: PROMPT }] }],\n  } } };\n});"
+      },
+      "id": "f481a2d0-6d86-41f1-a52b-8fa06544ed4e",
+      "name": "Petición de lectura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        1220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "554e8977-b8a1-4bb5-abf5-0f102633cad2",
+              "leftValue": "={{ Boolean($json.peticion) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7e265887-bff7-4da0-a58f-33eeb2498edf",
+      "name": "¿Se puede leer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        1220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.peticion) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "3d280e55-0140-4476-a5d2-e0fa241ba5a0",
+      "name": "Leer con Claude (Sonnet 5.5)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        1160
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "ares-anthropic",
+          "name": "Anthropic ARES"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "\n// Igual que src/lib/hacienda.ts → validarRecibida. La IA transcribe; el código completa, comprueba y avisa. Nunca confirma.\nconst TIPOS = [0, 4, 10, 21];\nconst c = (x) => Math.round(x * 100);\nconst e = (x) => x / 100;\nconst fmt = (x) => (x / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';\nconst aNumero = (v) => {\n  if (typeof v === 'number') return Number.isFinite(v) ? v : null;\n  if (typeof v !== 'string') return null;\n  let s = v.replace(/[\\s€]/g, '').replace(/eur$/i, '');\n  if (!s) return null;\n  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\\./g, '').replace(',', '.') : s.replace(/,/g, '');\n  else if (s.includes(',')) s = s.replace(',', '.');\n  const n = Number(s);\n  return Number.isFinite(n) ? n : null;\n};\nconst nifValido = (nif) => {\n  const n = nif.toUpperCase().replace(/[\\s-]/g, '');\n  const letras = 'TRWAGMYFPDXBNJZSQVHLCKE';\n  if (/^\\d{8}[A-Z]$/.test(n)) return letras[Number(n.slice(0, 8)) % 23] === n[8];\n  if (/^[XYZ]\\d{7}[A-Z]$/.test(n)) return letras[Number('XYZ'.indexOf(n[0]) + n.slice(1, 8)) % 23] === n[8];\n  if (/^[ABCDEFGHJNPQRSUVW]\\d{7}[0-9A-J]$/.test(n)) {\n    const d = n.slice(1, 8).split('').map(Number);\n    let suma = 0;\n    d.forEach((x, i) => { if (i % 2 === 0) { const y = x * 2; suma += Math.floor(y / 10) + (y % 10); } else suma += x; });\n    const control = (10 - (suma % 10)) % 10;\n    return n[8] === String(control) || n[8] === 'JABCDEFGHI'[control];\n  }\n  return false;\n};\nconst normalizarNif = (v) => {\n  if (typeof v !== 'string') return null;\n  const n = v.toUpperCase().replace(/[\\s.\\-/]/g, '');\n  if (!n) return null;\n  if (n.startsWith('ES') && nifValido(n.slice(2))) return n.slice(2);\n  return n;\n};\nconst esFecha = (s) => typeof s === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;\nconst texto = (v, max = 200) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);\nconst hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());\n\nfunction validar(d) {\n  const avisos = [];\n  let base = aNumero(d.base), iva = aNumero(d.iva), total = aNumero(d.total), pct = aNumero(d.iva_pct);\n  const ret = aNumero(d.retencion) ?? 0;\n  const retC = c(ret);\n  if (pct == null && base != null && iva != null && base > 0) {\n    const calc = (iva / base) * 100;\n    const t = TIPOS.find((x) => Math.abs(x - calc) < 0.3);\n    if (t != null) pct = t;\n  }\n  if (base == null && total != null && pct != null) base = e(Math.round(((c(total) + retC) * 100) / (100 + pct)));\n  if (iva == null && base != null && pct != null) iva = e(Math.round((c(base) * pct) / 100));\n  if (base != null && iva == null && pct == null) iva = 0;\n  if (total == null && base != null && iva != null) total = e(c(base) + c(iva) - retC);\n  const datos = {\n    proveedor: texto(d.proveedor), proveedor_nif: normalizarNif(d.proveedor_nif), numero: texto(d.numero, 60),\n    fecha: esFecha(d.fecha) ? d.fecha : null, concepto: texto(d.concepto, 300),\n    base: base ?? 0, iva_pct: pct, iva: iva ?? 0, retencion: ret, total: total ?? 0,\n  };\n  if (!datos.proveedor) avisos.push('Falta el nombre del proveedor.');\n  if (!datos.proveedor_nif) avisos.push('Falta el NIF del proveedor: sin él la factura no da derecho a deducir el IVA.');\n  else if (!nifValido(datos.proveedor_nif)) {\n    avisos.push(/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(datos.proveedor_nif)\n      ? 'NIF extranjero (' + datos.proveedor_nif + '): revisa si es una adquisición intracomunitaria o con inversión del sujeto pasivo.'\n      : 'El NIF del proveedor no es válido.');\n  }\n  if (!datos.numero) avisos.push('Falta el número de factura.');\n  if (!datos.fecha) avisos.push('Falta la fecha de la factura.');\n  else if (datos.fecha > hoy) avisos.push('La fecha de la factura es posterior a hoy.');\n  if (!(c(datos.base) > 0) && !(c(datos.total) > 0)) avisos.push('Sin importes: rellena base, IVA y total.');\n  if (pct != null && !TIPOS.includes(pct)) avisos.push('Tipo de IVA del ' + pct + ' %: poco habitual, compruébalo.');\n  if (pct != null && base != null && iva != null) {\n    const esperado = Math.round((c(base) * pct) / 100);\n    if (Math.abs(esperado - c(iva)) > 2) avisos.push('El IVA no cuadra: ' + fmt(c(base)) + ' al ' + pct + ' % son ' + fmt(esperado) + ', y la factura dice ' + fmt(c(iva)) + '.');\n  }\n  if (base != null && iva != null && total != null) {\n    const suma = c(base) + c(iva) - retC;\n    if (Math.abs(suma - c(total)) > 2) avisos.push('El total no cuadra: base ' + fmt(c(base)) + ' + IVA ' + fmt(c(iva)) + (retC ? ' − retención ' + fmt(retC) : '') + ' = ' + fmt(suma) + ', y la factura dice ' + fmt(c(total)) + '.');\n  }\n  return { datos, avisos };\n}\n\nconst ref = $('Petición de lectura').first().json;\nreturn $input.all().map((it) => {\n  const r = it.json;\n  if (ref.sin_lectura) return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: false, estado_doc: 'revisar', datos: {}, avisos: [ref.sin_lectura], extraido: null } };\n  const bruto = Array.isArray(r.content) ? r.content.filter((b) => b.type === 'text').map((b) => b.text).join('') : '';\n  let leido = null;\n  try { leido = JSON.parse(bruto.replace(/^\\s*\\x60{3}(?:json)?/i, '').replace(/\\x60{3}\\s*$/, '').trim()); } catch (err) { leido = null; }\n  if (!leido || typeof leido !== 'object') {\n    const motivo = r.error ? ('El lector no respondió (' + (r.error.message || r.error.type || 'error') + ').') : 'El lector no devolvió datos legibles.';\n    return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: false, estado_doc: 'error', datos: {}, avisos: [motivo + ' Rellena los datos a mano.'], extraido: null } };\n  }\n  const v = validar(leido);\n  if (leido.es_factura === false) v.avisos.unshift('El documento no parece una factura.');\n  if (leido.legible === false) v.avisos.unshift('La imagen no se lee bien: revisa cada dato o haz otra foto.');\n  if (typeof leido.notas === 'string' && leido.notas.trim()) v.avisos.push('Nota del lector: ' + leido.notas.trim().slice(0, 300));\n  return { json: { recibida_id: ref.recibida_id, documento_id: ref.documento_id, ok: true, estado_doc: 'leido', datos: v.datos, avisos: v.avisos, extraido: leido } };\n});"
+      },
+      "id": "70868253-cfc3-47a5-a988-f411ad4f07b5",
+      "name": "Validar factura recibida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        1220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH r AS (\n  UPDATE facturas_recibidas SET proveedor = coalesce($2, proveedor), proveedor_nif = coalesce($3, proveedor_nif), numero = coalesce($4, numero),\n    fecha = coalesce($5::date, fecha), concepto = coalesce($6, concepto), base = coalesce($7, base), iva_pct = coalesce($8, iva_pct),\n    iva = coalesce($9, iva), retencion = coalesce($10, retencion), total = coalesce($11, total),\n    avisos = $12::jsonb, extraido = $13::jsonb, estado = 'revisar', origen = 'ia'\n  WHERE id = $1 AND estado = 'leyendo' RETURNING documento_id\n)\nUPDATE documentos SET estado = $14 WHERE id = (SELECT documento_id FROM r);",
+        "options": {
+          "queryReplacement": "={{ [$json.recibida_id, $json.datos.proveedor ?? null, $json.datos.proveedor_nif ?? null, $json.datos.numero ?? null, $json.datos.fecha ?? null, $json.datos.concepto ?? null, $json.ok ? $json.datos.base : null, $json.ok ? $json.datos.iva_pct : null, $json.ok ? $json.datos.iva : null, $json.ok ? $json.datos.retencion : null, $json.ok ? $json.datos.total : null, JSON.stringify($json.avisos), JSON.stringify($json.extraido), $json.estado_doc] }}"
+        }
+      },
+      "id": "2c491083-6d41-4e14-a400-0888cd703359",
+      "name": "Guardar lectura",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2200,
+        1220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "ares-postgres",
+          "name": "ARES Postgres"
+        }
+      },
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -592,6 +815,13 @@
         ],
         [
           {
+            "node": "Responder: leyendo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Responder: no reconocido",
             "type": "main",
             "index": 0
@@ -659,6 +889,90 @@
         [
           {
             "node": "Responder a la consola",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder: leyendo": {
+      "main": [
+        [
+          {
+            "node": "Documento a leer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Documento a leer": {
+      "main": [
+        [
+          {
+            "node": "¿Hay documento?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay documento?": {
+      "main": [
+        [
+          {
+            "node": "Petición de lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Petición de lectura": {
+      "main": [
+        [
+          {
+            "node": "¿Se puede leer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se puede leer?": {
+      "main": [
+        [
+          {
+            "node": "Leer con Claude (Sonnet 5.5)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validar factura recibida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer con Claude (Sonnet 5.5)": {
+      "main": [
+        [
+          {
+            "node": "Validar factura recibida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar factura recibida": {
+      "main": [
+        [
+          {
+            "node": "Guardar lectura",
             "type": "main",
             "index": 0
           }

@@ -2,7 +2,7 @@
 // Asignación de modelos según el trabajo (ver CLAUDE.md): Haiku 5.5 enruta y clasifica,
 // Sonnet 5.5 conversa y redacta, Opus 5.5 resuelve lo complejo, Fable 5.2 planifica a varios días.
 
-export type AgenteId = 'ares' | 'hermes' | 'crm' | 'presupuestos' | 'facturas' | 'estudio-viral';
+export type AgenteId = 'ares' | 'hermes' | 'crm' | 'presupuestos' | 'facturas' | 'hacienda' | 'estudio-viral';
 
 export type Agente = {
   id: AgenteId;
@@ -52,11 +52,19 @@ export const AGENTES: Agente[] = [
   },
   {
     id: 'facturas', nombre: 'Facturas', rol: 'Facturación y cobros', flujo: '04_FACTURAS.json', webhook: 'ares-facturas',
-    modelo: 'Sonnet 5.5 · numeración y huella por código',
+    modelo: 'Sonnet 5.5 · lee facturas recibidas · numeración y huella por código',
     info: 'Convierte un presupuesto aceptado en factura, con numeración correlativa por serie, IVA y huella encadenada preparada para Veri*Factu. Mientras no haya NIF del emisor configurado, solo genera proformas. Recuerda con cortesía las vencidas.',
-    hace: ['Proforma desde presupuesto aceptado', 'Numeración correlativa y huella SHA-256', 'Recordatorios de cobro corteses', 'Previsión de caja a 90 días'],
-    aprueba: ['Emitir cada factura', 'Anular o rectificar'],
+    hace: ['Proforma desde presupuesto aceptado', 'Numeración correlativa y huella SHA-256', 'Lee las facturas recibidas (PDF, foto o XML) y las deja para revisar', 'Recordatorios de cobro corteses'],
+    aprueba: ['Emitir cada factura', 'Anular o rectificar', 'Confirmar cada factura recibida'],
     ejemplos: ['¿Qué facturas vencen esta semana?', 'Prepara la proforma del presupuesto aceptado más reciente'],
+  },
+  {
+    id: 'hacienda', nombre: 'Hacienda', rol: 'Impuestos y archivo', flujo: '06_HACIENDA.json', webhook: 'ares-hacienda',
+    modelo: 'Opus 5.5 analiza · cifras y plazos por código',
+    info: 'El agente de Hacienda reúne lo fiscal de la sociedad: facturas emitidas y recibidas, el calendario de modelos (303, 390, 347, 200, 202, libros y cuentas) según el alta censal, el archivo de la empresa y lo que falta. Prepara borradores, te avisa 15 días antes y te pide lo que necesita. No presenta nada en la AEAT: eso lo haces tú o tu gestoría.',
+    hace: ['Calendario fiscal con avisos 15 días antes', 'Borrador del IVA trimestral calculado por código', 'Estimación del Impuesto sobre Sociedades', 'Pide las facturas, datos y justificantes que faltan'],
+    aprueba: ['Confirmar cada factura recibida', 'Presentar cualquier modelo (en la sede de la AEAT)', 'Marcar una obligación como presentada o no aplicable'],
+    ejemplos: ['¿Qué tengo que presentar en los próximos 30 días y qué me falta?', 'Resume el IVA de este trimestre y dime qué facturas no cuentan y por qué'],
   },
   {
     id: 'estudio-viral', nombre: 'Estudio Viral', rol: 'Marketing · Higgsfield', flujo: '05_ESTUDIO_VIRAL.json', webhook: 'ares-estudio-viral',

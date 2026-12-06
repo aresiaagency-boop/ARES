@@ -32,5 +32,5 @@ Cada ejecución es una generación facturable. Fallos, cancelaciones y moderaci�
 - `MEMORY.md` — hechos verificados, intentos fallidos, última sesión, próximos pasos
 - `docs/acciones-owner.md` — lo que solo puedes hacer tú (credenciales, importar flujos)
 - `docs/estudio-mercado.md` — estudio de mercado del Estudio Viral
-- `n8n/README.md` — importar los 6 flujos y crear sus credenciales
+- `n8n/README.md` — importar los 7 flujos y crear sus credenciales
 - `docs/bloque-ghl.html` — el portal como bloque para GoHighLevel, conectado a la plataforma

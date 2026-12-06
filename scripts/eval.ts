@@ -13,6 +13,7 @@ import { OPORTUNIDADES, PIEZAS, puntuacionDe } from '../src/lib/estudio-datos';
 import * as N8N from '../n8n/fuente/logica.mjs';
 import { CALCULOS, P as PARAMS, PRODUCTOS, REGLA_PRECIO, textoTarifa } from '../src/lib/precios';
 import { esDeAres, importesCobro, lineasDeProducto, modoClave, parametrosCheckout, type FilaCatalogo, type LineaCobro } from '../src/lib/cobros';
+import { validarRecibida, calendarioFiscal, habil, resumenIva, leerFacturaXml, type DatosRecibida, type DatosFiscales, type LineaIva } from '../src/lib/hacienda';
 
 type R = { conjunto: string; caso: string; ok: boolean; detalle?: string };
 const resultados: R[] = [];
@@ -220,6 +221,49 @@ for (const c of leer<{ respuesta: Record<string, unknown>; ok: boolean; terminal
 for (const c of leer<{ caso: string; payload: unknown; pasa: boolean; externo_id?: string; texto?: string }>('evolution.jsonl')) {
   const r = nodoCode(N8N.NORMALIZAR_EVOLUTION, [{ body: c.payload }]);
   anotar('evolution', c.caso, c.pasa ? r.length === 1 && r[0].externo_id === c.externo_id && r[0].texto === c.texto : r.length === 0, JSON.stringify(r));
+}
+
+// ---------- Hacienda ----------
+type CasoH = { tipo: string; caso?: string; datos?: Record<string, unknown>; avisos?: string[]; esperado?: unknown; fecha?: string; hasta?: string;
+  periodo?: string; emitidas?: LineaIva[]; recibidas?: LineaIva[]; xml?: string; nulo?: boolean; mime?: string; bloque?: string | null;
+  respuesta?: Record<string, unknown>; ok?: boolean; primerAviso?: string };
+const subconjunto = (obj: Record<string, unknown>, esperado: Record<string, unknown>) => Object.entries(esperado).every(([k, v]) => igual(obj[k], v));
+for (const c of leer<CasoH>('hacienda.jsonl')) {
+  if (c.tipo === 'recibida' || c.tipo === 'xml') {
+    let datos = c.datos as DatosRecibida;
+    if (c.tipo === 'xml') {
+      const x = leerFacturaXml(c.xml!);
+      if (c.nulo) { anotar('hacienda·xml', c.caso!, x === null, JSON.stringify(x)); continue; }
+      if (!x) { anotar('hacienda·xml', c.caso!, false, 'no se leyó'); continue; }
+      datos = x;
+    }
+    const v = validarRecibida(datos);
+    const conjunto = c.tipo === 'xml' ? 'hacienda·xml' : 'hacienda';
+    anotar(conjunto, `${c.caso}: avisos`, igual(v.avisos, c.avisos), JSON.stringify(v.avisos));
+    if (c.esperado) anotar(conjunto, `${c.caso}: datos`, subconjunto(v.datos as unknown as Record<string, unknown>, c.esperado as Record<string, unknown>), JSON.stringify(v.datos));
+    // El nodo de n8n debe dar exactamente lo mismo a partir de la respuesta del lector.
+    const n = nodoCode(N8N.VALIDAR_RECIBIDA, [{ content: [{ type: 'text', text: JSON.stringify(datos) }] }], { 'Petición de lectura': [{ recibida_id: 1, documento_id: 2 }] })[0];
+    anotar('hacienda·n8n', c.caso!, igual(n.datos, v.datos) && igual(n.avisos, v.avisos), `n8n ${JSON.stringify(n)} ≠ lib ${JSON.stringify(v)}`);
+  }
+  if (c.tipo === 'habil') anotar('hacienda·plazos', `hábil(${c.fecha})`, habil(c.fecha!) === c.esperado, habil(c.fecha!));
+  if (c.tipo === 'calendario') {
+    const cal = calendarioFiscal(c.datos as DatosFiscales, c.hasta!).map((o) => `${o.vence} ${o.modelo} ${o.periodo}`);
+    anotar('hacienda·plazos', c.caso!, igual(cal, c.esperado), JSON.stringify(cal));
+  }
+  if (c.tipo === 'iva') {
+    const r = resumenIva(c.periodo!, c.emitidas!, c.recibidas!);
+    anotar('hacienda·iva', c.periodo!, subconjunto(r as unknown as Record<string, unknown>, c.esperado as Record<string, unknown>), JSON.stringify(r));
+  }
+  if (c.tipo === 'lectura') {
+    const n = nodoCode(N8N.PETICION_LECTURA, [{ recibida_id: 1, documento_id: 2, mime: c.mime, b64: 'AAAA' }])[0] as { peticion?: { model: string; messages: { content: { type: string }[] }[] }; sin_lectura?: string };
+    const bloque = n.peticion?.messages[0].content[0].type ?? null;
+    anotar('hacienda·n8n', c.caso!, bloque === c.bloque && (!n.peticion || n.peticion.model === 'claude-sonnet-5-5') && (c.bloque !== null || Boolean(n.sin_lectura)), JSON.stringify(n).slice(0, 200));
+  }
+  if (c.tipo === 'respuesta') {
+    const n = nodoCode(N8N.VALIDAR_RECIBIDA, [c.respuesta!], { 'Petición de lectura': [{ recibida_id: 1, documento_id: 2 }] })[0] as { ok: boolean; avisos: string[] };
+    const okAvisos = c.avisos ? igual(n.avisos, c.avisos) : c.primerAviso ? n.avisos[0] === c.primerAviso : true;
+    anotar('hacienda·n8n', c.caso!, n.ok === c.ok && okAvisos, JSON.stringify(n));
+  }
 }
 
 // ---------- Informe ----------

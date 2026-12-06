@@ -19,3 +19,6 @@ capturas/
 eval/resultados/
 *.log
 .DS_Store
+
+# Lo genera next dev (Next 16); no es del proyecto
+AGENTS.md

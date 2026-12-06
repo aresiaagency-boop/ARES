@@ -129,12 +129,12 @@ p { margin: 0; }
 .kpi span { font-size: 12.5px; color: var(--dim); }
 
 /* tarjetas de agente en Mission Control */
-.agente { padding: 18px; display: grid; gap: 10px; align-content: start; }
+.agente { padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .agente header { display: flex; justify-content: space-between; align-items: center; }
 .agente h3 { font-size: 22px; letter-spacing: .02em; }
 .agente .rol { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
 .agente .modelo { font-family: var(--mono); font-size: 11px; color: var(--plasma-hi); }
-.agente .numeros { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.agente .numeros { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
 .agente .numeros b { color: var(--text); font-family: var(--display); font-size: 18px; margin-right: 4px; }
 
 /* chips y estados */
@@ -214,7 +214,7 @@ p { margin: 0; }
 .barra { height: 7px; border-radius: 4px; background: rgba(120, 255, 190, .08); overflow: hidden; }
 .barra i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--plasma-deep), var(--plasma)); box-shadow: 0 0 10px rgba(57, 255, 154, .4); }
 .guion { display: grid; gap: 6px; }
-.guion div { display: grid; grid-template-columns: 62px 1fr; gap: 10px; font-size: 13.5px; padding: 8px 10px; border-radius: 10px; background: rgba(2, 12, 7, .45); border: 1px solid var(--line); }
+.guion div { display: grid; grid-template-columns: 62px minmax(0, 1fr); overflow-wrap: anywhere; gap: 10px; font-size: 13.5px; padding: 8px 10px; border-radius: 10px; background: rgba(2, 12, 7, .45); border: 1px solid var(--line); }
 .guion div > span:first-child { font-family: var(--mono); color: var(--plasma); font-size: 12px; }
 .prompt { font-family: var(--mono); font-size: 12.5px; color: #CFE9DC; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); white-space: pre-wrap; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -268,3 +268,72 @@ video { width: 100%; border-radius: 14px; border: 1px solid var(--line-2); backg
 .lista-estado .punto { flex: none; transform: translateY(-1px); }
 a.kpi { color: inherit; text-decoration: none; }
 .pago { display: grid; gap: 8px; justify-items: start; }
+
+/* ---------- Hacienda: subida, cámara, formularios ---------- */
+.subida { display: grid; gap: 10px; }
+.zona-subida { display: grid; gap: 10px; justify-items: start; padding: 18px; border: 1.5px dashed var(--line-2); border-radius: 16px; background: rgba(1, 8, 5, .35); transition: border-color .2s, background .2s; }
+.zona-subida.encima { border-color: var(--plasma); background: var(--plasma-soft); }
+.zona-subida p { font-size: 14px; color: var(--text); }
+.resultados-subida { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; }
+.resultados-subida li { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.resultados-subida li.ok { border-color: rgba(57, 255, 154, .3); background: var(--plasma-soft); }
+.resultados-subida li.mal { border-color: rgba(255, 107, 107, .35); background: rgba(255, 107, 107, .06); }
+.campo select { height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(1, 8, 5, .7); color: var(--text); font: 15px var(--body); }
+.campo select:focus { outline: none; border-color: var(--plasma); }
+.campo input[type=file] { height: auto; padding: 8px; font-size: 13px; }
+.campo.casilla { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+.campo.casilla input { width: 18px; height: 18px; accent-color: var(--plasma); }
+.formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 10px; }
+.formulario .ancho { grid-column: 1 / -1; }
+.lista-pendientes, .lista-docs { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.lista-pendientes li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.lista-pendientes li > span:nth-child(2) { flex: 1; min-width: 0; }
+.lista-docs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lista-docs li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.avisos-fila { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: #FFE3A8; }
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(1, 6, 4, .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal__marco { max-height: calc(100dvh - 32px); overflow: auto; display: grid; gap: 12px; padding: 18px; align-content: start; }
+.modal__marco > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.modal__marco .formulario { margin-top: 0; }
+.camara__vista { width: 100%; max-height: 62dvh; object-fit: contain; border-radius: 14px; background: #000; }
+.camara__alternativa { display: grid; gap: 12px; justify-items: start; }
+@media (max-width: 600px) { .formulario { grid-template-columns: minmax(0, 1fr); } .lista-pendientes li { flex-wrap: wrap; } }
+.formulario .campo input, .formulario .campo select { width: 100%; min-width: 0; }
+/* En Hacienda los importes no se parten; en el resto de tablas (p. ej. el catálogo, con «/mes» y el alta) sí pueden. */
+.fichas-si-no-cabe td.num, #iva td.num { white-space: nowrap; }
+.formulario .campo.casilla { grid-column: 1 / -1; } .formulario .campo.casilla input { width: 18px; flex: none; }
+.tabla td.celda-ancha { min-width: 12em; }
+@media (max-width: 600px) { .tabla td.celda-ancha { min-width: 0; } }
+.tabla td.partible, .tabla td .partible { overflow-wrap: anywhere; }
+/* Una tabla de muchas columnas no empuja la página ni se sale de su panel: si el panel no la acoge entera
+   (tablet, portátil pequeño), cada fila pasa a ficha, como en móvil. Con la contención, el ancho lo decide el panel.
+   Umbral = ancho mínimo con datos reales largos y margen: 1000 px «Facturas recibidas» (~930 con un número de 16
+   caracteres, miles de euros y retención), 660 px el calendario (~585; las notas, p. ej. un NRC, se parten).
+   Las reglas se repiten porque cada umbral va con su contenedor (una consulta solo mira un nombre). */
+.fichas-si-no-cabe { container: fichas / inline-size; overflow-x: auto; }
+.fichas-si-no-cabe.estrecha { container-name: fichas-estrecha; }
+@container fichas (max-width: 1000px) {
+  .fichas-si-no-cabe .tabla.tabla--apilable, .fichas-si-no-cabe .tabla--apilable tbody, .fichas-si-no-cabe .tabla--apilable tr, .fichas-si-no-cabe .tabla--apilable td { display: block; width: 100%; overflow: visible; }
+  .fichas-si-no-cabe .tabla--apilable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fichas-si-no-cabe .tabla--apilable tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fichas-si-no-cabe .tabla--apilable td { position: relative; padding: 3px 0 3px 7.5em; border: 0; text-align: left; min-height: 1.6em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .fichas-si-no-cabe .tabla--apilable td::before { content: attr(data-campo); position: absolute; left: 0; top: 6px; width: 7em; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+}
+@container fichas-estrecha (max-width: 660px) {
+  .fichas-si-no-cabe .tabla.tabla--apilable, .fichas-si-no-cabe .tabla--apilable tbody, .fichas-si-no-cabe .tabla--apilable tr, .fichas-si-no-cabe .tabla--apilable td { display: block; width: 100%; overflow: visible; }
+  .fichas-si-no-cabe .tabla--apilable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fichas-si-no-cabe .tabla--apilable tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .fichas-si-no-cabe .tabla--apilable td { position: relative; padding: 3px 0 3px 7.5em; border: 0; text-align: left; min-height: 1.6em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .fichas-si-no-cabe .tabla--apilable td::before { content: attr(data-campo); position: absolute; left: 0; top: 6px; width: 7em; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+}
+/* Columnas solo si cada una tiene su ancho mínimo; si no, menos columnas (portátil pequeño con la barra lateral). */
+.r2-auto { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.r3-auto { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+/* Tabla de dos columnas (nombre e importe) en un panel estrecho: el importe pasa debajo del nombre. */
+.apila-si-estrecha { container: apila / inline-size; overflow-x: auto; }
+@container apila (max-width: 300px) {
+  .apila-si-estrecha .tabla, .apila-si-estrecha .tabla tbody, .apila-si-estrecha .tabla tr, .apila-si-estrecha .tabla td { display: block; width: 100%; }
+  .apila-si-estrecha .tabla tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .apila-si-estrecha .tabla td { padding: 0; border: 0; }
+  .apila-si-estrecha .tabla td.num { text-align: left; margin-top: 4px; }
+}

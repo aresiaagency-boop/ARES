@@ -47,12 +47,14 @@ export default async function SeccionPresupuestos() {
       </div>
       <div className="vidrio panel">
         <header><h2>Catálogo</h2><span className="rotulo">Del portal</span></header>
+        <div className="apila-si-estrecha">
         <table className="tabla">
           <tbody>{catalogo.map((c) => (
             <tr key={c.codigo}><td>{c.nombre}<div className="tenue mono" style={{ fontSize: 11 }}>{c.codigo}</div></td>
-              <td className="num">{c.precio_mensual != null ? `${euros(c.precio_mensual)}/mes` : c.precio_unidad != null ? `${euros(c.precio_unidad)}/${c.unidad}` : 'a medida'}{c.alta_unica != null && <div className="tenue">+ {euros(c.alta_unica)} alta</div>}</td></tr>
+              <td className="num">{c.precio_mensual != null ? <>{euros(c.precio_mensual)}<wbr />/mes</> : c.precio_unidad != null ? <>{euros(c.precio_unidad)}<wbr />/{c.unidad}</> : 'a medida'}{c.alta_unica != null && <div className="tenue">+ {euros(c.alta_unica)} alta</div>}</td></tr>
           ))}</tbody>
         </table>
+        </div>
         <p className="tenue" style={{ fontSize: 13 }}>Los servicios a medida se presupuestan en horas a {euros(Number(process.env.ARES_TARIFA_HORA ?? 100))}/h. El agente propone líneas; IVA y totales los calcula el código.</p>
       </div>
     </section>

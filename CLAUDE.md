@@ -10,7 +10,7 @@ Cada sección de la consola es un agente que trabaja en n8n; ARES (WhatsApp) orq
 - **App:** Next.js 16 (App Router) + React 19 + TypeScript 5.9 · CSS propio (`src/app/globals.css`, cristal + filo de plasma) · sin Tailwind.
 - **Datos:** PostgreSQL de EasyPanel (proyecto `ares`) con el cliente `postgres` (sin ORM). Sin `DATABASE_URL` → PGlite en memoria con las mismas migraciones + `db/demo.sql` (modo demo).
 - **Acceso:** NextAuth v4 · Google OAuth (proyecto GCP `aresiasystems`) o `OWNER_PASSWORD`. Solo `OWNER_EMAILS`.
-- **Orquestación:** n8n en `ares-n8n.7dklrk.easypanel.host` · 6 flujos en `/n8n` (generados desde `/n8n/fuente`).
+- **Orquestación:** n8n en `ares-n8n.7dklrk.easypanel.host` · 7 flujos en `/n8n` (generados desde `/n8n/fuente`).
 - **IA:** Anthropic (Opus 5.5 · Sonnet 5.5 · Haiku 5.5 · Fable 5.2) con OpenAI de respaldo · Higgsfield Seedance 2.5 para vídeo (`@higgsfield/client`).
 - **Canales:** WhatsApp por Evolution API · Gmail por OAuth en n8n · chat web del portal.
 - **Pagos:** Stripe (`stripe` v23, Checkout + webhook) → liquidación en CaixaBank.
@@ -41,8 +41,8 @@ npm run precios           # recalcula los precios → portal/precios.json, db/mi
 | Trabajo | Modelo |
 | --- | --- |
 | Enrutar, clasificar, calificar (router de ARES, triaje de HERMES, grading de evals) | Haiku 5.5 |
-| Conversar y redactar en volumen (respuestas de WhatsApp, correos, CRM) | Sonnet 5.5 |
-| Casos complejos (presupuestos, guiones y prompts del Estudio Viral, órdenes del owner al Estudio) | Opus 5.5 |
+| Conversar y redactar en volumen (respuestas de WhatsApp, correos, CRM); leer facturas recibidas (PDF y fotos) | Sonnet 5.5 |
+| Casos complejos (presupuestos, guiones y prompts del Estudio Viral, órdenes del owner al Estudio, agente de Hacienda) | Opus 5.5 |
 | Planificar a varios días (radar semanal del Estudio Viral) | Fable 5.2 |
 | Disponibilidad si Anthropic falla | OpenAI (respaldo sin herramientas) |
 

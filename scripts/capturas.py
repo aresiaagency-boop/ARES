@@ -16,8 +16,9 @@ EMAIL = os.environ.get("OWNER_EMAILS", "").split(",")[0].strip()
 CLAVE = os.environ.get("OWNER_PASSWORD", "")
 SALIDA = Path("capturas")
 SALIDA.mkdir(exist_ok=True)
-SECCIONES = ["", "ares", "hermes", "crm", "presupuestos", "facturas", "estudio-viral", "cobros", "conexiones"]
+SECCIONES = ["", "ares", "hermes", "crm", "presupuestos", "facturas", "hacienda", "estudio-viral", "cobros", "conexiones"]
 TAMANOS = {"escritorio": (1440, 900), "tablet": (834, 1112), "movil": (390, 844)}
+BARRIDO = (360, 601, 700, 901, 1024, 1180, 1280)
 errores = []
 
 with sync_playwright() as p:
@@ -58,6 +59,14 @@ with sync_playwright() as p:
             pag.screenshot(path=SALIDA / f"consola-{s or 'mission-control'}-{nombre}.png", full_page=True)
             ancho_doc = pag.evaluate("document.documentElement.scrollWidth")
             if ancho_doc > ancho + 1: errores.append(f"[{nombre}] /consola/{s} se desborda: {ancho_doc}px en {ancho}px")
+            if nombre == "escritorio":
+                # Los tres tamaños no cubren los anchos intermedios (iPad en horizontal, portátil pequeño): se miden sin capturar.
+                for w in BARRIDO:
+                    pag.set_viewport_size({"width": w, "height": alto})
+                    pag.wait_for_timeout(150)
+                    ancho_doc = pag.evaluate("document.documentElement.scrollWidth")
+                    if ancho_doc > w + 1: errores.append(f"[{w}px] /consola/{s} se desborda: {ancho_doc}px en {w}px")
+                pag.set_viewport_size({"width": ancho, "height": alto})
         ctx.close()
     nav.close()
 

@@ -29,10 +29,10 @@ export default async function SeccionConexiones() {
         <table className="tabla">
           <thead><tr><th>Agente</th><th>Archivo</th><th>Webhook</th><th>Modelos</th></tr></thead>
           <tbody>{AGENTES.map((a) => (
-            <tr key={a.id}><td><b>{a.nombre}</b></td><td className="mono">n8n/{a.flujo}</td><td className="mono">/webhook/{a.webhook}</td><td style={{ fontSize: 13 }}>{a.modelo}</td></tr>
+            <tr key={a.id}><td><b>{a.nombre}</b></td><td className="mono partible">n8n/{a.flujo}</td><td className="mono partible">/webhook/{a.webhook}</td><td style={{ fontSize: 13 }}>{a.modelo}</td></tr>
           ))}</tbody>
         </table>
-        <p className="tenue" style={{ fontSize: 13 }}>Importa en orden (00 → 05), crea las credenciales que lista n8n/README.md y activa cada flujo. El webhook de Evolution API apunta a /webhook/ares-whatsapp.</p>
+        <p className="tenue" style={{ fontSize: 13 }}>Importa en orden (00 → 06), crea las credenciales que lista n8n/README.md y activa cada flujo. El webhook de Evolution API apunta a /webhook/ares-whatsapp.</p>
       </section>
     </>
   );

@@ -161,3 +161,13 @@ export const segun = (f, name, campo, valores, pos) => f.nodo(name, 'n8n-nodes-b
 }, pos);
 
 export const programa = (f, name, regla, pos) => f.nodo(name, 'n8n-nodes-base.scheduleTrigger', 1.2, { rule: { interval: [regla] } }, pos);
+
+/** Llamada directa a la API de Anthropic (credencial «Anthropic ARES»): para leer PDF e imágenes, que los nodos de chat no admiten. */
+export const httpAnthropic = (f, name, cuerpo, pos, extra = {}) =>
+  f.nodo(name, 'n8n-nodes-base.httpRequest', 4.2, {
+    method: 'POST', url: 'https://api.anthropic.com/v1/messages',
+    authentication: 'predefinedCredentialType', nodeCredentialType: 'anthropicApi',
+    sendHeaders: true, headerParameters: { parameters: [{ name: 'anthropic-version', value: '2023-06-01' }] },
+    sendBody: true, specifyBody: 'json', jsonBody: `={{ JSON.stringify(${cuerpo}) }}`,
+    options: { timeout: 120000 },
+  }, pos, { credentials: CRED.anthropic, onError: 'continueRegularOutput', ...extra });

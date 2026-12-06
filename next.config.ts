@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
-      { source: '/consola/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
+      // La consola usa la cámara para fotografiar facturas; el resto del sitio la sigue sin tener.
+      { source: '/consola/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }, { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' }] },
     ];
   },
 };

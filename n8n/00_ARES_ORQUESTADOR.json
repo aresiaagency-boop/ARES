@@ -1096,7 +1096,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE tareas_agente SET estado = 'en_curso' WHERE id IN (\n  SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days'\n    AND agente IN ('ares','hermes','crm','presupuestos','facturas','estudio-viral')\n  ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED\n) RETURNING id, agente, orden, entrada;",
+        "query": "UPDATE tareas_agente SET estado = 'en_curso' WHERE id IN (\n  SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days'\n    AND agente IN ('ares','hermes','crm','presupuestos','facturas','hacienda','estudio-viral')\n  ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED\n) RETURNING id, agente, orden, entrada;",
         "options": {}
       },
       "id": "5f85e6a3-f7d5-4bb8-a63d-c80ba0f90f58",
@@ -1152,7 +1152,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://ares-n8n.7dklrk.easypanel.host/webhook/' + ({ ares: 'ares-orquestador', hermes: 'ares-hermes', crm: 'ares-crm', presupuestos: 'ares-presupuestos', facturas: 'ares-facturas', 'estudio-viral': 'ares-estudio-viral' })[$json.agente] }}",
+        "url": "={{ 'https://ares-n8n.7dklrk.easypanel.host/webhook/' + ({ ares: 'ares-orquestador', hermes: 'ares-hermes', crm: 'ares-crm', presupuestos: 'ares-presupuestos', facturas: 'ares-facturas', hacienda: 'ares-hacienda', 'estudio-viral': 'ares-estudio-viral' })[$json.agente] }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

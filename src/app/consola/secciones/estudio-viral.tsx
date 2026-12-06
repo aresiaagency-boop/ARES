@@ -96,7 +96,7 @@ export default async function SeccionEstudio() {
         </div>
       </section>
 
-      <section className="rejilla r3" aria-label="Piezas">
+      <section className="rejilla r3-auto" aria-label="Piezas">
         {piezas.map((p) => {
           const prueba = pruebaPrevia({ ...p, local: p.segmento_codigo === 'rest-palma' || p.segmento_codigo === 'inmo-baleares' });
           return (

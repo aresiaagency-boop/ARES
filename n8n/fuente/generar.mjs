@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Genera los 6 flujos de n8n de A.R.E.S. en /n8n. Uso: npm run n8n:generar
+// Genera los 7 flujos de n8n de A.R.E.S. en /n8n. Uso: npm run n8n:generar
 import { writeFileSync } from 'node:fs';
 import {
   Flujo, webhook, responder, codigo, sql, ajustes, http, avisoOwner, modelo, agenteIA, cadenaIA, esquema, memoria,
-  herramientaSql, herramientaAgente, si, segun, programa,
+  herramientaSql, herramientaAgente, si, segun, programa, httpAnthropic,
 } from './comun.mjs';
-import { REGLAS_FIJAS, NORMALIZAR_EVOLUTION, PUNTUAR_LEAD, CALCULAR_IMPORTES, PRUEBA_PREVIA, PUNTUAR_OPORTUNIDADES, INTERPRETAR_HF, NORMALIZAR_CORREO } from './logica.mjs';
+import { REGLAS_FIJAS, NORMALIZAR_EVOLUTION, PUNTUAR_LEAD, CALCULAR_IMPORTES, PRUEBA_PREVIA, PUNTUAR_OPORTUNIDADES, INTERPRETAR_HF, NORMALIZAR_CORREO, PETICION_LECTURA, VALIDAR_RECIBIDA } from './logica.mjs';
 
 const A = (n) => `$('${n}').first().json`;
 const ITEM = (n) => `$('${n}').item.json`;
@@ -183,14 +183,14 @@ WHERE m.creado > now() - ($1 || ' hours')::interval ORDER BY c.id, m.creado LIMI
   programa(f, 'Cola cada 5 min', { field: 'minutes', minutesInterval: 5 }, [0, 900]);
   sql(f, 'Tareas pendientes', `UPDATE tareas_agente SET estado = 'en_curso' WHERE id IN (
   SELECT id FROM tareas_agente WHERE estado = 'pendiente' AND creada > now() - interval '3 days'
-    AND agente IN ('ares','hermes','crm','presupuestos','facturas','estudio-viral')
+    AND agente IN ('ares','hermes','crm','presupuestos','facturas','hacienda','estudio-viral')
   ORDER BY creada LIMIT 10 FOR UPDATE SKIP LOCKED
 ) RETURNING id, agente, orden, entrada;`, null, [220, 900]);
   f.con('Cola cada 5 min', 'Tareas pendientes');
   si(f, '¿Hay tareas?', 'Boolean($json.id)', [440, 900]);
   f.con('Tareas pendientes', '¿Hay tareas?');
   http(f, 'Despachar al agente', {
-    url: `={{ '${'https://ares-n8n.7dklrk.easypanel.host'}/webhook/' + ({ ares: 'ares-orquestador', hermes: 'ares-hermes', crm: 'ares-crm', presupuestos: 'ares-presupuestos', facturas: 'ares-facturas', 'estudio-viral': 'ares-estudio-viral' })[$json.agente] }}`,
+    url: `={{ '${'https://ares-n8n.7dklrk.easypanel.host'}/webhook/' + ({ ares: 'ares-orquestador', hermes: 'ares-hermes', crm: 'ares-crm', presupuestos: 'ares-presupuestos', facturas: 'ares-facturas', hacienda: 'ares-hacienda', 'estudio-viral': 'ares-estudio-viral' })[$json.agente] }}`,
     cuerpo: `Object.assign({ accion: $json.orden === 'Nuevo lead desde el portal' ? 'lead_web' : 'orden', orden: $json.orden, tarea_id: $json.id }, $json.entrada || {})`, timeout: 90000,
   }, [660, 900], { onError: 'continueRegularOutput' });
   f.con('¿Hay tareas?', 'Despachar al agente', { salida: 0 });
@@ -493,11 +493,11 @@ SELECT DISTINCT p.id FROM p LEFT JOIN l ON l.presupuesto_id = p.id;`,
 // =====================================================================================
 function facturas() {
   const f = new Flujo('04 · Facturas — facturación y cobros', 'Avisa de presupuestos aceptados y facturas emitidas, prepara los correos para el cliente (los aprueba el owner) y recuerda las vencidas.');
-  f.nota('## Facturas\nLa numeración y la huella SHA-256 las asigna la app al **emitir** (src/lib/facturas.ts), nunca n8n.\nAquí: avisos, correos al cliente como **borrador** para HERMES y recordatorios corteses de vencidas (9:00).', [-80, -320], 500, 170);
+  f.nota('## Facturas\nLa numeración y la huella SHA-256 las asigna la app al **emitir** (src/lib/facturas.ts), nunca n8n.\nAquí: avisos, correos al cliente como **borrador** para HERMES, recordatorios corteses de vencidas (9:00) y **lectura de facturas recibidas** (Sonnet 5.5 transcribe; el código comprueba; el owner confirma).', [-80, -320], 520, 190);
   webhook(f, 'Órdenes para Facturas', 'ares-facturas', [0, 0]);
   ajustes(f, [220, 0]);
   f.con('Órdenes para Facturas', 'Ajustes');
-  segun(f, 'Acción Facturas', '$json.body.accion', ['presupuesto_aceptado', 'emitida', 'orden'], [440, 0]);
+  segun(f, 'Acción Facturas', '$json.body.accion', ['presupuesto_aceptado', 'emitida', 'orden', 'leer_recibida'], [440, 0]);
   f.con('Ajustes', 'Acción Facturas');
 
   sql(f, 'Factura y cliente', `SELECT f.id, f.codigo, f.estado, f.total, f.concepto, f.token_publico, f.receptor, k.nombre, k.email FROM facturas f LEFT JOIN contactos k ON k.id = f.contacto_id WHERE f.id = $1;`,
@@ -525,7 +525,36 @@ UNION ALL SELECT 'presupuesto', numero, estado, total_mensual::text || ' €/mes
   responder(f, 'Responder a la consola', `{ ok: true, respuesta: $json.output }`, [880, 220]);
   f.con('Facturas · consola (Sonnet 5.5)', 'Responder a la consola');
   responder(f, 'Responder: no reconocido', `{ ok: false, error: 'Acción no reconocida' }`, [660, 560], 400);
-  f.con('Acción Facturas', 'Responder: no reconocido', { salida: 3 });
+  f.con('Acción Facturas', 'Responder: no reconocido', { salida: 4 });
+
+  // Lectura de una factura recibida: responde enseguida a la app y sigue leyendo.
+  responder(f, 'Responder: leyendo', `{ ok: true, leyendo: true }`, [660, 1240]);
+  f.con('Acción Facturas', 'Responder: leyendo', { salida: 3 });
+  sql(f, 'Documento a leer', `SELECT r.id AS recibida_id, d.id AS documento_id, d.mime, translate(encode(d.contenido, 'base64'), E'\\n', '') AS b64
+FROM facturas_recibidas r JOIN documentos d ON d.id = r.documento_id WHERE r.id = $1 AND d.id = $2 AND r.estado IN ('leyendo','revisar');`,
+  `[$('Órdenes para Facturas').first().json.body.recibida_id, $('Órdenes para Facturas').first().json.body.documento_id]`, [880, 1240]);
+  f.con('Responder: leyendo', 'Documento a leer');
+  si(f, '¿Hay documento?', 'Boolean($json.documento_id)', [1100, 1240]);
+  f.con('Documento a leer', '¿Hay documento?');
+  codigo(f, 'Petición de lectura', PETICION_LECTURA, [1320, 1220]);
+  f.con('¿Hay documento?', 'Petición de lectura', { salida: 0 });
+  si(f, '¿Se puede leer?', 'Boolean($json.peticion)', [1540, 1220]);
+  f.con('Petición de lectura', '¿Se puede leer?');
+  httpAnthropic(f, 'Leer con Claude (Sonnet 5.5)', '$json.peticion', [1760, 1160]);
+  f.con('¿Se puede leer?', 'Leer con Claude (Sonnet 5.5)', { salida: 0 });
+  codigo(f, 'Validar factura recibida', VALIDAR_RECIBIDA, [1980, 1220]);
+  f.con('Leer con Claude (Sonnet 5.5)', 'Validar factura recibida');
+  f.con('¿Se puede leer?', 'Validar factura recibida', { salida: 1 });
+  sql(f, 'Guardar lectura', `WITH r AS (
+  UPDATE facturas_recibidas SET proveedor = coalesce($2, proveedor), proveedor_nif = coalesce($3, proveedor_nif), numero = coalesce($4, numero),
+    fecha = coalesce($5::date, fecha), concepto = coalesce($6, concepto), base = coalesce($7, base), iva_pct = coalesce($8, iva_pct),
+    iva = coalesce($9, iva), retencion = coalesce($10, retencion), total = coalesce($11, total),
+    avisos = $12::jsonb, extraido = $13::jsonb, estado = 'revisar', origen = 'ia'
+  WHERE id = $1 AND estado = 'leyendo' RETURNING documento_id
+)
+UPDATE documentos SET estado = $14 WHERE id = (SELECT documento_id FROM r);`,
+  `[$json.recibida_id, $json.datos.proveedor ?? null, $json.datos.proveedor_nif ?? null, $json.datos.numero ?? null, $json.datos.fecha ?? null, $json.datos.concepto ?? null, $json.ok ? $json.datos.base : null, $json.ok ? $json.datos.iva_pct : null, $json.ok ? $json.datos.iva : null, $json.ok ? $json.datos.retencion : null, $json.ok ? $json.datos.total : null, JSON.stringify($json.avisos), JSON.stringify($json.extraido), $json.estado_doc]`, [2200, 1220]);
+  f.con('Validar factura recibida', 'Guardar lectura');
 
   // Vencidas
   programa(f, 'Cada día 09:00', { field: 'cronExpression', expression: '0 9 * * 1-5' }, [0, 760]);
@@ -714,7 +743,73 @@ SELECT $1, $2, (SELECT codigo FROM segmentos WHERE codigo = $3), $4, $5, $6, $7:
   return f.json();
 }
 
-const FLUJOS = { '00_ARES_ORQUESTADOR.json': ares, '01_HERMES_GMAIL.json': hermes, '02_CRM.json': crm, '03_PRESUPUESTOS.json': presupuestos, '04_FACTURAS.json': facturas, '05_ESTUDIO_VIRAL.json': estudio };
+// =====================================================================================
+// 06 · Hacienda — calendario, IVA e impuestos
+// =====================================================================================
+const SISTEMA_HACIENDA = 'Eres el agente de Hacienda de A.R.E.S. y hablas con el owner de la sociedad. Usa SIEMPRE las herramientas antes de responder: '
+  + 'calendario_fiscal (obligaciones con su vencimiento y estado), iva_por_trimestre (IVA devengado, deducible y resultado por trimestre), '
+  + 'facturas_recibidas (con sus avisos) y empresa_y_archivo (datos públicos de la sociedad y documentos subidos). Reglas: '
+  + '1) No inventes cifras: los importes salen de las herramientas, calculados por código; si falta un dato, dilo y pide exactamente qué documento o dato hace falta y dónde subirlo (Consola → Hacienda). '
+  + '2) No presentas ni firmas nada: preparas, avisas y pides; la presentación la hace el owner o su gestoría en la sede de la AEAT o en el Registro Mercantil. '
+  + '3) Las facturas recibidas por revisar no cuentan hasta que el owner las confirma: dilo cuando afecte a un resultado. '
+  + '4) Señala los riesgos con fecha: vencimientos próximos o pasados, facturas sin NIF (no dan derecho a deducir), obligaciones condicionales que conviene decidir (347, 202). '
+  + '5) No eres asesor fiscal: en dudas de criterio (deducibilidad, prorrata, operaciones intracomunitarias, tipos del Impuesto sobre Sociedades) recomienda confirmarlo con la gestoría. '
+  + 'Responde en español, breve y ordenado, con fechas en formato DD/MM/AAAA.';
+
+function hacienda() {
+  const f = new Flujo('06 · Hacienda — calendario, IVA e impuestos', 'Agente de Hacienda (Opus 5.5) con datos reales por SQL y aviso diario de vencimientos y facturas por revisar. No presenta nada: prepara, avisa y pide.');
+  f.nota('## Hacienda\n/webhook/ares-hacienda → orden (consola y cola de ARES).\nCada día laborable a las 08:20: vencimientos en 10 días o menos y facturas recibidas por revisar desde hace más de un día → aviso al owner por WhatsApp.\nEl calendario lo calcula la app (src/lib/hacienda.ts) desde el 036; las cifras, SQL. El modelo no calcula importes ni presenta modelos.', [-80, -340], 540, 200);
+  webhook(f, 'Órdenes para Hacienda', 'ares-hacienda', [0, 0]);
+  ajustes(f, [220, 0]);
+  f.con('Órdenes para Hacienda', 'Ajustes');
+  segun(f, 'Acción Hacienda', '$json.body.accion', ['orden'], [440, 0]);
+  f.con('Ajustes', 'Acción Hacienda');
+  agenteIA(f, 'Hacienda · consola (Opus 5.5)', `={{ $json.body.orden }}`, SISTEMA_HACIENDA, [660, -20], { iteraciones: 8 });
+  f.con('Acción Hacienda', 'Hacienda · consola (Opus 5.5)', { salida: 0 });
+  modelo(f, 'Opus 5.5 Hacienda', 'opus', [520, 200], { maxTokens: 2500, temperatura: 0.2 });
+  herramientaSql(f, 'calendario_fiscal', 'Obligaciones fiscales y mercantiles de la sociedad: modelo, periodo, nombre, organismo, vencimiento, días que faltan, estado (pendiente, presentada, no_aplica), condición e importe presentado.',
+    `SELECT modelo, periodo, nombre, organismo, vence::text, (vence - current_date) AS dias, estado, condicion, importe::text, notas FROM obligaciones ORDER BY vence LIMIT 60;`, [640, 200]);
+  herramientaSql(f, 'iva_por_trimestre', 'IVA por trimestre calculado por SQL: devengado (facturas emitidas, no proformas) y deducible (facturas recibidas confirmadas y deducibles), con su resultado.',
+    `WITH e AS (SELECT to_char(fecha_expedicion, 'YYYY') || '-T' || extract(quarter FROM fecha_expedicion) AS periodo, sum(base) AS base, sum(iva) AS iva FROM facturas
+  WHERE estado IN ('emitida','enviada','cobrada') AND fecha_expedicion IS NOT NULL GROUP BY 1),
+r AS (SELECT to_char(fecha, 'YYYY') || '-T' || extract(quarter FROM fecha) AS periodo, sum(base) AS base, sum(iva) AS iva FROM facturas_recibidas
+  WHERE estado = 'confirmada' AND deducible AND fecha IS NOT NULL GROUP BY 1)
+SELECT coalesce(e.periodo, r.periodo) AS periodo, coalesce(e.base, 0)::text AS base_devengada, coalesce(e.iva, 0)::text AS iva_devengado,
+  coalesce(r.base, 0)::text AS base_deducible, coalesce(r.iva, 0)::text AS iva_deducible, (coalesce(e.iva, 0) - coalesce(r.iva, 0))::text AS resultado
+FROM e FULL JOIN r ON r.periodo = e.periodo ORDER BY 1 DESC LIMIT 12;`, [760, 200]);
+  herramientaSql(f, 'facturas_recibidas', 'Facturas recibidas recientes: fecha, proveedor, NIF, número, importes, estado (leyendo, revisar, confirmada, descartada), origen y avisos del código.',
+    `SELECT id, fecha::text, proveedor, proveedor_nif, numero, base::text, iva::text, total::text, deducible, estado, origen, avisos FROM facturas_recibidas ORDER BY creada DESC LIMIT 60;`, [880, 200]);
+  herramientaSql(f, 'empresa_y_archivo', 'Datos públicos de la sociedad y lista de documentos del archivo (tipo, nombre y fecha; nunca su contenido).',
+    `SELECT 'empresa' AS que, datos::text AS detalle FROM empresa WHERE id = 1
+UNION ALL SELECT 'documento', categoria || ' · ' || coalesce(tipo, '') || ' · ' || nombre || ' · ' || subido::date FROM documentos WHERE categoria IN ('empresa','justificante') LIMIT 80;`, [1000, 200]);
+  f.ia('Opus 5.5 Hacienda', 'Hacienda · consola (Opus 5.5)', 'ai_languageModel');
+  for (const h of ['calendario_fiscal', 'iva_por_trimestre', 'facturas_recibidas', 'empresa_y_archivo']) f.ia(h, 'Hacienda · consola (Opus 5.5)', 'ai_tool');
+  responder(f, 'Responder a la consola', `{ ok: true, respuesta: $json.output }`, [1000, -20]);
+  f.con('Hacienda · consola (Opus 5.5)', 'Responder a la consola');
+  responder(f, 'Responder: no reconocido', `{ ok: false, error: 'Acción no reconocida' }`, [660, 380], 400);
+  f.con('Acción Hacienda', 'Responder: no reconocido', { salida: 1 });
+
+  // Aviso diario
+  programa(f, 'Cada día laborable 08:20', { field: 'cronExpression', expression: '20 8 * * 1-5' }, [0, 640]);
+  sql(f, 'Resumen del día', `SELECT
+  (SELECT coalesce(json_agg(json_build_object('nombre', nombre, 'vence', to_char(vence, 'DD/MM/YYYY'), 'dias', vence - current_date) ORDER BY vence), '[]'::json)
+     FROM obligaciones WHERE estado = 'pendiente' AND vence <= current_date + 10) AS vencimientos,
+  (SELECT count(*)::int FROM facturas_recibidas WHERE estado = 'revisar' AND creada < now() - interval '1 day') AS por_revisar;`, null, [220, 640]);
+  f.con('Cada día laborable 08:20', 'Resumen del día');
+  si(f, '¿Hay algo que avisar?', '($json.vencimientos || []).length > 0 || $json.por_revisar > 0', [440, 640]);
+  f.con('Resumen del día', '¿Hay algo que avisar?');
+  ajustes(f, [660, 600], [], 'Ajustes (aviso)');
+  f.con('¿Hay algo que avisar?', 'Ajustes (aviso)', { salida: 0 });
+  http(f, 'Avisar al owner', {
+    url: `={{ $('Ajustes (aviso)').first().json.EVOLUTION_URL }}/message/sendText/{{ $('Ajustes (aviso)').first().json.INSTANCIA }}`,
+    cuerpo: `{ number: $('Ajustes (aviso)').first().json.OWNER_WHATSAPP, text: 'Hacienda:\\n' + ($('Resumen del día').first().json.vencimientos || []).map((v) => '• ' + v.nombre + ' — vence el ' + v.vence + (v.dias < 0 ? ' (VENCIDA)' : v.dias === 0 ? ' (hoy)' : ' (en ' + v.dias + ' días)')).join('\\n') + ($('Resumen del día').first().json.por_revisar ? '\\n• ' + $('Resumen del día').first().json.por_revisar + ' factura(s) recibida(s) por revisar' : '') + '\\nRevisa en ' + $('Ajustes (aviso)').first().json.APP_URL + '/consola/hacienda' }`,
+    cred: 'evolution', timeout: 15000,
+  }, [880, 600], { onError: 'continueRegularOutput' });
+  f.con('Ajustes (aviso)', 'Avisar al owner');
+  return f.json();
+}
+
+const FLUJOS = { '00_ARES_ORQUESTADOR.json': ares, '01_HERMES_GMAIL.json': hermes, '02_CRM.json': crm, '03_PRESUPUESTOS.json': presupuestos, '04_FACTURAS.json': facturas, '05_ESTUDIO_VIRAL.json': estudio, '06_HACIENDA.json': hacienda };
 for (const [archivo, fn] of Object.entries(FLUJOS)) {
   const w = fn();
   writeFileSync(new URL(`../${archivo}`, import.meta.url), JSON.stringify(w, null, 2) + '\n');

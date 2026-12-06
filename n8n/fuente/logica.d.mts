@@ -7,3 +7,5 @@ export declare const PRUEBA_PREVIA: string;
 export declare const PUNTUAR_OPORTUNIDADES: string;
 export declare const INTERPRETAR_HF: string;
 export declare const NORMALIZAR_CORREO: string;
+export declare const PETICION_LECTURA: string;
+export declare const VALIDAR_RECIBIDA: string;

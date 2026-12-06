@@ -2,7 +2,7 @@
 
 ## Hechos verificados (1-dic-2026)
 - El repo `aresiaagency-boop/ares` estaba vacío: esta es la primera versión.
-- `npm run check` pasa: generados al día, typecheck, 6 flujos n8n válidos, 294 comprobaciones de eval, 31 de cobros de punta a punta (33 con PostgreSQL), build de Next.js 16.4.6.
+- `npm run check` pasa: generados al día, typecheck, 7 flujos n8n válidos, 346 comprobaciones de eval, 31 de cobros de punta a punta (33 con PostgreSQL), build de Next.js 16.4.6.
 - Huella Veri*Factu: `src/lib/facturas.ts` reproduce exactamente el ejemplo oficial de la AEAT (`3C464DAF…12F60`).
 - La consola funciona en modo demo (PGlite) y se capturó en escritorio y tablet; el portal y su chat, también en móvil.
 - Higgsfield: el modelo de la API es `bytedance/seedance-2.5/text-to-video` (480p/720p, 4–30 s). El SDK `@higgsfield/client/v2` solo deja de sondear con `completed`, `failed` o `nsfw`: una cancelación acaba en `TimeoutError` (lo tratamos como no éxito).
@@ -72,14 +72,27 @@
 - El repo `aresiaagency-boop/ares` es público: ni IPs, ni puertos, ni roles de la infraestructura van al repo (tampoco a MEMORY.md).
 - La venta en línea la abre el servidor (Stripe + webhook + ARES_NIF), no `ventaAbierta` de `base.html`: con ARES_NIF en Vercel, unas claves reales de Stripe abren el cobro al instante.
 - La FAQ `contratar` de la migración 002 alimenta al agente ARES: se cambia con una migración nueva cuando el owner apruebe el texto.
+- Un panel de cristal (backdrop-filter) es el bloque contenedor de cualquier `position: fixed` de dentro: las ventanas van en un portal a `document.body` (`Modal`).
+- La `Permissions-Policy` global `camera=()` bloquea `getUserMedia` aunque el usuario dé permiso: la consola lleva `camera=(self)`. Para probar la cámara en Chrome sin cámara: `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream` y `permissions=['camera']`.
+- Un formulario de cliente con `useState(prop)` no sigue a `router.refresh()`: se reinicia al abrirlo (o `key` por versión).
+- La concurrencia solo se ve en PostgreSQL (PGlite tiene una conexión): 4 subidas a la vez daban 3 facturas → índice único parcial + `ON CONFLICT`. `prueba:postgres` ya lo comprueba.
+- `encode(bytea, 'base64')` de PostgreSQL parte la línea cada 76 caracteres: a una API se manda con `translate(..., E'\n', '')`.
+- `next dev` (Next 16) genera un AGENTS.md en la raíz: está en .gitignore.
+- Documentos escaneados: OCR con `tesseract -l spa`; los formularios con casillas (036) se leen mejor mirando la imagen.
+- Los datos reales de la sociedad (NIF, domicilio, registro) y sus documentos viven en la base (empresa, documentos) o en Vercel, nunca en el repo.
 - El esquema de vercel.json no se descarga desde el contenedor (403): los slugs válidos se comprueban con `npm pack @vercel/frameworks`.
+- `npm run capturas` solo capturaba 1440, 834 y 390 px y Hacienda desbordaba de 601 a 1160 px (iPad en horizontal, portátil con barra lateral). Ahora barre también 360, 601, 700, 901, 1024, 1180 y 1280 px en cada sección.
+- Una tabla ancha dentro de `.panel` (rejilla de columna `auto`) estira el panel y la página. Arreglo con contención: `.fichas-si-no-cabe` (consulta de contenedor: fichas por debajo del ancho mínimo de la tabla, 880 px recibidas, 640 px `.estrecha` el calendario), `.apila-si-estrecha` (nombre e importe en dos líneas) y `.r2-auto` / `.r3-auto` (columnas solo si cada una tiene su mínimo). Medir el mínimo real con `table.style.width = 'min-content'`.
+- Los umbrales de ancho se calibran con datos reales largos, no con la demo: número de factura de 16-26 caracteres, miles de euros con retención, un NRC de 22 en las notas. `db/demo.sql` lleva una factura así; con ella «Facturas recibidas» necesita ~870-930 px y el umbral quedó en 1000 (calendario 660, notas partibles).
+- Un detector de «tabla fuera del panel» por cajas da falsos positivos (etiquetas que parten línea, tooltips con opacidad 0): se confirma con captura.
 - «Ready» en Vercel no prueba nada: `aresiasystem` tenía el preset «Other» y servía solo `public/` (404 en `/`, `/login` y `/api/*`). `vercel.json` fija `framework: nextjs`; tras cada despliegue se comprueba `/`, `/login` y una API.
 
-## Última sesión (5-dic-2026)
+## Última sesión (6-dic-2026)
 Construida la plataforma: portal integrado (chat con ARES y formulario → CRM), consola con Mission Control y 6 agentes, esquema PostgreSQL, 6 flujos n8n, estudio de mercado (6 segmentos, 21 señales, 7 oportunidades, 3 piezas listas), evals y skills.
 Segunda tanda: BUROFAST, ÁGORA HISPANA y R4 como productos; cristal líquido sobre plasma vivo; emblema en oro; arreglos de la primera revisión del Verifier (NO APTO → corregido).
 Tercera tanda (2-dic): precios calculados y sustentados en cada aplicación; pasarela Stripe → CaixaBank con sección Cobros. Verifier NO APTO (4 bloqueantes) → arreglados en da7295b y revisión nueva.
 Cuarta (5-dic, noche): depuradas en Chrome las 8 consolas (ver «Estado de las consolas»); emisor ARES IA SYSTEMS S.L. en la plantilla y en los textos internos.
+Quinta (6-dic, madrugada): sección **Hacienda** (agente 06, Opus 5.5): calendario fiscal desde el 036 (303, 390, 347, 200, 202, libros y cuentas), borrador del IVA y estimación del IS por código, libro de recibidas editable, archivo privado de la empresa y CSV de libros; en **Facturas**, subida de PDF/JPG/PNG/HEIC/XML y cámara; el flujo 04 lee recibidas con Sonnet 5.5 y el código valida. Migración 010. Verifier: NO APTO (cámara bloqueada por Permissions-Policy y «Editar» con datos viejos) → arreglado; segunda revisión NO APTO (desbordamiento entre 601 y 1160 px) → arreglado con consultas de contenedor, y de paso Catálogo, tarjetas de agentes y guiones a 901 px. Tercera revisión: APTO (umbrales subidos para datos reales antes del push).
 
 ## Estado de las consolas (5-dic-2026, noche)
 - GitHub: CI en verde (3/3). Vercel `aresiasystem`: desplegado ab23505 pero con preset «Other» (solo estáticos; arreglado con `vercel.json`); 12 variables de configuración en Production (APP_ORIGEN, ARES_ORIGENES_PERMITIDOS, NEXTAUTH_URL, OWNER_EMAILS, DATABASE_SSL, N8N_BASE_URL, ESTUDIO_MOTOR, ARES_RAZON_SOCIAL=ARES IA SYSTEMS S.L., ARES_NIF, ARES_DOMICILIO, ARES_SERIE_FACTURAS, ARES_TARIFA_HORA). Faltan los secretos (los pega el owner) y un redeploy.
@@ -87,14 +100,17 @@ Cuarta (5-dic, noche): depuradas en Chrome las 8 consolas (ver «Estado de las c
 - n8n: importados 00–05 inactivos junto a «ares» (`OEMVptRefoUN0cYS`, agente WhatsApp genérico: Evolution → Redis → OpenAI con memoria Postgres). Credenciales existentes: Postgres, OpenAI, Redis. Faltan las 8 de `n8n/README.md`, los «Ajustes» y activar.
 - Google Cloud `aresiasystems`: Gmail API habilitada, usuario de prueba aresiaagency@gmail.com, cliente web «ARES plataforma y n8n» con origen de Vercel y redirecciones de Vercel y n8n. App en modo Prueba.
 - Gmail: sin cambios (HERMES entra por OAuth desde n8n). Higgsfield: plan starter, 99,5 créditos.
+- Vercel (6-dic): el owner puso GOOGLE_CLIENT_ID/SECRET; faltan NEXTAUTH_SECRET, DATABASE_URL y N8N_WEBHOOK_KEY. Vercel pide un código por correo para ver o editar una variable: eso lo hace el owner (ARES_DOMICILIO debe coincidir con el domicilio del Registro Mercantil: ver la ficha de la empresa en Hacienda).
+- ARES IA SYSTEMS, S.L.: constituida en octubre de 2026, alta en IVA y en IS en noviembre (régimen general trimestral), nueva creación, unipersonal. La ficha (datos registrales incluidos) está fuera del repo; los PDF y la ficha se cargan en Hacienda cuando la base de producción esté conectada.
 - Stripe (modo real): liquidaciones a CaixaBank EUR; webhooks de burofast y flydish; falta el de A.R.E.S.
 - Emisor real: ARES IA SYSTEMS S.L. (NIF en Vercel). El aviso legal del portal aún dice «A.R.E.S. S.L.U. en constitución»: cambiarlo requiere aprobación del owner (contenido público).
 
 ## Próximos pasos
+0. En cuanto haya NEXTAUTH_SECRET + DATABASE_URL: cargar en Consola → Hacienda la ficha de la empresa y los 6 documentos de la sociedad (escritura, 036 ×2, titularidad real, RETA, domiciliación) y reimportar en n8n 00, 04 y el nuevo 06.
 1. Owner: secretos en Vercel (NEXTAUTH_SECRET, GOOGLE_CLIENT_ID/SECRET, DATABASE_URL con rol propio, N8N_WEBHOOK_KEY; `STRIPE_*` de Production vacías hasta aprobar el aviso legal, luego las reales) y credenciales en n8n; luego redeploy y `comprobar-despliegue` (`/`, `/login` y una API).
 2. Owner: `npm run env:local` + `npm run seedance` en `C:\Users\lenovo\ares_ai\ares` y pegar solo la URL resultante (o el error). La clave de Higgsfield va en `.env.local`, Vercel (`HF_CREDENTIALS`) y n8n (credencial `Higgsfield API`), nunca en el chat.
 3. Owner: confirmar los precios calculados y quién es el responsable legal que firma las rutas de BUROFAST.
-3b. Owner: webhook de A.R.E.S. en Stripe y claves (§ 6). Liquidación a CaixaBank y ARES_NIF ya están. sk_test_ solo en Preview o local (en Production abren la venta con checkout de prueba: `ventaAbierta` no mira el modo de la clave); claves reales solo tras aprobar el aviso legal y la FAQ «contratar» (migración 010).
+3b. Owner: webhook de A.R.E.S. en Stripe y claves (§ 6). Liquidación a CaixaBank y ARES_NIF ya están. sk_test_ solo en Preview o local (en Production abren la venta con checkout de prueba: `ventaAbierta` no mira el modo de la clave); claves reales solo tras aprobar el aviso legal y la FAQ «contratar» (migración nueva: la 010 es la de Hacienda).
 4. n8n: flujos importados (5-dic). Falta decidir si Evolution apunta a `/webhook/ares-whatsapp` (00) o sigue en «ares» (`OEMVptRefoUN0cYS`); su búfer Redis de mensajes es lo que merece la pena llevar a 00.
 5. Producir las 3 piezas del Estudio Viral tras aprobar el gasto.
 6. Conectar Instagram y TikTok; subir imágenes de producto a Higgsfield.

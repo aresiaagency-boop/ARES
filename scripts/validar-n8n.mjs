@@ -20,7 +20,7 @@ const errores = [];
 const avisos = [];
 const rutas = new Map();
 const archivos = readdirSync('n8n').filter((f) => /^\d{2}_.+\.json$/.test(f)).sort();
-if (archivos.length !== 6) errores.push(`Se esperaban 6 flujos y hay ${archivos.length}.`);
+if (archivos.length !== 7) errores.push(`Se esperaban 7 flujos y hay ${archivos.length}.`);
 
 for (const archivo of archivos) {
   const err = (m) => errores.push(`${archivo}: ${m}`);

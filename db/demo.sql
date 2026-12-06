@@ -50,3 +50,18 @@ INSERT INTO auditoria (actor, agente, accion, objeto, detalle, creada) VALUES
  ('agente:estudio-viral', 'estudio-viral', 'puntuar', 'oportunidades', '{"n":7}'::jsonb, now() - interval '29 minutes');
 
 UPDATE conexiones SET estado = 'conectado', detalle = 'Señales del estudio de mercado del 1-dic-2026 cargadas.' WHERE canal = 'vidiq';
+
+-- Hacienda (demo): sociedad ficticia, facturas recibidas y un documento de ejemplo. Nada real.
+UPDATE empresa SET datos = '{"razon_social":"Sociedad de Demostración S.L.","nif":"B12345674","domicilio_social":"Calle de Ejemplo 1, 07001 Palma (Illes Balears)","registro":"Registro Mercantil de Palma · hoja PM-000000 · inscripción 1.ª (demo)","cnae":"6210 · Actividades de programación informática","iae":"845.1 · Explotación electrónica por terceros","constitucion":"2026-10-19","inicio_actividad":"2026-11-11","alta_iva":"2026-11-11","alta_is":"2026-11-11","cierre_ejercicio":"12-31","regimen_iva":"general · trimestral","administracion":"Administrador único","capital_social":3000,"unipersonal":true,"nueva_creacion":true}'::jsonb WHERE id = 1;
+
+INSERT INTO documentos (categoria, tipo, nombre, mime, bytes, sha256, contenido, resumen, estado, subido) VALUES
+ ('empresa', 'escritura', 'escritura-demo.pdf', 'application/pdf', 23, 'demo-sha-escritura', convert_to('%PDF-1.4 documento demo', 'UTF8'), 'Escritura de constitución (documento de demostración).', 'leido', now() - interval '20 days'),
+ ('factura_recibida', 'factura', 'hosting-demo.pdf', 'application/pdf', 23, 'demo-sha-hosting', convert_to('%PDF-1.4 factura demo..', 'UTF8'), NULL, 'leido', now() - interval '3 days');
+
+INSERT INTO facturas_recibidas (documento_id, proveedor, proveedor_nif, numero, fecha, concepto, categoria, base, iva_pct, iva, total, deducible, estado, origen, avisos, creada, confirmada) VALUES
+ ((SELECT id FROM documentos WHERE sha256 = 'demo-sha-hosting'), 'Proveedor de Hosting Demo S.L.', 'B07123458', 'H-2026-118', current_date - 3, 'Servidor y dominio', 'software', 40.00, 21, 8.40, 48.40, true, 'confirmada', 'ia', '[]'::jsonb, now() - interval '3 days', now() - interval '2 days'),
+ (NULL, 'Coworking Demo S.L.', 'B57654329', '2026/0412', current_date - 10, 'Puesto de trabajo', 'local', 150.00, 21, 31.50, 181.50, true, 'confirmada', 'manual', '[]'::jsonb, now() - interval '10 days', now() - interval '10 days'),
+ (NULL, 'Papelería Ejemplo', NULL, 'T-889', current_date - 1, 'Material de oficina', 'material', 10.00, 21, 2.10, 12.20, true, 'revisar', 'ia', '["Falta el NIF del proveedor: sin él la factura no da derecho a deducir el IVA.","El total no cuadra: base 10,00 € + IVA 2,10 € = 12,10 €, y la factura dice 12,20 €."]'::jsonb, now() - interval '1 day', NULL);
+-- Una factura con datos largos de verdad (número de 16 caracteres, miles de euros y retención): la QA de anchos la necesita.
+INSERT INTO facturas_recibidas (documento_id, proveedor, proveedor_nif, numero, fecha, concepto, categoria, base, iva_pct, iva, retencion, total, deducible, estado, origen, avisos, creada) VALUES
+ (NULL, 'Asesoría Fiscal y Contable Demo S.L.P.', 'B07987654', 'EUINES26-1234567', current_date - 2, 'Honorarios del trimestre', 'asesoria', 9876.54, 21, 2074.07, 1481.48, 10469.13, true, 'revisar', 'ia', '[]'::jsonb, now() - interval '2 days');

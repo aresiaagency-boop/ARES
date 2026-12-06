@@ -26,7 +26,7 @@ Credenciales → ID de cliente OAuth (aplicación web):
 - Habilita la Gmail API. Pantalla de consentimiento: añade `aresiaagency@gmail.com` como usuario de prueba mientras esté en modo prueba.
 
 ## 4. n8n
-Sigue `n8n/README.md`: 8 credenciales, importar 00 → 05, rellenar «Ajustes», activar. Los 6 flujos ya están importados (inactivos) junto al flujo existente `OEMVptRefoUN0cYS`; Evolution solo envía a una URL: decide si sigue en ese flujo o pasa a `/webhook/ares-whatsapp`.
+Sigue `n8n/README.md`: 8 credenciales, importar 00 → 06, rellenar «Ajustes», activar. Los flujos ya están importados (inactivos) junto al flujo existente `OEMVptRefoUN0cYS`; Evolution solo envía a una URL: decide si sigue en ese flujo o pasa a `/webhook/ares-whatsapp`.
 
 ## 5. Evolution API
 Webhook de la instancia → `https://ares-n8n.7dklrk.easypanel.host/webhook/ares-whatsapp` con la cabecera `x-ares-key`.
